@@ -21,15 +21,17 @@ try:
     data = json.loads(text)
     if "data" in data and isinstance(data["data"], list):
         items = data["data"]
-        out = {"path": path, "query": q, "total": data.get("totalCount"), "fields": list(items[0].keys()) if items else [], "sample": items[:5]}
+        out = {"path": path, "query": q, "total": data.get("totalCount"), "fields": list(items[0].keys()) if items else [], "sample": items[:5], **({} if items else {"raw": text[:1500]})}
         raise StopIteration
     body = data.get("response", {}).get("body", {})
     items = body.get("items", {})
-    items = items.get("item", []) if isinstance(items, dict) else []
+    items = items.get("item", []) if isinstance(items, dict) else (items if isinstance(items, list) else [])
     if isinstance(items, dict):
         items = [items]
     out = {"path": path, "query": q, "header": data.get("response", {}).get("header"), "total": body.get("totalCount"),
            "fields": list(items[0].keys()) if items else [], "sample": items[:5]}
+    if not items:
+        out["raw"] = text[:1500]
 except StopIteration:
     pass
 except Exception as e:
