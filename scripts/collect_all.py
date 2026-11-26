@@ -17,6 +17,7 @@ import datetime as dt
 import json
 import os
 import sys
+import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import collect_trades as ct  # noqa: E402
@@ -61,13 +62,27 @@ def month_list(n, today=None):
     return out  # 최신 달부터
 
 
-def fetch_month(key, lawd, ym, budget):
+KINDS = {
+    # 종류: (API 서비스 이름, 저장 폴더, 저장할 칸)
+    "trade": ("RTMSDataSvcAptTradeDev", "trades", None),
+    "silv": ("RTMSDataSvcSilvTrade", "silv",
+             ["aptNm", "umdNm", "jibun", "dealYear", "dealMonth", "dealDay", "excluUseAr", "floor",
+              "dealAmount", "ownershipGbn", "cdealType", "cdealDay", "dealingGbn"]),
+}
+
+
+def service_url(svc, key, lawd, ym, page):
+    return f"https://apis.data.go.kr/1613000/{svc}/get{svc}?" + urllib.parse.urlencode(
+        {"serviceKey": key, "LAWD_CD": lawd, "DEAL_YMD": ym, "pageNo": page, "numOfRows": ct.ROWS_PER_PAGE})
+
+
+def fetch_month(key, lawd, ym, budget, svc="RTMSDataSvcAptTradeDev"):
     """한 지역·한 달 전체. 한도에 걸리면 None."""
     page, rows = 1, []
     while True:
         if not budget.take():
             return None
-        url = ct.build_url(key, lawd, ym, page)
+        url = service_url(svc, key, lawd, ym, page)
         code, msg, total, items = ct.parse(ct.fetch(url))
         if code not in ("00", "000"):
             raise RuntimeError(f"[{lawd} {ym}] API 오류 코드={code} 메시지={msg}")
@@ -79,6 +94,15 @@ def fetch_month(key, lawd, ym, budget):
 
 def to_int_amount(s):
     return s.replace(",", "").strip()
+
+
+def write_plain(path, rows, cols):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(cols)
+        for r in rows:
+            w.writerow([to_int_amount(r.get(c) or "") if c == "dealAmount" else (r.get(c) or "") for c in cols])
 
 
 def write_trades(path, rows):
@@ -166,6 +190,7 @@ def main():
     ap.add_argument("--months", type=int, default=36)
     ap.add_argument("--budget", type=int, default=9000)
     ap.add_argument("--codes", nargs="*", help="일부 지역만 (기본: 전체)")
+    ap.add_argument("--kind", choices=list(KINDS), default="trade", help="trade=아파트 매매, silv=분양권·입주권")
     args = ap.parse_args()
 
     with open(os.path.join(ROOT, "data", "regions.json"), encoding="utf-8") as f:
@@ -182,14 +207,19 @@ def main():
     # 최신 달부터 모든 지역을 돌고, 그다음 과거 달로 간다 → 한도에 걸려도 최근 자료가 먼저 채워진다.
     for ym in months:
         for lawd in codes:
-            path = os.path.join(ROOT, "data", "trades", lawd, f"{ym}.csv")
+            svc, folder, cols = KINDS[args.kind]
+            path = os.path.join(ROOT, "data", folder, lawd, f"{ym}.csv")
             if os.path.exists(path) and ym not in recent:
                 skipped += 1
                 continue
-            rows = fetch_month(key, lawd, ym, budget)
+            rows = fetch_month(key, lawd, ym, budget, svc)
             if rows is None:
                 stopped = True
                 break
+            if cols:  # 분양권·입주권: 단지 정보 파일·새 신고 기록 없이 그대로 저장
+                write_plain(path, rows, cols)
+                done += 1
+                continue
             had_file = os.path.exists(path)
             before = read_trades_csv(path)
             for r in rows:  # 비교를 위해 금액 표기를 저장 형식(쉼표 없음)에 맞춘다

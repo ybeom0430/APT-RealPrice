@@ -68,6 +68,7 @@ def load_region(code):
                     int(r["dealAmount"]),
                     1 if r["cdealType"].strip() else 0,
                     1 if r["dealingGbn"] == "직거래" else 0,
+                    (r.get("aptDong") or "").strip(),
                 ])
     for seq in trades:
         trades[seq].sort()
@@ -200,7 +201,24 @@ def main():
         # 같은 단지끼리 비교한 1년 변동률의 중간값 (지역 안의 거래 구성 변화에 덜 흔들림)
         gs = [s["g"] for s in items if "g" in s]
         g = round(median([x * 10 for x in gs]) / 10, 1) if len(gs) >= 5 else None
-        region_out.append({**reg, "nc": len(items), "m84": median(p84), "n84": len(p84),
+        # 최근 1년 요약 (엑셀 '전체요약'과 같은 항목)
+        cut12 = int((asof - dt.timedelta(days=365)).strftime("%Y%m%d"))
+        y_ok, y_cx, y_ppa, y84 = [], 0, [], []
+        for rows in tr.values():
+            for r in rows:
+                if r[0] < cut12:
+                    continue
+                if r[4]:
+                    y_cx += 1
+                    continue
+                y_ok.append(r[3])
+                y_ppa.append(r[3] / (r[1] / 3.3058))
+                if area_type(r[1]) == 84:
+                    y84.append(r[3])
+        s12 = {"n": len(y_ok), "avg": round(sum(y_ok) / len(y_ok)) if y_ok else None,
+               "med": median(y_ok), "ppa": round(sum(y_ppa) / len(y_ppa)) if y_ppa else None,
+               "a84": round(sum(y84) / len(y84)) if y84 else None, "cx": y_cx}
+        region_out.append({**reg, "s12": s12, "nc": len(items), "m84": median(p84), "n84": len(p84),
                            "vol": vol, "med": [median(x) for x in p84m], "g": g, "ng": len(gs),
                            "v3": sum(vol[33:36])})
 

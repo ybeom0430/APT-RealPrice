@@ -25,10 +25,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 실거래가 받기
+      - name: 실거래가 받기 (아파트 매매)
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
-        run: python scripts/collect_all.py --months ${{ github.event.inputs.months || '36' }} --budget 9000
+        run: python scripts/collect_all.py --kind trade --months ${{ github.event.inputs.months || '36' }} --budget 9000
+      - name: 실거래가 받기 (분양권·입주권)
+        if: always()
+        env:
+          MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+        run: python scripts/collect_all.py --kind silv --months ${{ github.event.inputs.months || '36' }} --budget 9000
       - name: 결과 올리기
         if: always()
         run: |

@@ -46,3 +46,13 @@ rows=list(csv.DictReader(open(d[0])))
 assert len(rows)==2*2, rows   # 최근 2개월 × 2지역, 각 1건씩 새 거래
 assert all(r["dealDay"]=="9" and r["dealAmount"]=="13000" for r in rows)
 print("DAILY PASS")
+
+# --- 분양권·입주권: 지정한 칸만 저장, 금액 쉼표 제거
+def fake3(url):
+    assert "RTMSDataSvcSilvTrade" in url
+    return '<response><header><resultCode>000</resultCode></header><body><items><item><aptNm>분양단지</aptNm><umdNm>고덕동</umdNm><dealYear>2026</dealYear><dealMonth>10</dealMonth><dealDay>5</dealDay><excluUseAr>84.6</excluUseAr><floor>3</floor><dealAmount> 37,437</dealAmount><ownershipGbn>분</ownershipGbn><cdealType></cdealType></item></items><totalCount>1</totalCount></body></response>'
+ct.fetch=fake3
+sys.argv=["x","--months","1","--budget","10","--kind","silv"]; ca.main()
+rows=list(csv.DictReader(open(glob.glob(f"{tmp}/data/silv/41220/*.csv")[0])))
+assert rows[0]["dealAmount"]=="37437" and rows[0]["ownershipGbn"]=="분" and rows[0]["aptNm"]=="분양단지"
+print("SILV PASS")
