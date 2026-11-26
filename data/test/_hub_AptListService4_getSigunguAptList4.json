@@ -1,0 +1,11 @@
+{
+ "path": "AptListService4/getSigunguAptList4",
+ "query": "sigunguCode=41220&numOfRows=5",
+ "header": {
+  "resultCode": "00",
+  "resultMsg": "NORMAL SERVICE."
+ },
+ "total": 313,
+ "fields": [],
+ "sample": []
+}
