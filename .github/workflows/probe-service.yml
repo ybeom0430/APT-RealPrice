@@ -1,0 +1,26 @@
+name: API 시험 조회
+
+on:
+  workflow_dispatch:
+    inputs:
+      service: {description: "서비스 이름", default: "RTMSDataSvcSilvTrade", required: true}
+      lawd: {description: "지역코드", default: "41220", required: true}
+      ym: {description: "계약년월", default: "202610", required: true}
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - env: {MOLIT_KEY: "${{ secrets.MOLIT_KEY }}"}
+        run: python scripts/probe_service.py "${{ github.event.inputs.service }}" "${{ github.event.inputs.lawd }}" "${{ github.event.inputs.ym }}"
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/test && git commit -m "API 시험 조회 결과" || true
+          git pull --rebase origin main && git push
