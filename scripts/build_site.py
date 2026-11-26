@@ -117,6 +117,18 @@ def pick_rep_type(rows):
     return min(types, key=lambda t: (abs(t + 0.5 - TARGET_AREA), -t))
 
 
+def load_bld():
+    """건축물대장 요약 (collect_bld.py 결과): aptSeq → 세대수·동수·최고층"""
+    path = os.path.join(DATA, "bld.csv")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        return {r["aptSeq"]: r for r in csv.DictReader(f) if r.get("hhld")}
+
+
+BLD = {}
+
+
 def summarize(seq, c, rows, cut3m, asof_n, rents=None, asof=None):
     rep = pick_rep_type(rows)
     ok = [r for r in rows if not r[4]]
@@ -127,6 +139,13 @@ def summarize(seq, c, rows, cut3m, asof_n, rents=None, asof=None):
         "c3": sum(1 for r in ok if r[0] >= cut3m),
         "n36": len(ok),
     }
+    b = BLD.get(seq)
+    if b:
+        out["hh"] = int(b["hhld"])
+        if b.get("dong"):
+            out["dn"] = int(b["dong"])
+        if b.get("flr"):
+            out["fl"] = int(b["flr"])
     if rep is not None:
         rr = [r for r in ok if area_type(r[1]) == rep]
         last = rr[-1]
@@ -202,6 +221,8 @@ def load_daily(names_by_seq, code_by_seq, trades_by_seq):
 
 
 def main():
+    global BLD
+    BLD = load_bld()
     with open(os.path.join(DATA, "regions.json"), encoding="utf-8") as f:
         regions = json.load(f)
 

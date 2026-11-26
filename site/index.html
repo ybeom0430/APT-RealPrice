@@ -63,6 +63,8 @@ button,select,input{font:inherit;color:inherit}
 h1{font-size:24px;line-height:1.25;font-weight:800;letter-spacing:-.6px;margin:0;text-wrap:balance}
 h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .sub{font-size:13px;color:var(--ink3);margin:2px 0 0}
+.findrow{display:flex;gap:8px;align-items:center;margin:8px 0 4px} .findrow .find{flex:1;min-width:0;margin:0} .findrow select{height:40px;flex:none}
+.facts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:8px 0 0;font-size:13px;color:var(--ink2)} .facts b{color:var(--ink);font-weight:700;margin-right:1px} .facts i{width:1px;height:10px;background:var(--line);margin:0 9px}
 .card{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:16px;margin-top:12px}
 .card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
@@ -424,7 +426,7 @@ async function viewHome() {
 }
 
 /* 지역 화면 */
-let regionSort = "busy", regionTab = "apt", regionDong = "", lastRegion = "";
+let regionSort = "busy", regionTab = "apt", regionDong = "", lastRegion = "", minHH = 0;
 async function viewRegion(code) {
   const reg = byCode[code];
   document.title = `${reg.name} 아파트 실거래가 · 집도장`;
@@ -447,9 +449,10 @@ async function viewRegion(code) {
       <div class="legend"><span><i style="background:#BFE3E6"></i>거래량</span><span><i style="background:#0A6A73;height:3px;vertical-align:3px"></i>84㎡ 중간값(오른쪽 눈금)</span></div></section>
     <section class="card">
       <div class="card-h"><div class="seg" id="rtab"><button data-k="apt">아파트 <span class="num">${list.length}</span></button><button data-k="silv">분양권·입주권 <span class="num">${sdata.list.length}</span></button></div>
-        <select id="srt" aria-label="정렬"><option value="busy">거래 많은 순</option><option value="price">가격 높은 순</option><option value="chg">1년 상승률 순</option><option value="date">최근 거래 순</option></select></div>
+        <select id="srt" aria-label="정렬"><option value="busy">거래 많은 순</option><option value="price">가격 높은 순</option><option value="chg">1년 상승률 순</option><option value="date">최근 거래 순</option><option value="hh">세대수 많은 순</option></select></div>
       <div class="chips" id="dongs"></div>
-      <input class="find" id="lq" placeholder="이 지역에서 단지명 찾기" aria-label="단지명 찾기">
+      <div class="findrow"><input class="find" id="lq" placeholder="이 지역에서 단지명 찾기" aria-label="단지명 찾기">
+        <select id="hhf" aria-label="세대수"><option value="0">세대수 전체</option><option value="300">300세대+</option><option value="500">500세대+</option><option value="1000">1,000세대+</option></select></div>
       <p class="sub" style="margin:2px 0 4px">84㎡(없으면 가장 가까운 평형)의 가장 최근 거래</p>
       <div id="cl"></div><button class="more" id="more">더 보기</button>
     </section>`);
@@ -462,17 +465,19 @@ async function viewRegion(code) {
     $("#dongs").innerHTML = [`<button class="chip ${!regionDong ? "on" : ""}" data-d="">전체 동</button>`].concat(dongs.map(d => `<button class="chip ${d === regionDong ? "on" : ""}" data-d="${esc(d)}">${esc(d)}</button>`)).join("");
     $("#dongs").querySelectorAll(".chip").forEach(b => b.onclick = () => { regionDong = b.dataset.d; shown = 30; render(); });
     const q = $("#lq").value.trim().replace(/\s+/g, "");
-    const rows = src.filter(c => (!regionDong || c.d === regionDong) && (!q || c.n.replace(/\s+/g, "").includes(q)));
-    rows.sort(regionSort === "price" ? (a, b) => b.p.v - a.p.v : regionSort === "date" ? (a, b) => b.p.dt - a.p.dt : regionSort === "chg" ? (a, b) => (b.g ?? -99) - (a.g ?? -99) : (a, b) => b.c3 - a.c3 || b.n36 - a.n36);
+    const rows = src.filter(c => (!regionDong || c.d === regionDong) && (!q || c.n.replace(/\s+/g, "").includes(q)) && (!minHH || regionTab !== "apt" || (c.hh || 0) >= minHH));
+    rows.sort(regionSort === "price" ? (a, b) => b.p.v - a.p.v : regionSort === "date" ? (a, b) => b.p.dt - a.p.dt : regionSort === "chg" ? (a, b) => (b.g ?? -99) - (a.g ?? -99) : regionSort === "hh" ? (a, b) => (b.hh || 0) - (a.hh || 0) : (a, b) => b.c3 - a.c3 || b.n36 - a.n36);
     const pre = regionTab === "apt" ? "c" : "s";
     $("#cl").innerHTML = rows.slice(0, shown).map(c => { const d = String(c.p.dt); return `<a class="li" href="#/${pre}/${code}/${encodeURIComponent(c.s)}">
-      <span class="nm"><b>${esc(c.n)}</b><span>${esc(c.d)}${c.y ? ` · ${c.y}년` : ""} · 3개월 ${c.c3}건</span></span>
+      <span class="nm"><b>${esc(c.n)}</b><span>${esc(c.d)}${c.y ? ` · ${c.y}년` : ""}${c.hh ? ` · ${c.hh.toLocaleString()}세대` : ""} · 3개월 ${c.c3}건</span></span>
       <span class="pr num"><b>${won(c.p.v)}</b><span class="sub2">${c.p.a}㎡ · ${d.slice(2, 4)}.${d.slice(4, 6)}.${d.slice(6)} ${chg(c.g)}</span></span></a>`; }).join("") || `<div class="msg">조건에 맞는 단지가 없습니다.</div>`;
     $("#more").style.display = shown < rows.length ? "block" : "none";
     pv.querySelectorAll("#rtab button").forEach(b => b.classList.toggle("on", b.dataset.k === regionTab));
   };
   $("#srt").value = regionSort;
   $("#srt").onchange = e => { regionSort = e.target.value; shown = 30; render(); };
+  $("#hhf").value = String(minHH);
+  $("#hhf").onchange = e => { minHH = +e.target.value; shown = 30; render(); };
   $("#lq").oninput = () => { shown = 30; render(); };
   pv.querySelectorAll("#rtab button").forEach(b => b.onclick = () => { regionTab = b.dataset.k; regionDong = ""; shown = 30; render(); });
   $("#more").onclick = () => { shown += 30; render(); };
@@ -502,7 +507,8 @@ async function viewComplex(code, seq, wantType, kind) {
   show(`
     <div class="crumb"><a href="#/">수도권</a><span>›</span><a href="#/r/${code}">${esc(reg.name)}</a><span>›</span><span>${esc(c.d)}</span></div>
     <h1>${esc(c.n)}</h1>
-    <p class="sub">${esc(c.d)} ${/^\d/.test(c.j) ? esc(c.j) : ""}${c.r ? ` · ${esc(c.r)}` : ""}${c.y ? ` · ${c.y}년 준공` : ""}${isS ? ` <span class="bdg b-own">분양권·입주권</span>` : ""}</p>
+    <p class="sub">${esc(c.d)} ${/^\d/.test(c.j) ? esc(c.j) : ""}${c.r ? ` · ${esc(c.r)}` : ""}${isS ? ` <span class="bdg b-own">분양권·입주권</span>` : ""}</p>
+    ${c.hh || c.y ? `<p class="facts">${[c.hh ? `<b class="num">${c.hh.toLocaleString()}</b>세대` : "", c.dn ? `<b class="num">${c.dn}</b>개동` : "", c.fl ? `최고 <b class="num">${c.fl}</b>층` : "", c.y ? `<b class="num">${c.y}</b>년 준공` : ""].filter(Boolean).map(x => `<span>${x}</span>`).join('<i></i>')}</p>` : ""}
     <div class="chips" id="tp" style="margin-top:12px"></div>
     <div class="hero" id="hero"></div>
     <div class="ctl"><div class="seg" id="pd"><button data-p="12">최근 1년</button><button data-p="36">3년</button></div>
