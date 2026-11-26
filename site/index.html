@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>수도권 아파트 실거래가</title>
-<meta name="description" content="서울·경기·인천 아파트 매매 실거래가를 단지별로. 국토교통부 실거래가 공개자료 기준, 매일 새벽 갱신.">
+<title>집도장 · 수도권 아파트 실거래가</title>
+<meta name="description" content="집도장 — 계약서에 도장 찍힌 진짜 거래값. 서울·경기·인천 아파트 매매 실거래가를 단지별로. 국토교통부 실거래가 공개자료 기준, 매일 새벽 갱신.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -34,8 +34,8 @@ button,select,input{font:inherit}
 .top{background:var(--band);color:var(--band-ink);position:sticky;top:0;z-index:30;border-bottom:1px solid #2C3138}
 .top .wrap{display:flex;align-items:center;gap:18px;height:60px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px;letter-spacing:-.3px;white-space:nowrap}
-.mark{width:26px;height:26px;border-radius:7px;background:var(--teal);display:grid;place-items:center}
-.mark svg{width:16px;height:16px}
+.mark{width:28px;height:28px;border-radius:50%;border:2px solid var(--teal-2);color:var(--teal-2);display:grid;place-items:center;font-size:14px;font-weight:900;transform:rotate(-8deg)}
+.logo .tag{font-size:12px;font-weight:500;color:var(--band-sub);margin-left:2px}
 .tsch{flex:1;max-width:420px;margin-left:auto;position:relative}
 .tsch input{width:100%;height:38px;border-radius:10px;border:1px solid #343941;background:var(--band2);color:#fff;padding:0 14px 0 38px;font-size:14px;outline:none}
 .tsch input:focus{border-color:var(--teal-2)}
@@ -145,7 +145,7 @@ footer p{margin:0 0 6px}
 }
 @media (max-width:600px){
   .top .wrap{height:54px;gap:10px}
-  .asof,.hide-m{display:none}
+  .asof,.hide-m,.logo .tag{display:none}
   .tsch{max-width:none}
   .kpis{gap:6px}
   .kpi{padding:10px}
@@ -162,7 +162,7 @@ footer p{margin:0 0 6px}
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="logo" href="#/"><span class="mark"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.8"><path d="M2 14V7l4-3 4 3v7M10 14V5l4-2v11M1 14h14"/></svg></span>수도권 실거래가</a>
+  <a class="logo" href="#/" aria-label="집도장 처음으로"><span class="mark" aria-hidden="true">집</span>집도장<span class="tag">수도권 아파트 실거래가</span></a>
   <div class="tsch" id="tsch"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q1" placeholder="단지명·동 이름" autocomplete="off" aria-label="단지 검색"><div class="sug"></div></div>
   <span class="asof num" id="asof"></span>
 </div></header>
@@ -290,13 +290,13 @@ function tradeFig(el, ok, hiSet) {
 
 let homeSido = "서울", homeSort = "price", recentHi = false;
 async function viewHome() {
-  document.title = "수도권 아파트 실거래가";
+  document.title = "집도장 · 수도권 아파트 실거래가";
   let recent; try { recent = await getJSON("data/recent.json"); } catch (e) { return fail(); }
   const isNew = recent.mode === "new";
   app.innerHTML = `
   <section class="hero"><div class="wrap">
     <div>
-      <p class="eyebrow">서울 · 경기 · 인천 아파트 매매 실거래가</p>
+      <p class="eyebrow">집도장 · 계약서에 도장 찍힌 진짜 거래값</p>
       <h1>지난 7일, 수도권 아파트 <em class="num">${meta.n7.toLocaleString()}건</em>이 거래됐고 그중 <em class="num">${meta.h7.toLocaleString()}건</em>이 신고가였습니다</h1>
       <p class="lead">${ymd(meta.asof)} 계약분까지 · 국토교통부 실거래 신고 자료 · 매일 새벽 갱신</p>
       <div class="big-sch" id="bsch"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -356,7 +356,7 @@ async function viewHome() {
 let regionSort = "busy";
 async function viewRegion(code) {
   const reg = byCode[code];
-  document.title = `${reg.name} 아파트 실거래가`;
+  document.title = `${reg.name} 아파트 실거래가 · 집도장`;
   app.innerHTML = `<div class="msg">불러오는 중…</div>`;
   let list; try { list = await getJSON(`data/c/${code}.json`); } catch (e) { return fail(); }
   const sorted = list.filter(c => c.p);
@@ -406,7 +406,7 @@ async function viewComplex(code, seq, wantType) {
   let list, trades; try { [list, trades] = await Promise.all([getJSON(`data/c/${code}.json`), getJSON(`data/t/${code}.json`)]); } catch (e) { return fail(); }
   const c = list.find(x => x.s === seq), rows = trades[seq];
   if (!c || !rows) { app.innerHTML = `<div class="wrap"><div class="msg">단지를 찾지 못했습니다. <a href="#/" style="color:var(--teal-dk);font-weight:700">처음으로</a></div></div>`; return; }
-  document.title = `${c.n} 실거래가 · ${reg.name}`;
+  document.title = `${c.n} 실거래가 · ${reg.name} · 집도장`;
   const types = c.t.length ? c.t : [...new Set(rows.map(r => typeOf(r[1])))].sort((a, b) => a - b);
   let type = +wantType; if (!types.includes(type)) type = c.p ? c.p.a : types[0];
   app.innerHTML = `
