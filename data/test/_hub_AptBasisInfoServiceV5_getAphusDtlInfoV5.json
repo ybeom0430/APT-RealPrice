@@ -1,0 +1,12 @@
+{
+ "path": "AptBasisInfoServiceV5/getAphusDtlInfoV5",
+ "query": "kaptCode=A10024484",
+ "header": {
+  "resultCode": "00",
+  "resultMsg": "NORMAL SERVICE."
+ },
+ "total": null,
+ "fields": [],
+ "sample": [],
+ "raw": "{\"response\":{\"body\":{\"item\":{\"kaptCode\":\"A10024484\",\"kaptName\":\"힐스테이트지제역아파트\",\"codeMgr\":\"위탁관리\",\"kaptMgrCnt\":\"11\",\"kaptCcompany\":\"모두관리주식회사\",\"codeSec\":\"위탁관리\",\"kaptdScnt\":\"9\",\"kaptdSecCom\":\"(주)밝은티에스\",\"codeClean\":\"위탁관리\",\"kaptdClcnt\":\"16\",\"codeGarbage\":\"음식물쓰레기종량제\",\"codeDisinf\":\"위탁관리\",\"kaptdDcnt\":\"12\",\"disposalType\":\"도포식,분무식\",\"codeStr\":\"철근콘크리트구조\",\"kaptdEcapa\":\"7500\",\"codeEcon\":\"종합계약\",\"codeEmgr\":\"상주선임\",\"codeFalarm\":\"R형\",\"codeWsupply\":\"부스타방식\",\"codeElev\":\"위탁관리\",\"kaptdEcnt\":33,\"kaptdPcnt\":\"34\",\"kaptdPcntu\":\"1806\",\"codeNet\":\"유\",\"kaptdCccnt\":\"616\",\"welfareFacility\":\"관리사무소, 노인정, 보육시설, 주민공동시설, 어린이놀이터, 유치원, 커뮤니티공간, 자전거보관소\",\"kaptdWtimebus\":\"5~10분이내\",\"subwayLine\":\"1호선\",\"subwayStation\":null,\"kaptdWtimesub\":\"10~15분이내\",\"convenientFacility\":\"관공서(세교동 동사무소) 병원(성모병원) 백화점(AK프라자) 대형상가(이마트)\",\"educationFacility\":\"초등학교(모산초등학교) 중학교(세교중학교) 고등학교(비전고등학교, 평택여고) 대학교(평택대학교)\",\"groundElChargerCnt\":0,\"undergroundElChargerCnt\":88,\"useYn\":\"Y\"}},\"header\":{\"resultCode\":\"00\",\"resultMsg\":\"NORMAL SERVICE.\"}}}"
+}
