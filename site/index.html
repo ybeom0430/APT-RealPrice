@@ -2,197 +2,192 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>집도장 · 수도권 아파트 실거래가</title>
-<meta name="description" content="집도장 — 계약서에 도장 찍힌 진짜 거래값. 서울·경기·인천 아파트 매매 실거래가를 단지별로. 국토교통부 실거래가 공개자료 기준, 매일 새벽 갱신.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<meta name="description" content="집도장 — 계약서에 도장 찍힌 진짜 거래값. 서울·경기·인천 아파트 매매·분양권 실거래가를 단지별로, 매일 새벽 갱신.">
+<meta name="theme-color" content="#22252A">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /*
-VOICE  : 신문 그래픽 데스크처럼 — 결론(숫자)이 먼저, 장식 없이 또렷하게
-IDEA   : 증권 시세판. 차콜 띠 위에 오늘의 숫자, 아래는 흰 종이 위의 표와 그래프
-PICTURE: 첫 화면의 3년 월별 거래량 막대(실데이터), 단지 화면의 거래 점 그래프
-COLOUR : 차콜 #1C1F24 띠 · 흰 종이 · 틸 #0E7C86 한 가지 강조 · 상승 빨강/하락 파랑
-TYPE   : Noto Sans KR 900 제목, 500 본문, 숫자는 고정폭(tabular)
-LAYOUT : 꽉 찬 차콜 첫 띠(제목+검색 | 그래프), 그 아래 최대 1200px 종이 영역
+VOICE  : 동네 공인중개사가 건네는 깔끔한 시세표 — 숫자가 먼저, 말은 짧게
+IDEA   : 지도 앱. 왼쪽(휴대폰은 아래) 패널에 이야기, 오른쪽에 지도
+PICTURE: 패널 안의 큰 가격 숫자와 시세 그래프, 오른쪽 지도
+COLOUR : 차콜 #22252A · 틸 #0E7C86 · 연회색 바탕 · 상승 빨강/하락 파랑은 숫자에만
+TYPE   : Pretendard, 가격은 고정폭 숫자
+LAYOUT : PC 패널 고정폭 + 지도, 모바일 지도 + 3단 시트
 */
 :root{
-  --band:#1C1F24; --band2:#262A31; --band-ink:#F1F3F5; --band-sub:#9AA1AA;
-  --teal:#0E7C86; --teal-2:#2BB3BE; --teal-dk:#075A62; --teal-wk:#E3F3F4;
-  --ink:#15181C; --ink2:#4E555E; --ink3:#868D96; --line:#E3E6EA; --paper:#fff; --bg:#F3F5F7;
-  --up:#E03131; --up-wk:#FFF0F0; --down:#1971C2; --down-wk:#EDF4FC; --r:14px;
+  --char:#22252A; --teal:#0E7C86; --teal-dk:#0A6A73; --teal-wk:#E6F4F5; --teal-2:#2BB3BE;
+  --bg:#F5F6F8; --card:#fff; --line:#E6E8EB; --ink:#22252A; --ink2:#5B616B; --ink3:#8B919A;
+  --up:#E5383B; --up-wk:#FDECEC; --down:#2B6BE6; --down-wk:#EAF1FD;
+  --sh:0 1px 2px rgba(34,37,42,.06),0 4px 12px rgba(34,37,42,.08); --sh-sheet:0 -8px 24px rgba(34,37,42,.12);
+  --panel:clamp(380px,31vw,460px); --top:56px;
 }
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:80px}
-body{margin:0;font:500 15px/1.6 "Noto Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg);word-break:keep-all;overflow-x:clip;-webkit-font-smoothing:antialiased}
+html,body{height:100%}
+body{margin:0;font:500 15px/1.55 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg);word-break:keep-all;-webkit-font-smoothing:antialiased;overflow:hidden}
 a{color:inherit;text-decoration:none}
-button,select,input{font:inherit}
+button,select,input{font:inherit;color:inherit}
 .num{font-variant-numeric:tabular-nums}
-.wrap{max-width:1200px;margin:0 auto;padding:0 max(3vw,16px)}
-
-.top{background:var(--band);color:var(--band-ink);position:sticky;top:0;z-index:30;border-bottom:1px solid #2C3138}
-.top .wrap{display:flex;align-items:center;gap:18px;height:60px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px;letter-spacing:-.3px;white-space:nowrap}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.top{position:fixed;inset:0 0 auto 0;height:var(--top);background:var(--char);color:#fff;display:flex;align-items:center;gap:14px;padding:0 16px;z-index:50}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:18px;letter-spacing:-.4px;white-space:nowrap}
 .mark{width:28px;height:28px;border-radius:50%;border:2px solid var(--teal-2);color:var(--teal-2);display:grid;place-items:center;font-size:14px;font-weight:900;transform:rotate(-8deg)}
-.logo .tag{font-size:12px;font-weight:500;color:var(--band-sub);margin-left:2px}
-.tsch{flex:1;max-width:420px;margin-left:auto;position:relative}
-.tsch input{width:100%;height:38px;border-radius:10px;border:1px solid #343941;background:var(--band2);color:#fff;padding:0 14px 0 38px;font-size:14px;outline:none}
-.tsch input:focus{border-color:var(--teal-2)}
-.tsch>svg{position:absolute;left:12px;top:11px;width:16px;height:16px;stroke:#9AA1AA}
-.asof{font-size:12px;color:var(--band-sub);white-space:nowrap}
-
-.hero{background:var(--band);color:var(--band-ink);padding:clamp(28px,4vw,56px) 0 clamp(26px,3.5vw,44px)}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
-.eyebrow{color:var(--teal-2);font-size:13px;font-weight:700;margin:0 0 10px}
-.hero h1{font-size:clamp(26px,3.4vw,42px);line-height:1.2;font-weight:900;letter-spacing:-1px;margin:0 0 14px;text-wrap:balance}
-.hero h1 em{font-style:normal;color:var(--teal-2)}
-.hero p.lead{color:var(--band-sub);margin:0 0 22px;font-size:15px}
-.big-sch{position:relative}
-.big-sch input{width:100%;height:56px;border-radius:14px;border:0;padding:0 18px 0 50px;font-size:16px;color:var(--ink);background:#fff;outline:none}
-.big-sch input:focus{box-shadow:0 0 0 4px rgba(43,179,190,.4)}
-.big-sch>svg{position:absolute;left:18px;top:19px;width:18px;height:18px;stroke:var(--ink3)}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
-.kpi{background:var(--band2);border:1px solid #30353D;border-radius:12px;padding:12px 14px}
-.kpi span{display:block;font-size:12px;color:var(--band-sub)}
-.kpi b{font-size:22px;font-weight:900;letter-spacing:-.5px}
-.kpi small{font-size:12px;color:var(--band-sub);margin-left:3px}
-.hfig{background:var(--band2);border:1px solid #30353D;border-radius:var(--r);padding:16px 16px 10px}
-.hfig h3{margin:0;font-size:14px;font-weight:700}
-.hfig p{margin:2px 0 8px;font-size:12px;color:var(--band-sub)}
-
-.sug{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;color:var(--ink);border-radius:12px;border:1px solid var(--line);max-height:380px;overflow:auto;display:none;z-index:40;box-shadow:0 12px 32px rgba(0,0,0,.18)}
-.sug a{display:flex;justify-content:space-between;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.logo .tag{font-size:12px;font-weight:500;color:#9AA1AA}
+.sch{position:relative;flex:1;max-width:520px;margin:0 auto}
+.sch input{width:100%;height:40px;border-radius:20px;border:0;background:#363A42;color:#fff;padding:0 16px 0 40px;font-size:15px;outline:none}
+.sch input::placeholder{color:#9AA1AA}
+.sch input:focus{background:#fff;color:var(--ink)}
+.sch>svg{position:absolute;left:14px;top:12px;width:16px;height:16px;stroke:#9AA1AA;pointer-events:none}
+.asof{font-size:12px;color:#9AA1AA;white-space:nowrap}
+.sug{position:absolute;left:0;right:0;top:46px;background:#fff;color:var(--ink);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.2);max-height:min(420px,60vh);overflow:auto;display:none;z-index:60}
+.sug a{display:flex;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:15px}
 .sug a:last-child{border-bottom:0}
 .sug a:hover,.sug a.on{background:var(--teal-wk)}
-.sug small{color:var(--ink3);white-space:nowrap}
+.sug small{color:var(--ink3);white-space:nowrap;font-size:13px}
 .sug .empty{padding:16px;color:var(--ink3);font-size:14px}
-
-main{padding:clamp(18px,2.5vw,32px) 0 48px}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:clamp(16px,2vw,24px);margin-bottom:16px}
-.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
-.sec-h{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
-.sec-h h2{margin:0;font-size:19px;font-weight:900;letter-spacing:-.4px}
-.sec-h p{margin:2px 0 0;font-size:13px;color:var(--ink3)}
-.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
-.seg button{border:0;background:none;border-radius:8px;padding:6px 12px;color:var(--ink2);font-size:14px;cursor:pointer;min-height:36px}
+.shell{position:fixed;inset:var(--top) 0 0 0;display:grid;grid-template-columns:var(--panel) minmax(0,1fr)}
+#panel{background:var(--bg);overflow-y:auto;overscroll-behavior:contain;border-right:1px solid var(--line);position:relative;z-index:10}
+.grab{display:none}
+#map{position:relative;background:#E9EDF0}
+#mapc{position:absolute;inset:0}
+.mapnote{position:absolute;left:50%;top:22px;transform:translateX(-50%);background:#fff;border-radius:14px;box-shadow:var(--sh);padding:12px 16px;display:flex;gap:12px;align-items:center;width:max-content;max-width:min(520px,calc(100% - 32px));z-index:5;font-size:14px;color:var(--ink2)}
+.mapnote b{color:var(--ink);display:block;font-size:15px}
+.mapnote .dot{flex:none;width:34px;height:34px;border-radius:50%;background:var(--teal-wk);display:grid;place-items:center}
+.mapnote .dot svg{width:18px;height:18px;stroke:var(--teal)}
+.mapbg{position:absolute;inset:0;background:radial-gradient(circle at 30% 40%,#DDE5E9 0,transparent 40%),radial-gradient(circle at 70% 65%,#E1E8EC 0,transparent 45%),#E9EDF0}
+.pv{padding:18px 18px 40px}
+.crumb{font-size:13px;color:var(--ink3);margin:0 0 6px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.crumb a{color:var(--teal-dk);font-weight:700}
+h1{font-size:24px;line-height:1.25;font-weight:800;letter-spacing:-.6px;margin:0;text-wrap:balance}
+h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
+.sub{font-size:13px;color:var(--ink3);margin:2px 0 0}
+.card{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:16px;margin-top:12px}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.kpi{background:var(--card);border-radius:14px;box-shadow:var(--sh);padding:12px}
+.kpi span{display:block;font-size:12px;color:var(--ink3)}
+.kpi b{font-size:20px;font-weight:800;letter-spacing:-.5px;white-space:nowrap}
+.kpi small{font-size:12px;color:var(--ink3);margin-left:2px}
+.st2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.st{background:var(--card);border-radius:14px;box-shadow:var(--sh);padding:12px 14px}
+.st span{display:block;font-size:12px;color:var(--ink3)}
+.st b{font-size:18px;font-weight:800;white-space:nowrap}
+.st small{display:block;font-size:12px;color:var(--ink3);margin-top:1px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-size:14px;color:var(--ink2);cursor:pointer;min-height:36px;white-space:nowrap}
+.chip.on{background:var(--char);border-color:var(--char);color:#fff;font-weight:700}
+.seg{display:inline-flex;background:#EDEFF2;border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:none;border-radius:8px;padding:5px 11px;color:var(--ink2);font-size:13px;cursor:pointer;min-height:32px;white-space:nowrap}
 .seg button.on{background:#fff;color:var(--teal-dk);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-.seg button:focus-visible,.more:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
-select{height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:#fff;color:var(--ink2);font-size:14px}
-
-.rk{display:grid;grid-template-columns:22px minmax(64px,92px) minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 6px;border-radius:10px}
-.rk:hover{background:var(--teal-wk)}
-.rk .n{color:var(--ink3);font-size:12px;text-align:right}
-.rk .nm{font-weight:700}
-.rk .bar{height:10px;border-radius:5px;background:var(--bg);overflow:hidden}
-.rk .bar i{display:block;height:100%;background:var(--teal);border-radius:5px}
-.rk .v{text-align:right;white-space:nowrap}
-.rk .v b{font-size:15px}
-.chg{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
-.chg,.bdg{display:inline-block!important}
-.chg.u{color:var(--up);background:var(--up-wk)} .chg.d{color:var(--down);background:var(--down-wk)} .chg.z{color:var(--ink3);background:var(--bg)}
-
-.li{display:flex;align-items:center;gap:12px;padding:12px 6px;border-top:1px solid var(--line)}
+select{height:34px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:#fff;color:var(--ink2);font-size:13px}
+.chg{display:inline-block!important;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.chg.u{color:var(--up);background:var(--up-wk)} .chg.d{color:var(--down);background:var(--down-wk)} .chg.z{color:var(--ink3);background:#EDEFF2}
+.bdg{display:inline-block!important;font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;margin-left:4px;vertical-align:2px;white-space:nowrap}
+.b-hi{background:var(--up-wk);color:var(--up)} .b-cx{background:#EDEFF2;color:var(--ink3)} .b-dr{background:#FFF3E3;color:#B25E00} .b-own{background:var(--teal-wk);color:var(--teal-dk)}
+.cx{text-decoration:line-through;color:var(--ink3)!important}
+.li{display:flex;align-items:center;gap:12px;padding:12px 4px;border-top:1px solid var(--line)}
 .li:first-child{border-top:0}
-a.li:hover{background:var(--teal-wk);border-radius:10px}
-.li .dt{flex:none;width:44px;text-align:center;font-size:12px;color:var(--ink3);line-height:1.3}
+a.li:hover{background:#F7F9FA}
+.li .dt{flex:none;width:40px;text-align:center;font-size:12px;color:var(--ink3);line-height:1.25}
 .li .dt b{display:block;font-size:16px;color:var(--ink)}
 .li .nm{flex:1;min-width:0}
 .li .nm b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .li .nm span{font-size:13px;color:var(--ink3)}
 .li .pr{text-align:right;white-space:nowrap}
-.li .pr b{font-size:16px;font-weight:700}
-.li .pr .sub{display:block;font-size:12px;color:var(--ink3)}
-.bdg{display:inline-block;font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;margin-left:5px;vertical-align:2px;white-space:nowrap}
-.b-hi{background:var(--up-wk);color:var(--up)} .b-cx{background:var(--bg);color:var(--ink3)} .b-dr{background:#FFF4E5;color:#B25E00}
-.cx{text-decoration:line-through;color:var(--ink3)!important}
-.more{display:block;width:100%;margin-top:12px;height:44px;border:1px solid var(--line);background:#fff;border-radius:10px;color:var(--ink2);cursor:pointer}
-.more:hover{border-color:var(--teal);color:var(--teal-dk)}
-
-.head{background:var(--paper);border-bottom:1px solid var(--line);padding:clamp(18px,2.5vw,30px) 0}
-.crumb{font-size:13px;color:var(--ink3);margin-bottom:6px}
-.crumb a{color:var(--teal-dk);font-weight:700}
-.head h1{margin:0;font-size:clamp(26px,3.2vw,38px);font-weight:900;letter-spacing:-1px;line-height:1.2}
-.head .addr{color:var(--ink2);margin:6px 0 0;font-size:14px}
-.head .row{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
-.price-big{text-align:right}
-.price-big span{display:block;font-size:13px;color:var(--ink2)}
-.price-big b{font-size:clamp(30px,4vw,44px);font-weight:900;letter-spacing:-1px;line-height:1.15}
-.price-big small{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:4px 2px;font-size:13px;color:var(--ink3)}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
-.st{background:var(--bg);border-radius:12px;padding:12px 14px}
-.st span{display:block;font-size:12px;color:var(--ink2)}
-.st b{font-size:19px;font-weight:900;white-space:nowrap}
-.st small{display:block;font-size:12px;color:var(--ink3)}
-.ctl{display:flex;flex-wrap:wrap;gap:14px 22px;margin-top:16px}
-.lbl{display:block;font-size:12px;color:var(--ink3);margin-bottom:4px}
-.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
-.filters{display:flex;gap:8px;flex-wrap:wrap;margin:-2px 0 8px}
-.filters input{height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:14px;flex:1;min-width:160px;outline:none}
-.filters input:focus{border-color:var(--teal)}
-.sub-note{font-size:12px;color:var(--ink3);margin:0 0 6px}
+.li .pr b{font-size:16px;font-weight:800}
+.li .pr .sub2{display:block;font-size:12px;color:var(--ink3)}
+.rk{display:grid;grid-template-columns:20px minmax(56px,84px) minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 4px;border-radius:10px}
+.rk:hover{background:#F7F9FA}
+.rk .n{color:var(--ink3);font-size:12px;text-align:right}
+.rk .nm{font-weight:700;font-size:14px}
+.rk .bar{height:8px;border-radius:4px;background:#EDEFF2;overflow:hidden}
+.rk .bar i{display:block;height:100%;background:var(--teal);border-radius:4px}
+.rk .v{text-align:right;white-space:nowrap;font-size:14px}
+.rk .v b{font-weight:800}
+.rk .v .chg{margin-left:4px}
+.more{display:block;width:100%;margin-top:10px;height:42px;border:1px solid var(--line);background:#fff;border-radius:10px;color:var(--ink2);cursor:pointer;font-size:14px}
+.find{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:15px;outline:none;background:#fff;margin:8px 0 4px}
+.find:focus{border-color:var(--teal)}
+.hero{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:18px;margin-top:12px}
+.hero .lbl{font-size:13px;color:var(--ink2)}
+.price{font-size:34px;font-weight:800;letter-spacing:-1px;line-height:1.15;margin:2px 0}
+.hero .meta{font-size:13px;color:var(--ink3)}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.pill{background:var(--bg);border-radius:999px;padding:5px 10px;font-size:13px;color:var(--ink2);white-space:nowrap}
+.pill b{color:var(--ink)}
+.ctl{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
+.fig{position:relative;height:var(--h,220px)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--char);color:#fff;font-size:12px;line-height:1.45;padding:7px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-110%);display:none;z-index:5}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--ink3);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+details.card{padding:0}
+details.card summary{list-style:none;cursor:pointer;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(45deg);margin-top:-4px;transition:transform .2s}
+details.card[open] summary::after{transform:rotate(225deg);margin-top:4px}
+details.card .in{padding:0 16px 16px}
 .scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-weight:500;color:var(--ink3);font-size:12px;text-align:left;padding:7px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.r,th.r{text-align:right}
 tbody tr[data-t]{cursor:pointer}
 tbody tr.sel td{background:var(--teal-wk)}
-tbody tr[data-t]:hover td{background:#F7FAFA}
+th.sortable{cursor:pointer}th.sortable.on{color:var(--teal-dk);font-weight:700}
 .up{color:var(--up);font-weight:700}.dn{color:var(--down);font-weight:700}
-th.sortable{cursor:pointer;white-space:nowrap}th.sortable.on{color:var(--teal-dk);font-weight:700}
-.notice{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--teal-wk);color:var(--teal-dk);border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:16px}
-
-.fig{position:relative;height:var(--h,260px)}
-.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-size:12px;line-height:1.45;padding:7px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-110%);display:none;z-index:5}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink3);margin-top:8px}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-
-table{width:100%;border-collapse:collapse;font-size:14px}
-th{font-weight:500;color:var(--ink3);font-size:12px;text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
-td{padding:11px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
-td.r,th.r{text-align:right}
 .msg{padding:40px 10px;text-align:center;color:var(--ink2)}
-footer{border-top:1px solid var(--line);background:var(--paper);font-size:12px;color:var(--ink3);padding:22px 0 40px}
-footer p{margin:0 0 6px}
-
-@media (max-width:900px){
-  .hero .wrap,.cols,.cols2{grid-template-columns:1fr}
-  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.foot{font-size:12px;color:var(--ink3);margin:18px 2px 0;line-height:1.6}
+@media (max-width:1023px){
+  :root{--top:52px}
+  .top{gap:10px;padding:0 12px}
+  .logo .tag,.asof{display:none}
+  .sch input{height:38px}
+  .shell{display:block}
+  #map{position:absolute;inset:0}
+  #panel{position:absolute;left:0;right:0;bottom:0;height:calc(100% - 8px);border-right:0;border-radius:20px 20px 0 0;box-shadow:var(--sh-sheet);transform:translateY(var(--sheet-y,45%));transition:transform .28s cubic-bezier(.2,.8,.2,1);overflow:hidden;display:flex;flex-direction:column}
+  #panel.drag{transition:none}
+  .grab{display:block;flex:none;padding:8px 0 6px;cursor:grab;touch-action:none}
+  .grab i{display:block;width:40px;height:5px;border-radius:3px;background:#CDD1D6;margin:0 auto}
+  #pv{flex:1;overflow-y:auto;overscroll-behavior:contain}
+  .pv{padding:6px 14px 120px}
+  .mapnote{top:12px}
+  .price{font-size:30px}
 }
-@media (max-width:600px){
-  .top .wrap{height:54px;gap:10px}
-  .asof,.hide-m,.logo .tag{display:none}
-  .tsch{max-width:none}
-  .kpis{gap:6px}
-  .kpi{padding:10px}
-  .kpi b{font-size:17px}
-  .price-big{text-align:left}
-  .price-big small{justify-content:flex-start}
-  .fig#cf{--h:250px !important}
-  .rk{grid-template-columns:18px 64px minmax(0,1fr) auto;gap:8px}
-  table{font-size:13px}
-  td,th{padding-left:4px;padding-right:4px}
-}
-@media (prefers-reduced-motion:no-preference){.rk .bar i{transition:width .5s ease}}
+@media (prefers-reduced-motion:reduce){#panel{transition:none}}
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap">
+<header class="top">
   <a class="logo" href="#/" aria-label="집도장 처음으로"><span class="mark" aria-hidden="true">집</span>집도장<span class="tag">수도권 아파트 실거래가</span></a>
-  <div class="tsch" id="tsch"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q1" placeholder="단지명·동 이름" autocomplete="off" aria-label="단지 검색"><div class="sug"></div></div>
+  <div class="sch" id="tsch"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="단지명이나 동 이름 (예: 언남동)" autocomplete="off" aria-label="단지 검색"><div class="sug"></div></div>
   <span class="asof num" id="asof"></span>
-</div></header>
-<div id="app"><div class="msg">불러오는 중…</div></div>
-<footer><div class="wrap">
-  <p>자료: 국토교통부 아파트 매매 실거래가 공개자료(공공데이터포털). 계약일 기준이며, 실거래 신고는 계약 후 30일 안에 하면 되므로 최근 한두 달 거래는 앞으로 더 늘어납니다.</p>
-  <p>취소된 거래는 줄을 그어 표시하고 시세 계산에서 뺐습니다. 신고가는 최근 3년 자료 안에서 같은 평형의 이전 최고가를 넘은 거래입니다. 1년 변동은 최근 3개월과 1년 전 같은 3개월의 중간값 비교이며, 지역 값은 같은 단지끼리 비교한 변동률의 중간값입니다.</p>
-</div></footer>
+</header>
+<div class="shell">
+  <aside id="panel" aria-label="정보 패널">
+    <div class="grab" id="grab" aria-label="패널 크기 바꾸기" role="button" tabindex="0"><i></i></div>
+    <div id="pv"><div class="pv"><div class="msg">불러오는 중…</div></div></div>
+  </aside>
+  <main id="map">
+    <div class="mapbg"></div>
+    <div id="mapc"></div>
+    <div class="mapnote"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+      <span><b>지도에 단지 가격 표시 준비 중</b>단지 위치 자료가 승인되면 지도 위에 단지별 실거래가가 표시됩니다.</span></div>
+  </main>
+</div>
 <script>
 {
 "use strict";
+const KAKAO_KEY = "6e49006244497ee32a695633cfa8030f";
 const $ = (s, el = document) => el.querySelector(s);
-const app = $("#app");
+const pv = $("#pv"), panel = $("#panel");
 const cache = {};
 const SIDO = ["서울", "경기", "인천"];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const mobile = () => matchMedia("(max-width:1023px)").matches;
 
 async function getJSON(path) {
   if (cache[path]) return cache[path];
@@ -207,7 +202,8 @@ async function getJSON(path) {
   }
   throw err;
 }
-const fail = () => { app.innerHTML = `<div class="wrap"><div class="msg">${navigator.onLine ? "자료를 불러오지 못했습니다. 잠시 후 새로고침해 주세요." : "인터넷 연결을 확인한 뒤 다시 시도해 주세요."}</div></div>`; };
+const show = html => { pv.innerHTML = `<div class="pv">${html}</div>`; pv.scrollTop = 0; panel.scrollTop = 0; };
+const fail = () => show(`<div class="msg">${navigator.onLine ? "자료를 불러오지 못했습니다. 잠시 후 새로고침해 주세요." : "인터넷 연결을 확인한 뒤 다시 시도해 주세요."}</div>`);
 
 const won = v => { const e = Math.floor(v / 10000), m = v % 10000; return !e ? `${m.toLocaleString()}만` : m ? `${e}억 ${m.toLocaleString()}` : `${e}억`; };
 const wonS = v => v < 10000 ? `${(v / 1000).toFixed(1).replace(/\.0$/, "")}천` : `${(v / 10000).toFixed(2).replace(/0$/, "").replace(/\.0$/, "")}억`;
@@ -217,11 +213,44 @@ const pyeong = a => Math.round(a / 3.3058 * 1.33);
 const chg = g => g == null ? "" : `<span class="chg ${g > 0.05 ? "u" : g < -0.05 ? "d" : "z"} num">${g > 0.05 ? "▲" : g < -0.05 ? "▼" : ""}${Math.abs(g).toFixed(1)}%</span>`;
 const ymI = n => { const s = String(n); return +s.slice(0, 4) * 12 + (+s.slice(4, 6) - 1) + ((+s.slice(6) || 15) - 1) / 31; };
 const shiftM = (n, k) => { const s = String(n); const d = new Date(+s.slice(0, 4), +s.slice(4, 6) - 1 + k, +s.slice(6)); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
-function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw || 1))); const n = raw / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+const niceStep = raw => { const p = Math.pow(10, Math.floor(Math.log10(raw || 1))); const n = raw / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const md = a => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
 
 let regions = [], meta = {}; const byCode = {};
 const observers = [];
-function clearObs() { while (observers.length) observers.pop().disconnect(); }
+const clearObs = () => { while (observers.length) observers.pop().disconnect(); };
+
+/* 모바일 시트: 살짝(96px) / 반 / 전체 */
+const SNAP = { peek: () => panel.clientHeight - 96, half: () => panel.clientHeight * 0.5, full: () => 0 };
+let snap = "half";
+function setSnap(s) { snap = s; panel.style.setProperty("--sheet-y", SNAP[s]() + "px"); }
+{
+  const g = $("#grab"); let y0 = 0, t0 = 0, dragging = false;
+  g.addEventListener("pointerdown", e => { dragging = true; y0 = e.clientY; t0 = SNAP[snap](); panel.classList.add("drag"); g.setPointerCapture(e.pointerId); });
+  g.addEventListener("pointermove", e => { if (dragging) panel.style.setProperty("--sheet-y", Math.max(0, Math.min(SNAP.peek(), t0 + e.clientY - y0)) + "px"); });
+  g.addEventListener("pointerup", e => {
+    if (!dragging) return; dragging = false; panel.classList.remove("drag");
+    if (Math.abs(e.clientY - y0) < 6) return setSnap(snap === "full" ? "half" : "full");
+    const y = t0 + e.clientY - y0;
+    setSnap(["full", "half", "peek"].map(k => [k, Math.abs(SNAP[k]() - y)]).sort((a, b) => a[1] - b[1])[0][0]);
+  });
+  g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSnap(snap === "full" ? "half" : "full"); } });
+  addEventListener("resize", () => { if (mobile()) setSnap(snap); });
+}
+
+/* 카카오 지도 (지금은 핀 없이 배경으로만) */
+let map = null;
+function initMap() {
+  const s = document.createElement("script");
+  s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&autoload=false`;
+  s.onload = () => { try { kakao.maps.load(() => {
+    map = new kakao.maps.Map($("#mapc"), { center: new kakao.maps.LatLng(37.42, 127.0), level: 10 });
+    map.setMaxLevel(12);
+    addEventListener("resize", () => map && map.relayout());
+  }); } catch (e) {} };
+  document.head.appendChild(s);
+}
 
 async function boot() {
   try {
@@ -230,70 +259,63 @@ async function boot() {
     $("#asof").textContent = `${ymd(meta.asof)} 계약분까지`;
     route();
   } catch (e) { fail(); }
+  initMap();
 }
 function route() {
   clearObs();
   const h = location.hash.replace(/^#\/?/, "").split("/");
-  window.scrollTo(0, 0);
-  $("#tsch").style.visibility = h[0] === "" ? "hidden" : "visible";
-  if (h[0] === "r" && byCode[h[1]]) return viewRegion(h[1]);
-  if ((h[0] === "c" || h[0] === "s") && byCode[h[1]]) return viewComplex(h[1], decodeURIComponent(h[2] || ""), h[3], h[0]);
-  return viewHome();
+  if (h[0] === "r" && byCode[h[1]]) { viewRegion(h[1]); if (mobile()) setSnap("half"); return; }
+  if ((h[0] === "c" || h[0] === "s") && byCode[h[1]]) { viewComplex(h[1], decodeURIComponent(h[2] || ""), h[3], h[0]); if (mobile()) setSnap("full"); return; }
+  viewHome(); if (mobile()) setSnap("half");
 }
-window.addEventListener("hashchange", route);
+addEventListener("hashchange", route);
 
-function mountFig(el, draw) { const ro = new ResizeObserver(() => draw(el.clientWidth, el.clientHeight)); ro.observe(el); observers.push(ro); }
-function tipAt(fig, x, y, html) { const t = $(".tip", fig); t.innerHTML = html; t.style.left = Math.max(60, Math.min(fig.clientWidth - 60, x)) + "px"; t.style.top = y + "px"; t.style.display = "block"; }
-function hideTip(fig) { $(".tip", fig).style.display = "none"; }
+/* 그래프 */
+function mountFig(el, draw) { const ro = new ResizeObserver(() => el.clientWidth && draw(el.clientWidth, el.clientHeight)); ro.observe(el); observers.push(ro); }
+function tipAt(fig, x, y, html) { const t = $(".tip", fig); t.innerHTML = html; t.style.left = Math.max(64, Math.min(fig.clientWidth - 64, x)) + "px"; t.style.top = y + "px"; t.style.display = "block"; }
+const hideTip = fig => { $(".tip", fig).style.display = "none"; };
+const figHTML = (id, h) => `<div class="fig" id="${id}" style="--h:${h}px"><svg></svg><div class="tip"></div></div>`;
 
-function volFig(el, vol, med, dark) {
+function volFig(el, vol, med) {
   mountFig(el, (W, H) => {
-    const L = med ? 44 : 6, R = med ? 46 : 6, T = 10, B = 24;
-    const n = vol.length, bw = (W - L - R) / n;
-    const vmax = Math.max(...vol) * 1.1 || 1;
+    const L = 6, R = med ? 42 : 6, T = 8, B = 22;
+    const n = vol.length, bw = (W - L - R) / n, vmax = Math.max(...vol) * 1.1 || 1;
     const yV = v => T + (1 - v / vmax) * (H - T - B);
     const meds = (med || []).filter(Boolean);
     let lo = 0, hi = 1, st = 1;
     if (meds.length) { st = niceStep((Math.max(...meds) - Math.min(...meds)) / 3 || 1000); lo = Math.max(0, Math.floor(Math.min(...meds) / st) * st - st); hi = Math.ceil(Math.max(...meds) / st) * st + st; }
     const yM = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
-    const months = meta.months;
-    const axis = dark ? "#3A4048" : "#EEF0F2", lab = dark ? "#9AA1AA" : "#868D96";
-    const barC = dark ? "#2BB3BE" : "#BFE3E6", barLast = dark ? "#2BB3BE66" : "#BFE3E688";
     let s = "";
-    if (meds.length) for (let v = lo; v <= hi + 1; v += st) s += `<line x1="${L}" x2="${W - R}" y1="${yM(v)}" y2="${yM(v)}" stroke="${axis}"/><text x="${W - R + 6}" y="${yM(v) + 4}" font-size="11" fill="${lab}">${wonS(v)}</text>`;
-    vol.forEach((v, i) => { const x = L + i * bw; s += `<rect x="${(x + bw * 0.14).toFixed(1)}" y="${yV(v).toFixed(1)}" width="${(bw * 0.72).toFixed(1)}" height="${Math.max(0, H - B - yV(v)).toFixed(1)}" rx="2" fill="${i === n - 1 ? barLast : barC}"/>`; });
-    months.forEach((m, i) => { if (m % 100 === 1) s += `<text x="${L + i * bw + bw / 2}" y="${H - 6}" font-size="11" text-anchor="middle" fill="${lab}">${Math.floor(m / 100)}</text>`; });
-    if (med) { const pts = med.map((v, i) => v ? `${(L + i * bw + bw / 2).toFixed(1)},${yM(v).toFixed(1)}` : null).filter(Boolean).join(" ");
-      s += `<polyline points="${pts}" fill="none" stroke="#075A62" stroke-width="2.2" stroke-linejoin="round"/>`; }
+    if (meds.length) for (let v = lo; v <= hi + 1; v += st) s += `<line x1="${L}" x2="${W - R}" y1="${yM(v)}" y2="${yM(v)}" stroke="#EEF0F2"/><text x="${W - R + 5}" y="${yM(v) + 4}" font-size="11" fill="#8B919A">${wonS(v)}</text>`;
+    vol.forEach((v, i) => { s += `<rect x="${(L + i * bw + bw * .15).toFixed(1)}" y="${yV(v).toFixed(1)}" width="${(bw * .7).toFixed(1)}" height="${Math.max(0, H - B - yV(v)).toFixed(1)}" rx="2" fill="${med ? "#BFE3E6" : "#0E7C86"}" fill-opacity="${i === n - 1 ? .4 : med ? 1 : .85}"/>`; });
+    meta.months.forEach((m, i) => { if (m % 100 === 1) s += `<text x="${L + i * bw + bw / 2}" y="${H - 5}" font-size="11" text-anchor="middle" fill="#8B919A">${Math.floor(m / 100)}</text>`; });
+    if (med) s += `<polyline points="${med.map((v, i) => v ? `${(L + i * bw + bw / 2).toFixed(1)},${yM(v).toFixed(1)}` : null).filter(Boolean).join(" ")}" fill="none" stroke="#0A6A73" stroke-width="2.2" stroke-linejoin="round"/>`;
     s += `<rect x="${L}" y="${T}" width="${Math.max(0, W - L - R)}" height="${H - T - B}" fill="transparent" class="hit"/>`;
     $("svg", el).innerHTML = s;
     const hit = $(".hit", el);
-    hit.onmousemove = e => { const r = el.getBoundingClientRect(); const i = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left - L) / bw)));
-      const m = months[i]; tipAt(el, L + i * bw + bw / 2, yV(vol[i]), `${Math.floor(m / 100)}년 ${m % 100}월<br>거래 <b>${vol[i].toLocaleString()}건</b>${med && med[i] ? `<br>84㎡ 중간값 <b>${won(med[i])}</b>` : ""}${i === n - 1 ? "<br>신고 진행 중" : ""}`); };
+    hit.onmousemove = e => { const r = el.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left - L) / bw))), m = meta.months[i];
+      tipAt(el, L + i * bw + bw / 2, yV(vol[i]), `${Math.floor(m / 100)}년 ${m % 100}월<br>거래 <b>${vol[i].toLocaleString()}건</b>${med && med[i] ? `<br>84㎡ 중간값 <b>${won(med[i])}</b>` : ""}${i === n - 1 ? "<br>신고 진행 중" : ""}`); };
     hit.onmouseleave = () => hideTip(el);
   });
 }
-
 function tradeFig(el, ok, hiSet) {
   mountFig(el, (W, H) => {
-    const L = 50, R = 12, T = 12, B = 26;
+    const L = 44, R = 8, T = 10, B = 22;
     const start = shiftM(meta.asof, -36), x0 = ymI(start), x1 = ymI(meta.asof);
     const toX = n => L + (ymI(n) - x0) / (x1 - x0) * (W - L - R);
     const vals = ok.map(r => r[3]), vmin = Math.min(...vals), vmax = Math.max(...vals);
-    const st = niceStep((vmax - vmin) / 3 || 1000);
-    const lo = Math.max(0, Math.floor(vmin / st) * st - st), hi = Math.floor(vmax / st) * st + st;
+    const st = niceStep((vmax - vmin) / 3 || 1000), lo = Math.max(0, Math.floor(vmin / st) * st - st), hi = Math.floor(vmax / st) * st + st;
     const toY = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
     let s = "";
-    for (let v = lo; v <= hi + 1; v += st) s += `<line x1="${L}" x2="${W - R}" y1="${toY(v)}" y2="${toY(v)}" stroke="#EEF0F2"/><text x="${L - 8}" y="${toY(v) + 4}" font-size="11" text-anchor="end" fill="#868D96">${wonS(v)}</text>`;
-    for (let y = Math.floor(start / 10000) + 1; y <= Math.floor(meta.asof / 10000); y++) { const x = toX(y * 10000 + 101); s += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="#F1F3F5"/><text x="${x}" y="${H - 6}" font-size="11" text-anchor="middle" fill="#868D96">${y}</text>`; }
+    for (let v = lo; v <= hi + 1; v += st) s += `<line x1="${L}" x2="${W - R}" y1="${toY(v)}" y2="${toY(v)}" stroke="#EEF0F2"/><text x="${L - 6}" y="${toY(v) + 4}" font-size="11" text-anchor="end" fill="#8B919A">${wonS(v)}</text>`;
+    for (let y = Math.floor(start / 10000) + 1; y <= Math.floor(meta.asof / 10000); y++) { const x = toX(y * 10000 + 101); s += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="#F1F3F5"/><text x="${x}" y="${H - 5}" font-size="11" text-anchor="middle" fill="#8B919A">${y}</text>`; }
     const byM = {}; ok.forEach(r => { const k = Math.floor(r[0] / 100); (byM[k] = byM[k] || []).push(r[3]); });
-    const line = Object.keys(byM).sort().map(k => { const a = byM[k].sort((x, y) => x - y); return `${toX(+k * 100 + 15).toFixed(1)},${toY(a[Math.floor(a.length / 2)]).toFixed(1)}`; }).join(" ");
-    ok.forEach(r => { const h = hiSet.has(r); s += `<circle cx="${toX(r[0]).toFixed(1)}" cy="${toY(r[3]).toFixed(1)}" r="${h ? 4.2 : 3.2}" fill="${h ? "#E03131" : "#0E7C86"}" fill-opacity="${h ? .95 : .32}"/>`; });
-    s += `<polyline points="${line}" fill="none" stroke="#075A62" stroke-width="2.2" stroke-linejoin="round"/>`;
+    const line = Object.keys(byM).sort().map(k => `${toX(+k * 100 + 15).toFixed(1)},${toY(md(byM[k])).toFixed(1)}`).join(" ");
+    ok.forEach(r => { const h = hiSet.has(r); s += `<circle cx="${toX(r[0]).toFixed(1)}" cy="${toY(r[3]).toFixed(1)}" r="${h ? 4 : 3}" fill="${h ? "#E5383B" : "#0E7C86"}" fill-opacity="${h ? .95 : .3}"/>`; });
+    s += `<polyline points="${line}" fill="none" stroke="#0A6A73" stroke-width="2.2" stroke-linejoin="round"/>`;
     s += `<rect x="${L}" y="${T}" width="${Math.max(0, W - L - R)}" height="${H - T - B}" fill="transparent" class="hit"/>`;
     $("svg", el).innerHTML = s;
-    const pts = ok.map(r => [toX(r[0]), toY(r[3]), r]);
-    const hit = $(".hit", el);
+    const pts = ok.map(r => [toX(r[0]), toY(r[3]), r]), hit = $(".hit", el);
     hit.onmousemove = e => { const b = el.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top;
       let best = null, bd = 1e9; for (const p of pts) { const d = (p[0] - mx) ** 2 + (p[1] - my) ** 2; if (d < bd) { bd = d; best = p; } }
       if (!best || bd > 900) return hideTip(el);
@@ -301,199 +323,195 @@ function tradeFig(el, ok, hiSet) {
     hit.onmouseleave = () => hideTip(el);
   });
 }
+function lineFig(el, months, series, colors, names) {
+  mountFig(el, (W, H) => {
+    const L = 44, R = 8, T = 10, B = 22;
+    const all = series.flat().filter(v => v != null);
+    if (!all.length) { $("svg", el).innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="13" fill="#8B919A">비교할 거래가 없습니다</text>`; return; }
+    const st = niceStep((Math.max(...all) - Math.min(...all)) / 3 || 100), lo = Math.max(0, Math.floor(Math.min(...all) / st) * st - st), hi = Math.floor(Math.max(...all) / st) * st + st;
+    const n = months.length, toX = i => L + (n === 1 ? .5 : i / (n - 1)) * (W - L - R), toY = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+    let s = "";
+    for (let v = lo; v <= hi + 1; v += st) s += `<line x1="${L}" x2="${W - R}" y1="${toY(v)}" y2="${toY(v)}" stroke="#EEF0F2"/><text x="${L - 6}" y="${toY(v) + 4}" font-size="11" text-anchor="end" fill="#8B919A">${Math.round(v).toLocaleString()}</text>`;
+    const every = Math.ceil(n / Math.max(2, Math.floor((W - L - R) / 52)));
+    months.forEach((m, i) => { if ((i % every === 0 && n - 1 - i >= every / 2) || i === n - 1) s += `<text x="${toX(i)}" y="${H - 5}" font-size="11" text-anchor="middle" fill="#8B919A">${String(Math.floor(m / 100)).slice(2)}.${String(m % 100).padStart(2, "0")}</text>`; });
+    series.forEach((ser, si) => {
+      let p = "", pen = false;
+      ser.forEach((v, i) => { if (v == null) { pen = false; return; } p += `${pen ? "L" : "M"}${toX(i).toFixed(1)},${toY(v).toFixed(1)}`; pen = true; });
+      s += `<path d="${p}" fill="none" stroke="${colors[si]}" stroke-width="${si ? 1.8 : 2.4}" ${si ? 'stroke-dasharray="5 4"' : ""}/>`;
+      if (!si) ser.forEach((v, i) => { if (v != null) s += `<circle cx="${toX(i).toFixed(1)}" cy="${toY(v).toFixed(1)}" r="3.2" fill="${colors[0]}"/>`; });
+    });
+    s += `<rect x="${L}" y="${T}" width="${Math.max(0, W - L - R)}" height="${H - T - B}" fill="transparent" class="hit"/>`;
+    $("svg", el).innerHTML = s;
+    const hit = $(".hit", el);
+    hit.onmousemove = e => { const b = el.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round((e.clientX - b.left - L) / ((W - L - R) / Math.max(1, n - 1))))), m = months[i];
+      tipAt(el, toX(i), toY(Math.max(...series.map(x => x[i] ?? lo))), `${Math.floor(m / 100)}년 ${m % 100}월<br>${series.map((x, k) => `${names[k]} <b>${x[i] == null ? "-" : Math.round(x[i]).toLocaleString() + "만"}</b>`).join("<br>")}`); };
+    hit.onmouseleave = () => hideTip(el);
+  });
+}
 
-let homeSido = "서울", homeSort = "price", recentHi = false, sumSido = "경기", sumKey = "n";
-const SUMCOLS = [["name", "지역"], ["n", "거래"], ["avg", "평균가"], ["med", "중위가"], ["ppa", "평균 평당가"], ["a84", "84㎡형 평균"], ["g", "1년 변동"], ["cx", "해제"]];
+/* 첫 화면 */
+let homeSido = "서울", rankKey = "m84", recentHi = false, sumKey = "n";
+const RANK = [["m84", "84㎡ 시세"], ["ppa", "평당가"], ["g", "1년 변동"], ["n", "거래량"]];
+const SUMCOLS = [["name", "지역"], ["n", "거래"], ["avg", "평균가"], ["med", "중위가"], ["ppa", "평당가"], ["a84", "84㎡형"], ["g", "1년"], ["cx", "해제"]];
+const rv = (r, k) => k === "name" ? r.name : k === "g" ? r.g : k === "m84" ? r.m84 : (r.s12 || {})[k];
 async function viewHome() {
   document.title = "집도장 · 수도권 아파트 실거래가";
   let recent; try { recent = await getJSON("data/recent.json"); } catch (e) { return fail(); }
   const isNew = recent.mode === "new";
-  app.innerHTML = `
-  <section class="hero"><div class="wrap">
-    <div>
-      <p class="eyebrow">집도장 · 계약서에 도장 찍힌 진짜 거래값</p>
-      <h1>지난 7일, 수도권 아파트 <em class="num">${meta.n7.toLocaleString()}건</em>이 거래됐고 그중 <em class="num">${meta.h7.toLocaleString()}건</em>이 신고가였습니다</h1>
-      <p class="lead">${ymd(meta.asof)} 계약분까지 · 국토교통부 실거래 신고 자료 · 매일 새벽 갱신</p>
-      <div class="big-sch" id="bsch"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="q2" placeholder="단지명이나 동 이름 (예: 언남동)" autocomplete="off" aria-label="단지 검색"><div class="sug"></div></div>
-      <div class="kpis">
-        <div class="kpi"><span>84㎡ 중간값 · 3개월</span><b class="num">${wonS(meta.m84)}</b></div>
-        <div class="kpi"><span>3년 거래</span><b class="num">${Math.round(meta.trades / 10000)}만</b><small>건</small></div>
-        <div class="kpi"><span>단지</span><b class="num">${meta.complexes.toLocaleString()}</b><small>곳</small></div>
-      </div>
+  show(`
+    <p class="sub" style="color:var(--teal-dk);font-weight:700;margin:0 0 4px">계약서에 도장 찍힌 진짜 거래값</p>
+    <h1>지난 7일, 수도권 아파트 <span class="num" style="color:var(--teal)">${meta.n7.toLocaleString()}건</span>이 거래됐어요</h1>
+    <p class="sub">${ymd(meta.asof)} 계약분까지 · 국토교통부 신고 자료 · 매일 새벽 갱신</p>
+    <div class="kpis">
+      <div class="kpi"><span>7일 신고가</span><b class="num" style="color:var(--up)">${meta.h7.toLocaleString()}</b><small>건</small></div>
+      <div class="kpi"><span>84㎡ 중간값</span><b class="num">${wonS(meta.m84)}</b></div>
+      <div class="kpi"><span>단지</span><b class="num">${(meta.complexes / 10000).toFixed(1)}만</b><small>곳</small></div>
     </div>
-    <div class="hfig">
-      <h3>수도권 월별 아파트 거래량</h3><p>최근 3년 · 마지막 달은 신고가 진행 중이라 적게 보입니다</p>
-      <div class="fig" id="hv" style="--h:230px"><svg></svg><div class="tip"></div></div>
-    </div>
-  </div></section>
-  <main><div class="wrap cols">
+    <section class="card"><div class="card-h"><h2>월별 거래량</h2><span class="sub" style="margin:0">3년 · 이번 달은 신고 중</span></div>${figHTML("hv", 140)}</section>
     <section class="card">
-      <div class="sec-h"><div><h2>지역별 84㎡ 시세</h2><p>각 단지 84㎡ 최근 실거래가의 중간값 · 최근 3개월</p></div>
-        <select id="hs" aria-label="정렬"><option value="price">가격 높은 순</option><option value="chg">1년 상승률 순</option><option value="vol">거래 많은 순</option></select></div>
-      <div class="seg" style="margin-bottom:10px">${SIDO.map(s => `<button data-sido="${s}" class="${s === homeSido ? "on" : ""}">${s}</button>`).join("")}</div>
-      <div id="rk"></div>
+      <div class="card-h"><h2>지역 순위</h2><select id="rks" aria-label="순위 기준">${RANK.map(([k, l]) => `<option value="${k}" ${k === rankKey ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+      <div class="chips" id="sido">${SIDO.map(s => `<button class="chip ${s === homeSido ? "on" : ""}" data-s="${s}">${s}</button>`).join("")}</div>
+      <div id="rk" style="margin-top:6px"></div>
+      <button class="more" id="rkm"></button>
     </section>
     <section class="card">
-      <div class="sec-h"><div><h2>${isNew ? "새로 신고된 거래" : "최근 계약된 거래"}</h2><p>${isNew ? "어제와 비교해 새로 올라온 신고" : "계약일이 가장 최근인 거래부터"}</p></div>
-        <div class="seg"><button data-hi="0" class="${!recentHi ? "on" : ""}">전체</button><button data-hi="1" class="${recentHi ? "on" : ""}">신고가</button></div></div>
+      <div class="card-h"><h2>${isNew ? "새로 신고된 거래" : "최근 계약된 거래"}</h2><div class="seg"><button data-hi="0" class="${!recentHi ? "on" : ""}">전체</button><button data-hi="1" class="${recentHi ? "on" : ""}">신고가</button></div></div>
       <div id="rl"></div><button class="more" id="rm">더 보기</button>
     </section>
-  </div>
-  <div class="wrap"><section class="card">
-    <div class="sec-h"><div><h2>시·군·구별 요약 · 최근 1년</h2><p>취소(해제) 거래 제외 · 전용평당가 = 거래금액 ÷ 전용면적(평) · 제목을 누르면 정렬됩니다</p></div>
-      <div class="seg" id="ssido">${SIDO.map(s => `<button data-s="${s}" class="${s === sumSido ? "on" : ""}">${s}</button>`).join("")}</div></div>
-    <div class="scroll"><table><thead><tr>${SUMCOLS.map(([k, l]) => `<th class="${k === "name" ? "" : "r "}sortable${k === sumKey ? " on" : ""}" data-k="${k}">${l}${k === sumKey ? " ↓" : ""}</th>`).join("")}</tr></thead><tbody id="sumt"></tbody></table></div>
-  </section></div></main>`;
-  volFig($("#hv"), meta.vol, null, true);
-  const drawSum = () => {
-    const val = (r, k) => k === "name" ? r.name : k === "g" ? r.g : k === "m84" ? r.m84 : (r.s12 || {})[k];
-    const list = regions.filter(r => r.sido === sumSido).sort((a, b) => sumKey === "name" ? a.name.localeCompare(b.name) : (val(b, sumKey) ?? -1e9) - (val(a, sumKey) ?? -1e9));
-    $("#sumt").innerHTML = list.map(r => { const x = r.s12 || {}; return `<tr data-href="#/r/${r.code}" style="cursor:pointer"><td><a href="#/r/${r.code}" style="font-weight:700">${esc(r.name)}</a></td>
-      <td class="r num">${(x.n || 0).toLocaleString()}</td><td class="r num">${x.avg ? won(x.avg) : "-"}</td><td class="r num">${x.med ? won(x.med) : "-"}</td>
-      <td class="r num">${x.ppa ? x.ppa.toLocaleString() + "만" : "-"}</td><td class="r num">${x.a84 ? won(x.a84) : "-"}</td><td class="r num">${r.g == null ? "-" : chg(r.g)}</td><td class="r num">${(x.cx || 0).toLocaleString()}</td></tr>`; }).join("");
-    $("#sumt").querySelectorAll("tr[data-href]").forEach(tr => tr.onclick = () => (location.hash = tr.dataset.href));
-    app.querySelectorAll("th.sortable").forEach(th => { const on = th.dataset.k === sumKey; th.classList.toggle("on", on); th.textContent = SUMCOLS.find(c => c[0] === th.dataset.k)[1] + (on ? " ↓" : ""); });
-  };
-  app.querySelectorAll("#ssido button").forEach(b => b.onclick = () => { sumSido = b.dataset.s; app.querySelectorAll("#ssido button").forEach(x => x.classList.toggle("on", x === b)); drawSum(); });
-  app.querySelectorAll("th.sortable").forEach(th => th.onclick = () => { sumKey = th.dataset.k; drawSum(); });
-  drawSum();
+    <details class="card"><summary><h2>시·군·구 요약표 · 최근 1년</h2></summary><div class="in">
+      <p class="sub" style="margin:0 0 8px">해제 거래 제외 · 평당가 = 거래금액 ÷ 전용면적(평), 만원 · 제목을 누르면 정렬</p>
+      <div class="scroll"><table><thead><tr>${SUMCOLS.map(([k, l]) => `<th class="${k === "name" ? "" : "r "}sortable" data-k="${k}">${l}</th>`).join("")}</tr></thead><tbody id="sumt"></tbody></table></div></div></details>
+    <p class="foot">자료: 국토교통부 아파트 매매·분양권 실거래가(공공데이터포털). 계약일 기준이며 신고 기한이 30일이라 최근 거래는 더 늘어납니다. 취소된 거래는 시세 계산에서 뺐습니다. 신고가는 최근 3년 자료 안에서 같은 평형의 이전 최고가를 넘은 거래, 지역 1년 변동은 같은 단지끼리 비교한 변동률의 중간값입니다.</p>`);
+  volFig($("#hv"), meta.vol, null);
+  let rkAll = false;
   const drawRank = () => {
-    const list = regions.filter(r => r.sido === homeSido && r.m84);
-    list.sort(homeSort === "chg" ? (a, b) => (b.g ?? -99) - (a.g ?? -99) : homeSort === "vol" ? (a, b) => b.v3 - a.v3 : (a, b) => b.m84 - a.m84);
-    const mx = Math.max(...list.map(r => r.m84));
-    $("#rk").innerHTML = list.map((r, i) => `<a class="rk" href="#/r/${r.code}"><span class="n num">${i + 1}</span><span class="nm">${esc(r.name)}</span>
-      <span class="bar"><i style="width:${(r.m84 / mx * 100).toFixed(1)}%"></i></span>
-      <span class="v num"><b>${wonS(r.m84)}</b>${chg(r.g)}</span></a>`).join("");
+    const list = regions.filter(r => r.sido === homeSido && rv(r, rankKey) != null).sort((a, b) => rv(b, rankKey) - rv(a, rankKey));
+    const mx = Math.max(...list.map(r => Math.abs(rv(r, rankKey))), 1);
+    $("#rk").innerHTML = list.slice(0, rkAll ? 99 : 10).map((r, i) => { const v = rv(r, rankKey);
+      const txt = rankKey === "m84" ? wonS(v) : rankKey === "ppa" ? v.toLocaleString() + "만" : rankKey === "n" ? v.toLocaleString() + "건" : "";
+      return `<a class="rk" href="#/r/${r.code}"><span class="n num">${i + 1}</span><span class="nm">${esc(r.name)}</span>
+      <span class="bar"><i style="width:${(Math.abs(v) / mx * 100).toFixed(1)}%;${rankKey === "g" && v < 0 ? "background:var(--down)" : ""}"></i></span>
+      <span class="v num">${txt ? `<b>${txt}</b>` : ""}${rankKey !== "n" ? chg(r.g) : ""}</span></a>`; }).join("");
+    $("#rkm").style.display = list.length > 10 ? "block" : "none"; $("#rkm").textContent = rkAll ? "접기" : `전체 ${list.length}곳 보기`;
   };
-  let shown = 12;
+  let shown = 8;
   const drawRecent = () => {
     const items = recent.items.filter(x => !recentHi || x.h);
-    $("#rl").innerHTML = items.slice(0, shown).map(x => { const r = byCode[x.g]; const d = String(x.dt);
-      return `<a class="li" href="#/c/${x.g}/${encodeURIComponent(x.s)}/${typeOf(x.a)}">
-        <span class="dt num"><b>${+d.slice(6)}</b>${+d.slice(4, 6)}월</span>
+    $("#rl").innerHTML = items.slice(0, shown).map(x => { const r = byCode[x.g], d = String(x.dt);
+      return `<a class="li" href="#/c/${x.g}/${encodeURIComponent(x.s)}/${typeOf(x.a)}"><span class="dt num"><b>${+d.slice(6)}</b>${+d.slice(4, 6)}월</span>
         <span class="nm"><b>${esc(x.n)}</b><span>${esc(r ? r.name : "")} · ${typeOf(x.a)}㎡ · ${x.f}층</span></span>
         <span class="pr num"><b class="${x.x ? "cx" : ""}">${won(x.v)}</b>${x.x ? `<span class="bdg b-cx">취소</span>` : x.h ? `<span class="bdg b-hi">신고가</span>` : ""}</span></a>`; }).join("") || `<div class="msg">해당 거래가 없습니다.</div>`;
     $("#rm").style.display = shown < items.length ? "block" : "none";
   };
-  $("#hs").value = homeSort;
-  $("#hs").onchange = e => { homeSort = e.target.value; drawRank(); };
-  app.querySelectorAll("[data-sido]").forEach(b => b.onclick = () => { homeSido = b.dataset.sido; app.querySelectorAll("[data-sido]").forEach(x => x.classList.toggle("on", x === b)); drawRank(); });
-  app.querySelectorAll("[data-hi]").forEach(b => b.onclick = () => { recentHi = b.dataset.hi === "1"; shown = 12; app.querySelectorAll("[data-hi]").forEach(x => x.classList.toggle("on", x === b)); drawRecent(); });
-  $("#rm").onclick = () => { shown += 20; drawRecent(); };
-  drawRank(); drawRecent();
-  attachSearch($("#bsch"));
+  const drawSum = () => {
+    const list = regions.filter(r => r.sido === homeSido).sort((a, b) => sumKey === "name" ? a.name.localeCompare(b.name) : (rv(b, sumKey) ?? -1e9) - (rv(a, sumKey) ?? -1e9));
+    $("#sumt").innerHTML = list.map(r => { const x = r.s12 || {}; return `<tr><td><a href="#/r/${r.code}" style="font-weight:700;color:var(--teal-dk)">${esc(r.name)}</a></td>
+      <td class="r num">${(x.n || 0).toLocaleString()}</td><td class="r num">${x.avg ? wonS(x.avg) : "-"}</td><td class="r num">${x.med ? wonS(x.med) : "-"}</td>
+      <td class="r num">${x.ppa ? x.ppa.toLocaleString() : "-"}</td><td class="r num">${x.a84 ? wonS(x.a84) : "-"}</td><td class="r num">${r.g == null ? "-" : chg(r.g)}</td><td class="r num">${(x.cx || 0).toLocaleString()}</td></tr>`; }).join("");
+    pv.querySelectorAll("th.sortable").forEach(th => th.classList.toggle("on", th.dataset.k === sumKey));
+  };
+  $("#rks").onchange = e => { rankKey = e.target.value; drawRank(); };
+  pv.querySelectorAll("#sido .chip").forEach(b => b.onclick = () => { homeSido = b.dataset.s; pv.querySelectorAll("#sido .chip").forEach(x => x.classList.toggle("on", x === b)); rkAll = false; drawRank(); drawSum(); });
+  $("#rkm").onclick = () => { rkAll = !rkAll; drawRank(); };
+  pv.querySelectorAll("[data-hi]").forEach(b => b.onclick = () => { recentHi = b.dataset.hi === "1"; shown = 8; pv.querySelectorAll("[data-hi]").forEach(x => x.classList.toggle("on", x === b)); drawRecent(); });
+  $("#rm").onclick = () => { shown += 15; drawRecent(); };
+  pv.querySelectorAll("th.sortable").forEach(th => th.onclick = () => { sumKey = th.dataset.k; drawSum(); });
+  drawRank(); drawRecent(); drawSum();
 }
 
-let regionSort = "busy", regionTab = "apt";
+/* 지역 화면 */
+let regionSort = "busy", regionTab = "apt", regionDong = "", lastRegion = "";
 async function viewRegion(code) {
   const reg = byCode[code];
   document.title = `${reg.name} 아파트 실거래가 · 집도장`;
-  app.innerHTML = `<div class="msg">불러오는 중…</div>`;
+  show(`<div class="msg">불러오는 중…</div>`);
   let list, sdata; try { [list, sdata] = await Promise.all([getJSON(`data/c/${code}.json`), getJSON(`data/s/${code}.json`).catch(() => ({ list: [] }))]); } catch (e) { return fail(); }
   const s = reg.s12 || {};
-  app.innerHTML = `
-  <section class="head"><div class="wrap">
-    <div class="crumb"><a href="#/">처음</a> › ${reg.sido}</div>
-    <div class="row"><div><h1>${esc(reg.name)} 아파트</h1><p class="addr">${reg.nc.toLocaleString()}개 단지의 최근 3년 매매 실거래${reg.ns ? ` · 분양권·입주권 ${reg.ns}개 단지` : ""}</p></div>
-      <div class="price-big"><span>단지별 84㎡ 시세의 중간값 · 최근 3개월</span><b class="num">${reg.m84 ? won(reg.m84) : "-"}</b><small>1년 전보다 ${reg.g == null ? "비교 자료 부족" : chg(reg.g)}</small></div></div>
-    <div class="stats">
-      <div class="st"><span>최근 1년 거래</span><b class="num">${(s.n || 0).toLocaleString()}건</b><small>해제 ${(s.cx || 0).toLocaleString()}건 별도</small></div>
-      <div class="st"><span>평균가 · 최근 1년</span><b class="num">${s.avg ? won(s.avg) : "-"}</b><small>중위 ${s.med ? won(s.med) : "-"}</small></div>
-      <div class="st"><span>평균 전용평당가</span><b class="num">${s.ppa ? s.ppa.toLocaleString() + "만" : "-"}</b><small>최근 1년</small></div>
-      <div class="st"><span>84㎡형 평균가</span><b class="num">${s.a84 ? won(s.a84) : "-"}</b><small>최근 1년</small></div>
+  if (lastRegion !== code) { regionDong = ""; lastRegion = code; }
+  show(`
+    <div class="crumb"><a href="#/">수도권</a><span>›</span><span>${reg.sido}</span></div>
+    <h1>${esc(reg.name)}</h1>
+    <p class="sub">아파트 ${reg.nc.toLocaleString()}개 단지${reg.ns ? ` · 분양권·입주권 ${reg.ns}개 단지` : ""}</p>
+    <div class="hero"><span class="lbl">단지별 84㎡ 시세의 중간값 · 최근 3개월</span>
+      <div class="price num">${reg.m84 ? won(reg.m84) : "-"}</div>
+      <div class="pills"><span class="pill">1년 전보다 ${reg.g == null ? "<b>-</b>" : chg(reg.g)}</span><span class="pill">3개월 거래 <b class="num">${reg.v3.toLocaleString()}건</b></span></div></div>
+    <div class="st2">
+      <div class="st"><span>평균가 · 1년</span><b class="num">${s.avg ? won(s.avg) : "-"}</b><small>중위 ${s.med ? won(s.med) : "-"}</small></div>
+      <div class="st"><span>평균 평당가 · 1년</span><b class="num">${s.ppa ? s.ppa.toLocaleString() + "만" : "-"}</b><small>84㎡형 평균 ${s.a84 ? wonS(s.a84) : "-"}</small></div>
     </div>
-  </div></section>
-  <main><div class="wrap">
-    <div class="notice"><b>지도 준비 중</b><span>단지 위치 자료가 승인되는 대로 이 화면에 지도가 들어갑니다.</span></div>
+    <section class="card"><div class="card-h"><h2>월별 거래량 · 84㎡ 중간값</h2></div>${figHTML("rv", 170)}
+      <div class="legend"><span><i style="background:#BFE3E6"></i>거래량</span><span><i style="background:#0A6A73;height:3px;vertical-align:3px"></i>84㎡ 중간값(오른쪽 눈금)</span></div></section>
     <section class="card">
-      <div class="sec-h"><div><h2>월별 거래량과 84㎡ 중간값</h2><p>막대: 거래량 · 선: 84㎡ 거래 중간값(오른쪽 눈금) · 마지막 달은 신고 진행 중</p></div></div>
-      <div class="fig" id="rv" style="--h:260px"><svg></svg><div class="tip"></div></div>
-    </section>
-    <section class="card">
-      <div class="sec-h"><div class="seg" id="rtab"><button data-k="apt">아파트 <span class="num">${list.length}</span></button><button data-k="silv">분양권·입주권 <span class="num">${sdata.list.length}</span></button></div>
+      <div class="card-h"><div class="seg" id="rtab"><button data-k="apt">아파트 <span class="num">${list.length}</span></button><button data-k="silv">분양권·입주권 <span class="num">${sdata.list.length}</span></button></div>
         <select id="srt" aria-label="정렬"><option value="busy">거래 많은 순</option><option value="price">가격 높은 순</option><option value="chg">1년 상승률 순</option><option value="date">최근 거래 순</option></select></div>
-      <div class="filters"><select id="dong" aria-label="동 고르기"></select><input id="lq" placeholder="이 지역 단지명 찾기" aria-label="단지명 찾기"></div>
-      <p class="sub-note">84㎡(없으면 가장 가까운 평형)의 가장 최근 거래 · 변동은 같은 평형 1년 비교</p>
+      <div class="chips" id="dongs"></div>
+      <input class="find" id="lq" placeholder="이 지역에서 단지명 찾기" aria-label="단지명 찾기">
+      <p class="sub" style="margin:2px 0 4px">84㎡(없으면 가장 가까운 평형)의 가장 최근 거래</p>
       <div id="cl"></div><button class="more" id="more">더 보기</button>
-    </section>
-  </div></main>`;
-  volFig($("#rv"), reg.vol, reg.med, false);
-  let shown = 40;
+    </section>`);
+  volFig($("#rv"), reg.vol, reg.med);
+  let shown = 30;
   const render = () => {
     const src = (regionTab === "apt" ? list : sdata.list).filter(c => c.p);
     const dongs = [...new Set(src.map(c => c.d))].sort();
-    const dsel = $("#dong"), dv = dsel.value;
-    dsel.innerHTML = `<option value="">전체 동</option>` + dongs.map(d => `<option ${d === dv ? "selected" : ""}>${esc(d)}</option>`).join("");
+    if (regionDong && !dongs.includes(regionDong)) regionDong = "";
+    $("#dongs").innerHTML = [`<button class="chip ${!regionDong ? "on" : ""}" data-d="">전체 동</button>`].concat(dongs.map(d => `<button class="chip ${d === regionDong ? "on" : ""}" data-d="${esc(d)}">${esc(d)}</button>`)).join("");
+    $("#dongs").querySelectorAll(".chip").forEach(b => b.onclick = () => { regionDong = b.dataset.d; shown = 30; render(); });
     const q = $("#lq").value.trim().replace(/\s+/g, "");
-    const rows = src.filter(c => (!dsel.value || c.d === dsel.value) && (!q || c.n.replace(/\s+/g, "").includes(q)));
+    const rows = src.filter(c => (!regionDong || c.d === regionDong) && (!q || c.n.replace(/\s+/g, "").includes(q)));
     rows.sort(regionSort === "price" ? (a, b) => b.p.v - a.p.v : regionSort === "date" ? (a, b) => b.p.dt - a.p.dt : regionSort === "chg" ? (a, b) => (b.g ?? -99) - (a.g ?? -99) : (a, b) => b.c3 - a.c3 || b.n36 - a.n36);
     const pre = regionTab === "apt" ? "c" : "s";
-    $("#cl").innerHTML = rows.slice(0, shown).map(c => `<a class="li" href="#/${pre}/${code}/${encodeURIComponent(c.s)}">
+    $("#cl").innerHTML = rows.slice(0, shown).map(c => { const d = String(c.p.dt); return `<a class="li" href="#/${pre}/${code}/${encodeURIComponent(c.s)}">
       <span class="nm"><b>${esc(c.n)}</b><span>${esc(c.d)}${c.y ? ` · ${c.y}년` : ""} · 3개월 ${c.c3}건</span></span>
-      <span class="pr num"><b>${won(c.p.v)}</b><span class="sub">${c.p.a}㎡ · ${ymd(c.p.dt)}${chg(c.g)}</span></span></a>`).join("") || `<div class="msg">조건에 맞는 단지가 없습니다.</div>`;
+      <span class="pr num"><b>${won(c.p.v)}</b><span class="sub2">${c.p.a}㎡ · ${d.slice(2, 4)}.${d.slice(4, 6)}.${d.slice(6)} ${chg(c.g)}</span></span></a>`; }).join("") || `<div class="msg">조건에 맞는 단지가 없습니다.</div>`;
     $("#more").style.display = shown < rows.length ? "block" : "none";
-    app.querySelectorAll("#rtab button").forEach(b => b.classList.toggle("on", b.dataset.k === regionTab));
+    pv.querySelectorAll("#rtab button").forEach(b => b.classList.toggle("on", b.dataset.k === regionTab));
   };
   $("#srt").value = regionSort;
-  $("#srt").onchange = e => { regionSort = e.target.value; shown = 40; render(); };
-  $("#dong").onchange = () => { shown = 40; render(); };
-  $("#lq").oninput = () => { shown = 40; render(); };
-  app.querySelectorAll("#rtab button").forEach(b => b.onclick = () => { regionTab = b.dataset.k; $("#dong").value = ""; shown = 40; render(); });
-  $("#more").onclick = () => { shown += 40; render(); };
+  $("#srt").onchange = e => { regionSort = e.target.value; shown = 30; render(); };
+  $("#lq").oninput = () => { shown = 30; render(); };
+  pv.querySelectorAll("#rtab button").forEach(b => b.onclick = () => { regionTab = b.dataset.k; regionDong = ""; shown = 30; render(); });
+  $("#more").onclick = () => { shown += 30; render(); };
   render();
 }
 
-/* ===== 단지 화면 (아파트 / 분양권·입주권 공용) ===== */
+/* 단지 화면 */
 const band = a => a <= 60 ? 0 : a <= 85 ? 1 : a <= 135 ? 2 : 3;
 const BAND = ["60㎡ 이하", "60~85㎡", "85~135㎡", "135㎡ 초과"];
 const ppa = r => r[3] / (r[1] / 3.3058);
-const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 let cmpBy = "dong", period = 12;
 async function viewComplex(code, seq, wantType, kind) {
   const reg = byCode[code], isS = kind === "s";
-  app.innerHTML = `<div class="msg">불러오는 중…</div>`;
+  show(`<div class="msg">불러오는 중…</div>`);
   let list, trades, sdata;
   try { [list, trades, sdata] = await Promise.all([getJSON(`data/c/${code}.json`), getJSON(`data/t/${code}.json`), isS ? getJSON(`data/s/${code}.json`) : null]); } catch (e) { return fail(); }
   const c = isS ? sdata.list.find(x => x.s === seq) : list.find(x => x.s === seq);
   const rows = isS ? sdata.rows[seq] : trades[seq];
-  if (!c || !rows) { app.innerHTML = `<div class="wrap"><div class="msg">단지를 찾지 못했습니다. <a href="#/" style="color:var(--teal-dk);font-weight:700">처음으로</a></div></div>`; return; }
+  if (!c || !rows) return show(`<div class="msg">단지를 찾지 못했습니다. <a href="#/" style="color:var(--teal-dk);font-weight:700">처음으로</a></div>`);
   document.title = `${c.n} 실거래가 · ${reg.name} · 집도장`;
   const dongOf = {}; list.forEach(x => (dongOf[x.s] = x.d));
   const types = c.t.length ? c.t : [...new Set(rows.map(r => typeOf(r[1])))].sort((a, b) => a - b);
   let type = +wantType; if (!types.includes(type)) type = c.p ? c.p.a : types[0];
   const base = isS ? "s" : "c";
-  app.innerHTML = `
-  <section class="head"><div class="wrap">
-    <div class="crumb"><a href="#/">처음</a> › <a href="#/r/${code}">${esc(reg.name)}</a> › ${esc(c.d)}${isS ? " › 분양권·입주권" : ""}</div>
-    <div class="row"><div><h1>${esc(c.n)}</h1><p class="addr">${esc(reg.name)} ${esc(c.d)} ${/^\d/.test(c.j) ? esc(c.j) : ""}${c.r ? ` · ${esc(c.r)}` : ""}${c.y ? ` · ${c.y}년 준공` : ""}${isS ? " · 분양권·입주권 거래" : ""}</p></div>
-      <div class="price-big" id="pb"></div></div>
-    <div class="ctl">
-      <div><span class="lbl">전용면적</span><div class="seg" id="tp"></div></div>
-      <div><span class="lbl">기간</span><div class="seg" id="pd"><button data-p="12">최근 1년</button><button data-p="36">3년</button></div></div>
-      <div><span class="lbl">지역 비교 기준</span><div class="seg" id="cb"><button data-c="dong">같은 동</button><button data-c="sgg">${esc(reg.name)} 전체</button></div></div>
-    </div>
-    <div class="stats" id="sts"></div>
-  </div></section>
-  <main><div class="wrap">
-    <div class="cols2">
-      <section class="card"><div class="sec-h"><div><h2>시세 흐름</h2><p>최근 3년 · 점에 마우스를 올리면 거래 정보가 보입니다</p></div></div>
-        <div class="fig" id="cf" style="--h:280px"><svg></svg><div class="tip"></div></div>
-        <div class="legend"><span><i style="background:#0E7C86;opacity:.4"></i>개별 거래</span><span><i style="background:#075A62;height:3px;vertical-align:3px"></i>월별 중간값</span><span><i style="background:#E03131"></i>신고가</span></div></section>
-      <section class="card"><div class="sec-h"><div><h2>전용평당가 비교</h2><p id="cmpdesc"></p></div></div>
-        <div class="fig" id="pf" style="--h:280px"><svg></svg><div class="tip"></div></div>
-        <div class="legend"><span><i style="background:#E8590C;height:3px;vertical-align:3px"></i>이 단지</span><span><i style="background:#868D96;height:3px;vertical-align:3px"></i>지역 평균</span></div></section>
-    </div>
-    <section class="card"><div class="sec-h"><div><h2>면적별 요약</h2><p id="adesc"></p></div></div>
-      <div class="scroll"><table><thead><tr><th>전용면적</th><th class="r">건수</th><th class="r">평균가</th><th class="r">최고가</th><th class="r hide-m">최고가 계약일</th><th class="r">최저가</th><th class="r hide-m">최저가 계약일</th><th class="r">최근 거래가</th></tr></thead><tbody id="at"></tbody></table></div></section>
-    <section class="card"><div class="sec-h"><div><h2>월별 추이</h2><p id="mdesc"></p></div></div>
-      <div class="scroll"><table><thead><tr><th>계약월</th><th class="r">건수</th><th class="r">평균가</th><th class="r">최고가</th><th class="r">최저가</th><th class="r">전용평당가</th><th class="r">지역 평당가</th><th class="r">지역 대비</th></tr></thead><tbody id="mt"></tbody></table></div></section>
-    <section class="card"><div class="sec-h"><div><h2>거래 내역</h2><p>최근 계약부터 · 취소된 거래 포함</p></div></div>
-      <div class="scroll"><table><thead><tr><th>계약일</th><th class="hide-m">전용면적</th><th class="r">${isS ? "구분" : "동"}</th><th class="r">층</th><th class="r">가격</th></tr></thead><tbody id="tb"></tbody></table></div>
-      <button class="more" id="tm">더 보기</button></section>
-  </div></main>`;
-
-  /* 지역 비교용: 같은 동 또는 지역 전체 아파트의 같은 면적대 월별 평균 평당가 */
+  show(`
+    <div class="crumb"><a href="#/">수도권</a><span>›</span><a href="#/r/${code}">${esc(reg.name)}</a><span>›</span><span>${esc(c.d)}</span></div>
+    <h1>${esc(c.n)}</h1>
+    <p class="sub">${esc(c.d)} ${/^\d/.test(c.j) ? esc(c.j) : ""}${c.r ? ` · ${esc(c.r)}` : ""}${c.y ? ` · ${c.y}년 준공` : ""}${isS ? ` <span class="bdg b-own">분양권·입주권</span>` : ""}</p>
+    <div class="chips" id="tp" style="margin-top:12px"></div>
+    <div class="hero" id="hero"></div>
+    <div class="ctl"><div class="seg" id="pd"><button data-p="12">최근 1년</button><button data-p="36">3년</button></div>
+      <div class="seg" id="cb"><button data-c="dong">같은 동 비교</button><button data-c="sgg">${esc(reg.name)} 비교</button></div></div>
+    <div class="st2" id="sts"></div>
+    <section class="card"><div class="card-h"><h2>시세 흐름</h2><span class="sub" style="margin:0">3년 · 점에 손을 올리면 상세</span></div>${figHTML("cf", 210)}
+      <div class="legend"><span><i style="background:#0E7C86;opacity:.4"></i>거래</span><span><i style="background:#0A6A73;height:3px;vertical-align:3px"></i>월 중간값</span><span><i style="background:#E5383B"></i>신고가</span></div></section>
+    <section class="card"><div class="card-h"><h2>평당가 지역 비교</h2></div><p class="sub" id="cmpdesc" style="margin:-6px 0 6px"></p>${figHTML("pf", 190)}
+      <div class="legend"><span><i style="background:#E8590C;height:3px;vertical-align:3px"></i>이 단지</span><span><i style="background:#8B919A;height:3px;vertical-align:3px"></i>지역 평균</span></div></section>
+    <section class="card"><div class="card-h"><h2>거래 내역</h2><span class="sub" style="margin:0">취소 거래 포함</span></div><div id="tb"></div><button class="more" id="tm">더 보기</button></section>
+    <details class="card"><summary><h2>면적별 요약</h2></summary><div class="in"><p class="sub" id="adesc" style="margin:0 0 6px"></p>
+      <div class="scroll"><table><thead><tr><th>면적</th><th class="r">건수</th><th class="r">평균가</th><th class="r">최고가</th><th class="r">최저가</th><th class="r">최근</th></tr></thead><tbody id="at"></tbody></table></div></div></details>
+    <details class="card"><summary><h2>월별 추이</h2></summary><div class="in"><p class="sub" id="mdesc" style="margin:0 0 6px"></p>
+      <div class="scroll"><table><thead><tr><th>월</th><th class="r">건수</th><th class="r">평균가</th><th class="r">최고</th><th class="r">최저</th><th class="r">평당가</th><th class="r">지역</th><th class="r">대비</th></tr></thead><tbody id="mt"></tbody></table></div></div></details>
+    <p class="foot">가격 단위 만원. 평당가 = 거래금액 ÷ 전용면적(평). 지역 평균은 같은 면적대(${BAND.join(" / ")})의 아파트 거래끼리 비교합니다. 최고가·최저가에 손을 올리면 계약일이 보입니다.</p>`);
   const regionPPA = (b, from) => {
     const by = {};
     for (const s in trades) {
@@ -504,111 +522,74 @@ async function viewComplex(code, seq, wantType, kind) {
   };
   const draw = () => {
     clearObs();
-    const from = shiftM(meta.asof, -period);
-    const tr = rows.filter(r => typeOf(r[1]) === type), ok = tr.filter(r => !r[4]);
-    const okP = ok.filter(r => r[0] >= from);
+    const from = shiftM(meta.asof, -period), pl = period === 12 ? "최근 1년" : "3년";
+    const tr = rows.filter(r => typeOf(r[1]) === type), ok = tr.filter(r => !r[4]), okP = ok.filter(r => r[0] >= from);
     const hiSet = new Set(); let mx = -1; ok.forEach((r, i) => { if (i > 0 && r[3] > mx) hiSet.add(r); mx = Math.max(mx, r[3]); });
-    const last = ok[ok.length - 1];
-    const c3 = shiftM(meta.asof, -3);
-    const md = a => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+    const last = ok[ok.length - 1], c3 = shiftM(meta.asof, -3);
     const now = ok.filter(r => r[0] >= c3).map(r => r[3]), ago = ok.filter(r => r[0] >= shiftM(c3, -12) && r[0] < shiftM(meta.asof, -12)).map(r => r[3]);
     const g = now.length && ago.length ? (md(now) / md(ago) - 1) * 100 : null;
-    const rp = regionPPA(band(type), from);
-    const allReg = Object.values(rp).flat();
-    const myPPA = avg(okP.map(ppa)), regPPA = avg(allReg);
+    const maxR = ok.length ? ok.reduce((a, b) => b[3] > a[3] ? b : a) : null;
+    const offHigh = last && maxR ? (last[3] / maxR[3] - 1) * 100 : null;
+    const rp = regionPPA(band(type), from), regPPA = avg(Object.values(rp).flat()), myPPA = avg(okP.map(ppa));
     const vsReg = myPPA && regPPA ? (myPPA / regPPA - 1) * 100 : null;
-    const cmpName = cmpBy === "dong" ? `${c.d}` : `${reg.name} 전체`;
-    app.querySelectorAll("#pd button").forEach(b => b.classList.toggle("on", +b.dataset.p === period));
-    app.querySelectorAll("#cb button").forEach(b => b.classList.toggle("on", b.dataset.c === cmpBy));
-    $("#tp").innerHTML = types.map(t => `<button data-t="${t}" class="${t === type ? "on" : ""}">${t}㎡<span class="hide-m"> · ${pyeong(t)}평</span></button>`).join("");
+    const cmpName = cmpBy === "dong" ? c.d : `${reg.name} 전체`;
+    pv.querySelectorAll("#pd button").forEach(b => b.classList.toggle("on", +b.dataset.p === period));
+    pv.querySelectorAll("#cb button").forEach(b => b.classList.toggle("on", b.dataset.c === cmpBy));
+    $("#tp").innerHTML = types.map(t => `<button class="chip ${t === type ? "on" : ""}" data-t="${t}">${t}㎡ · ${pyeong(t)}평</button>`).join("");
     $("#tp").querySelectorAll("[data-t]").forEach(b => b.onclick = () => { type = +b.dataset.t; history.replaceState(null, "", `#/${base}/${code}/${encodeURIComponent(seq)}/${type}`); draw(); });
-    $("#pb").innerHTML = last ? `<span>${type}㎡ 최근 실거래</span><b class="num">${won(last[3])}</b><small>${ymd(last[0])} · ${last[2]}층${g != null ? ` · 1년 전보다 ${chg(g)}` : ""}</small>` : "";
-    const pl = period === 12 ? "최근 1년" : "3년";
+    $("#hero").innerHTML = last ? `<span class="lbl">${type}㎡ 최근 실거래</span>
+      <div class="price num">${won(last[3])}</div><div class="meta">${ymd(last[0])} 계약 · ${last[2]}층${last[5] ? " · 직거래" : ""}</div>
+      <div class="pills"><span class="pill">1년 전보다 ${g == null ? "<b>-</b>" : chg(g)}</span><span class="pill">최고가 대비 ${offHigh == null ? "<b>-</b>" : offHigh > -0.05 ? `<b style="color:var(--up)">최고가</b>` : chg(offHigh)}</span>
+      <span class="pill">평당 <b class="num">${myPPA ? Math.round(myPPA).toLocaleString() + "만" : "-"}</b></span></div>`
+      : `<span class="lbl">이 면적은 최근 3년간 정상 거래가 없습니다.</span>`;
     const prices = okP.map(r => r[3]);
     $("#sts").innerHTML = okP.length ? `
-      <div class="st"><span>평균 거래가 · ${pl}</span><b class="num">${won(Math.round(avg(prices)))}</b><small>최저 ${wonS(Math.min(...prices))} ~ 최고 ${wonS(Math.max(...prices))}</small></div>
-      <div class="st"><span>평균 전용평당가</span><b class="num">${Math.round(myPPA).toLocaleString()}만</b><small>${regPPA ? `${esc(cmpName)} ${Math.round(regPPA).toLocaleString()}만 대비 ${chg(vsReg)}` : "비교 자료 없음"}</small></div>
-      <div class="st"><span>거래 건수 · ${pl}</span><b class="num">${okP.length}건</b><small>취소 ${tr.filter(r => r[4] && r[0] >= from).length}건 별도</small></div>
-      <div class="st"><span>3년 최고가</span><b class="num">${won(Math.max(...ok.map(r => r[3])))}</b><small>${(() => { const m = ok.reduce((a, b) => b[3] > a[3] ? b : a); return `${ymd(m[0])} · ${m[2]}층`; })()}</small></div>`
-      : `<div class="st" style="grid-column:1/-1"><span>${pl} 동안 이 면적의 정상 거래가 없습니다. 기간을 3년으로 바꿔 보세요.</span></div>`;
+      <div class="st"><span>평균 거래가 · ${pl}</span><b class="num">${won(Math.round(avg(prices)))}</b><small>${wonS(Math.min(...prices))} ~ ${wonS(Math.max(...prices))}</small></div>
+      <div class="st"><span>평당가 · ${esc(cmpName)} 대비</span><b class="num ${vsReg > 0.05 ? "up" : vsReg < -0.05 ? "dn" : ""}">${vsReg == null ? "-" : (vsReg > 0 ? "+" : "") + vsReg.toFixed(1) + "%"}</b><small>지역 평균 ${regPPA ? Math.round(regPPA).toLocaleString() + "만" : "-"}</small></div>
+      <div class="st"><span>거래 · ${pl}</span><b class="num">${okP.length}건</b><small>취소 ${tr.filter(r => r[4] && r[0] >= from).length}건 별도</small></div>
+      <div class="st"><span>3년 최고가</span><b class="num">${won(maxR[3])}</b><small>${ymd(maxR[0])} · ${maxR[2]}층</small></div>`
+      : `<div class="st" style="grid-column:1/-1"><span>${pl} 동안 이 면적의 정상 거래가 없습니다. 3년으로 바꿔 보세요.</span></div>`;
     if (ok.length) tradeFig($("#cf"), ok, hiSet); else $("#cf svg").innerHTML = "";
-
-    /* 평당가 비교 그래프 */
     const months = meta.months.slice(-period);
     const mine = {}; okP.forEach(r => { const k = Math.floor(r[0] / 100); (mine[k] = mine[k] || []).push(ppa(r)); });
-    $("#cmpdesc").textContent = `${type}㎡ 기준 · 지역 평균 = ${cmpName} 아파트의 ${BAND[band(type)]} 거래 평균`;
-    lineFig($("#pf"), months, [months.map(m => mine[m] ? avg(mine[m]) : null), months.map(m => rp[m] ? avg(rp[m]) : null)], ["#E8590C", "#868D96"], ["이 단지", "지역 평균"]);
-
-    /* 면적별 요약 */
-    $("#adesc").textContent = `${pl} · 취소 거래 제외 · 줄을 누르면 그 면적으로 바뀝니다`;
+    $("#cmpdesc").textContent = `${pl} · 만원/평 · 지역 = ${cmpName} 아파트 ${BAND[band(type)]}`;
+    lineFig($("#pf"), months, [months.map(m => mine[m] ? avg(mine[m]) : null), months.map(m => rp[m] ? avg(rp[m]) : null)], ["#E8590C", "#8B919A"], ["이 단지", "지역 평균"]);
+    $("#adesc").textContent = `${pl} · 취소 제외 · 줄을 누르면 그 면적으로 바뀝니다`;
     $("#at").innerHTML = types.map(t => {
       const a = rows.filter(r => typeOf(r[1]) === t && !r[4] && r[0] >= from);
-      if (!a.length) return `<tr class="${t === type ? "sel" : ""}" data-t="${t}"><td>${t}㎡</td><td class="r num">0</td><td class="r" colspan="6" style="color:var(--ink3)">거래 없음</td></tr>`;
+      if (!a.length) return `<tr class="${t === type ? "sel" : ""}" data-t="${t}"><td>${t}㎡</td><td class="r num">0</td><td class="r" colspan="4" style="color:var(--ink3)">거래 없음</td></tr>`;
       const hi = a.reduce((x, y) => y[3] > x[3] ? y : x), lo = a.reduce((x, y) => y[3] < x[3] ? y : x), la = a[a.length - 1];
-      return `<tr class="${t === type ? "sel" : ""}" data-t="${t}"><td><b>${t}㎡</b> <span class="hide-m" style="color:var(--ink3)">${pyeong(t)}평</span></td><td class="r num">${a.length}</td><td class="r num">${won(Math.round(avg(a.map(r => r[3]))))}</td>
-        <td class="r num" style="color:var(--up)">${won(hi[3])}</td><td class="r num hide-m">${ymd(hi[0])}</td><td class="r num" style="color:var(--down)">${won(lo[3])}</td><td class="r num hide-m">${ymd(lo[0])}</td><td class="r num">${won(la[3])}</td></tr>`;
+      return `<tr class="${t === type ? "sel" : ""}" data-t="${t}"><td><b>${t}㎡</b></td><td class="r num">${a.length}</td><td class="r num">${wonS(Math.round(avg(a.map(r => r[3]))))}</td>
+        <td class="r num" style="color:var(--up)" title="${ymd(hi[0])}">${wonS(hi[3])}</td><td class="r num" style="color:var(--down)" title="${ymd(lo[0])}">${wonS(lo[3])}</td><td class="r num">${wonS(la[3])}</td></tr>`;
     }).join("");
-    $("#at").querySelectorAll("tr[data-t]").forEach(tr => tr.onclick = () => { type = +tr.dataset.t; draw(); });
-
-    /* 월별 추이 */
-    $("#mdesc").textContent = `${type}㎡ · ${pl} · 지역 평당가 = ${cmpName} ${BAND[band(type)]} 평균`;
+    $("#at").querySelectorAll("tr[data-t]").forEach(x => x.onclick = () => { type = +x.dataset.t; draw(); });
+    $("#mdesc").textContent = `${type}㎡ · ${pl} · 지역 = ${cmpName} ${BAND[band(type)]} 평당가`;
     $("#mt").innerHTML = [...months].reverse().map(m => {
-      const a = okP.filter(r => Math.floor(r[0] / 100) === m);
-      const myp = a.length ? avg(a.map(ppa)) : null, rg = rp[m] ? avg(rp[m]) : null;
-      const vs = myp && rg ? (myp / rg - 1) * 100 : null;
-      return `<tr><td class="num">${Math.floor(m / 100)}.${String(m % 100).padStart(2, "0")}</td><td class="r num">${a.length || "-"}</td>
-        <td class="r num">${a.length ? won(Math.round(avg(a.map(r => r[3])))) : "-"}</td><td class="r num">${a.length ? won(Math.max(...a.map(r => r[3]))) : "-"}</td><td class="r num">${a.length ? won(Math.min(...a.map(r => r[3]))) : "-"}</td>
+      const a = okP.filter(r => Math.floor(r[0] / 100) === m), myp = a.length ? avg(a.map(ppa)) : null, rg = rp[m] ? avg(rp[m]) : null, vs = myp && rg ? (myp / rg - 1) * 100 : null;
+      return `<tr><td class="num">${String(Math.floor(m / 100)).slice(2)}.${String(m % 100).padStart(2, "0")}</td><td class="r num">${a.length || "-"}</td>
+        <td class="r num">${a.length ? wonS(Math.round(avg(a.map(r => r[3])))) : "-"}</td><td class="r num">${a.length ? wonS(Math.max(...a.map(r => r[3]))) : "-"}</td><td class="r num">${a.length ? wonS(Math.min(...a.map(r => r[3]))) : "-"}</td>
         <td class="r num">${myp ? Math.round(myp).toLocaleString() : "-"}</td><td class="r num">${rg ? Math.round(rg).toLocaleString() : "-"}</td><td class="r num">${vs == null ? "-" : `<span class="${vs > 0.05 ? "up" : vs < -0.05 ? "dn" : ""}">${vs > 0 ? "+" : ""}${vs.toFixed(0)}%</span>`}</td></tr>`;
     }).join("");
-
-    /* 거래 내역 */
-    const desc = [...tr].reverse(); let shown = 30;
+    const desc = [...tr].reverse(); let shown = 12;
     const renderT = () => {
-      $("#tb").innerHTML = desc.slice(0, shown).map(r => `<tr><td class="num">${ymd(r[0])}</td><td class="hide-m num">${r[1]}㎡</td><td class="r">${isS ? (r[6] === "입" ? "입주권" : "분양권") : (r[6] ? esc(r[6]) + (/동$/.test(r[6]) ? "" : "동") : "-")}</td><td class="r num">${r[2]}층</td>
-        <td class="r num"><b class="${r[4] ? "cx" : ""}">${won(r[3])}</b>${r[4] ? '<span class="bdg b-cx">취소</span>' : hiSet.has(r) ? '<span class="bdg b-hi">신고가</span>' : ""}${r[5] ? '<span class="bdg b-dr">직거래</span>' : ""}</td></tr>`).join("");
+      $("#tb").innerHTML = desc.slice(0, shown).map(r => { const d = String(r[0]); return `<div class="li"><span class="dt num"><b>${+d.slice(6)}</b>${d.slice(2, 4)}.${+d.slice(4, 6)}월</span>
+        <span class="nm"><b class="num" style="font-weight:600">${r[2]}층${isS ? "" : r[6] ? ` · ${esc(r[6])}${/동$/.test(r[6]) ? "" : "동"}` : ""}</b><span class="num">${r[1]}㎡${isS ? ` · ${r[6] === "입" ? "입주권" : "분양권"}` : ""}</span></span>
+        <span class="pr num"><b class="${r[4] ? "cx" : ""}">${won(r[3])}</b>${r[4] ? '<span class="bdg b-cx">취소</span>' : hiSet.has(r) ? '<span class="bdg b-hi">신고가</span>' : ""}${r[5] ? '<span class="bdg b-dr">직거래</span>' : ""}</span></div>`; }).join("") || `<div class="msg">거래가 없습니다.</div>`;
       $("#tm").style.display = shown < desc.length ? "block" : "none";
     };
-    $("#tm").onclick = () => { shown += 30; renderT(); };
+    $("#tm").onclick = () => { shown += 20; renderT(); };
     renderT();
   };
-  app.querySelectorAll("#pd button").forEach(b => b.onclick = () => { period = +b.dataset.p; draw(); });
-  app.querySelectorAll("#cb button").forEach(b => b.onclick = () => { cmpBy = b.dataset.c; draw(); });
+  pv.querySelectorAll("#pd button").forEach(b => b.onclick = () => { period = +b.dataset.p; draw(); });
+  pv.querySelectorAll("#cb button").forEach(b => b.onclick = () => { cmpBy = b.dataset.c; draw(); });
   draw();
 }
 
-/* 월별 꺾은선 여러 개 (평당가 비교) */
-function lineFig(el, months, series, colors, names) {
-  mountFig(el, (W, H) => {
-    const L = 50, R = 12, T = 12, B = 26;
-    const all = series.flat().filter(v => v != null);
-    if (!all.length) { $("svg", el).innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="13" fill="#868D96">비교할 거래가 없습니다</text>`; return; }
-    const st = niceStep((Math.max(...all) - Math.min(...all)) / 3 || 100);
-    const lo = Math.max(0, Math.floor(Math.min(...all) / st) * st - st), hi = Math.floor(Math.max(...all) / st) * st + st;
-    const n = months.length, toX = i => L + (n === 1 ? 0.5 : i / (n - 1)) * (W - L - R), toY = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
-    let s = "";
-    for (let v = lo; v <= hi + 1; v += st) s += `<line x1="${L}" x2="${W - R}" y1="${toY(v)}" y2="${toY(v)}" stroke="#EEF0F2"/><text x="${L - 8}" y="${toY(v) + 4}" font-size="11" text-anchor="end" fill="#868D96">${Math.round(v).toLocaleString()}</text>`;
-    const every = n > 18 ? 6 : n > 9 ? 2 : 1;
-    const lastGap = (n - 1) % every;
-    months.forEach((m, i) => { if ((i % every === 0 && !(i !== n - 1 && n - 1 - i < every && lastGap && lastGap < every)) || i === n - 1) s += `<text x="${toX(i)}" y="${H - 6}" font-size="11" text-anchor="middle" fill="#868D96">${String(Math.floor(m / 100)).slice(2)}.${String(m % 100).padStart(2, "0")}</text>`; });
-    series.forEach((ser, si) => {
-      let path = "", pen = false;
-      ser.forEach((v, i) => { if (v == null) { pen = false; return; } path += `${pen ? "L" : "M"}${toX(i).toFixed(1)},${toY(v).toFixed(1)}`; pen = true; });
-      s += `<path d="${path}" fill="none" stroke="${colors[si]}" stroke-width="${si ? 1.8 : 2.4}" ${si ? 'stroke-dasharray="5 4"' : ""}/>`;
-      ser.forEach((v, i) => { if (v != null && si === 0) s += `<circle cx="${toX(i).toFixed(1)}" cy="${toY(v).toFixed(1)}" r="3.4" fill="${colors[si]}"/>`; });
-    });
-    s += `<rect x="${L}" y="${T}" width="${Math.max(0, W - L - R)}" height="${H - T - B}" fill="transparent" class="hit"/>`;
-    $("svg", el).innerHTML = s;
-    const hit = $(".hit", el);
-    hit.onmousemove = e => { const b = el.getBoundingClientRect(); const i = Math.max(0, Math.min(n - 1, Math.round((e.clientX - b.left - L) / ((W - L - R) / Math.max(1, n - 1)))));
-      const m = months[i]; tipAt(el, toX(i), toY(Math.max(...series.map(s => s[i] ?? lo))), `${Math.floor(m / 100)}년 ${m % 100}월<br>${series.map((s, k) => `${names[k]} <b>${s[i] == null ? "-" : Math.round(s[i]).toLocaleString() + "만"}</b>`).join("<br>")}`); };
-    hit.onmouseleave = () => hideTip(el);
-  });
-}
-
+/* 검색 */
 let searchList = null;
-async function loadSearch() { if (!searchList) searchList = await getJSON("data/search.json"); return searchList; }
-function attachSearch(box) {
-  const inp = $("input", box), sug = $(".sug", box); let idx = -1;
+const loadSearch = async () => searchList || (searchList = await getJSON("data/search.json"));
+{
+  const box = $("#tsch"), inp = $("input", box), sug = $(".sug", box); let idx = -1;
   inp.addEventListener("focus", () => loadSearch().catch(() => {}));
   inp.addEventListener("input", async () => {
     let list; try { list = await loadSearch(); } catch (e) { return; }
@@ -626,9 +607,9 @@ function attachSearch(box) {
     else if (e.key === "Enter") (a[idx] || a[0]).click();
   });
   sug.addEventListener("click", () => { sug.style.display = "none"; inp.value = ""; inp.blur(); });
+  document.addEventListener("click", e => { if (!box.contains(e.target)) sug.style.display = "none"; });
 }
-document.addEventListener("click", e => { document.querySelectorAll(".sug").forEach(s => { if (!s.parentElement.contains(e.target)) s.style.display = "none"; }); });
-attachSearch($("#tsch"));
+if (mobile()) setSnap("half");
 boot();
 }
 </script>
