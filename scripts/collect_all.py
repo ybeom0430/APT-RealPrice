@@ -68,7 +68,11 @@ KINDS = {
     "silv": ("RTMSDataSvcSilvTrade", "silv",
              ["aptNm", "umdNm", "jibun", "dealYear", "dealMonth", "dealDay", "excluUseAr", "floor",
               "dealAmount", "ownershipGbn", "cdealType", "cdealDay", "dealingGbn"]),
+    "rent": ("RTMSDataSvcAptRent", "rents",
+             ["aptSeq", "dealYear", "dealMonth", "dealDay", "excluUseAr", "floor", "deposit", "monthlyRent",
+              "contractType", "contractTerm", "preDeposit", "preMonthlyRent", "useRRRight"]),
 }
+MONEY_COLS = {"dealAmount", "deposit", "monthlyRent", "preDeposit", "preMonthlyRent"}
 
 
 def service_url(svc, key, lawd, ym, page):
@@ -84,6 +88,8 @@ def fetch_month(key, lawd, ym, budget, svc="RTMSDataSvcAptTradeDev"):
             return None
         url = service_url(svc, key, lawd, ym, page)
         code, msg, total, items = ct.parse(ct.fetch(url))
+        if code == "22" or "LIMITED" in msg.upper():
+            return None  # 오늘 호출 한도 초과 → 다음 실행 때 이어서
         if code not in ("00", "000"):
             raise RuntimeError(f"[{lawd} {ym}] API 오류 코드={code} 메시지={msg}")
         rows.extend(items)
@@ -102,7 +108,7 @@ def write_plain(path, rows, cols):
         w = csv.writer(f)
         w.writerow(cols)
         for r in rows:
-            w.writerow([to_int_amount(r.get(c) or "") if c == "dealAmount" else (r.get(c) or "") for c in cols])
+            w.writerow([to_int_amount(r.get(c) or "") if c in MONEY_COLS else (r.get(c) or "") for c in cols])
 
 
 def write_trades(path, rows):
@@ -190,7 +196,7 @@ def main():
     ap.add_argument("--months", type=int, default=36)
     ap.add_argument("--budget", type=int, default=9000)
     ap.add_argument("--codes", nargs="*", help="일부 지역만 (기본: 전체)")
-    ap.add_argument("--kind", choices=list(KINDS), default="trade", help="trade=아파트 매매, silv=분양권·입주권")
+    ap.add_argument("--kind", choices=list(KINDS), default="trade", help="trade=아파트 매매, silv=분양권·입주권, rent=아파트 전월세")
     args = ap.parse_args()
 
     with open(os.path.join(ROOT, "data", "regions.json"), encoding="utf-8") as f:
@@ -216,7 +222,7 @@ def main():
             if rows is None:
                 stopped = True
                 break
-            if cols:  # 분양권·입주권: 단지 정보 파일·새 신고 기록 없이 그대로 저장
+            if cols:  # 분양권·입주권·전월세: 단지 정보 파일·새 신고 기록 없이 그대로 저장
                 write_plain(path, rows, cols)
                 done += 1
                 continue

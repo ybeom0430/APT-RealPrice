@@ -34,6 +34,11 @@ jobs:
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_all.py --kind silv --months ${{ github.event.inputs.months || '36' }} --budget 9000
+      - name: 실거래가 받기 (전월세)
+        if: always()
+        env:
+          MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+        run: python scripts/collect_all.py --kind rent --months ${{ github.event.inputs.months || '36' }} --budget 9000
       - name: 결과 올리기
         if: always()
         run: |
