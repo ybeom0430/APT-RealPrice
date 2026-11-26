@@ -82,7 +82,7 @@ def pick_rep_type(rows):
     return min(types, key=lambda t: (abs(t + 0.5 - TARGET_AREA), -t))
 
 
-def summarize(seq, c, rows, cut3m):
+def summarize(seq, c, rows, cut3m, asof_n):
     rep = pick_rep_type(rows)
     ok = [r for r in rows if not r[4]]
     out = {
@@ -97,6 +97,10 @@ def summarize(seq, c, rows, cut3m):
         last = rr[-1]
         out["p"] = {"a": rep, "v": last[3], "dt": last[0], "f": last[2]}
         out["mx"] = max(r[3] for r in rr)
+        now = [r[3] for r in rr if r[0] >= cut3m]
+        ago = [r[3] for r in rr if cut3m - 10000 <= r[0] < cut3m - 10000 + (asof_n - cut3m)]
+        if now and ago:
+            out["g"] = round((median(now) / median(ago) - 1) * 100, 1)
     return out
 
 
@@ -152,6 +156,17 @@ def main():
                 latest = max(latest, rows[-1][0])
     asof = dt.datetime.strptime(str(latest), "%Y%m%d").date() if latest else dt.date.today()
     cut3m = int((asof - dt.timedelta(days=91)).strftime("%Y%m%d"))
+    asof_n = int(asof.strftime("%Y%m%d"))
+    months = []
+    y, m = asof.year, asof.month
+    for _ in range(36):
+        months.append(y * 100 + m)
+        m -= 1
+        if m == 0:
+            y, m = y - 1, 12
+    months.reverse()
+    midx = {ym: i for i, ym in enumerate(months)}
+    total_vol = [0] * 36
 
     region_out = []
     for reg in regions:
@@ -160,7 +175,7 @@ def main():
         items = []
         for seq, rows in tr.items():
             c = cx.get(seq, {"aptNm": seq})
-            s = summarize(seq, c, rows, cut3m)
+            s = summarize(seq, c, rows, cut3m, asof_n)
             items.append(s)
             all_trades[seq] = rows
             names[seq] = s["n"]
@@ -169,9 +184,25 @@ def main():
         items.sort(key=lambda s: (-s["c3"], -s["n36"]))
         dump(os.path.join(OUT, "c", f"{code}.json"), items)
         dump(os.path.join(OUT, "t", f"{code}.json"), {seq: tr[seq] for seq in tr})
+        vol = [0] * 36
+        p84m = [[] for _ in range(36)]
+        for rows in tr.values():
+            for r in rows:
+                i = midx.get(r[0] // 100)
+                if i is None or r[4]:
+                    continue
+                vol[i] += 1
+                total_vol[i] += 1
+                if area_type(r[1]) == 84:
+                    p84m[i].append(r[3])
         p84 = [s["p"]["v"] for s in items
                if "p" in s and 84 <= s["p"]["a"] <= 85 and s["p"]["dt"] >= cut3m]
-        region_out.append({**reg, "nc": len(items), "m84": median(p84), "n84": len(p84)})
+        # 같은 단지끼리 비교한 1년 변동률의 중간값 (지역 안의 거래 구성 변화에 덜 흔들림)
+        gs = [s["g"] for s in items if "g" in s]
+        g = round(median([x * 10 for x in gs]) / 10, 1) if len(gs) >= 5 else None
+        region_out.append({**reg, "nc": len(items), "m84": median(p84), "n84": len(p84),
+                           "vol": vol, "med": [median(x) for x in p84m], "g": g, "ng": len(gs),
+                           "v3": sum(vol[33:36])})
 
     recent = load_daily(names, codes, all_trades)
     mode = "new"
@@ -187,10 +218,29 @@ def main():
                                    "h": 0 if r[4] else int(is_new_high(rows, r))})
         recent.sort(key=lambda x: (-x["dt"], -x["v"]))
 
+    cut7 = int((asof - dt.timedelta(days=RECENT_DAYS)).strftime("%Y%m%d"))
+    n7 = h7 = 0
+    for rows in all_trades.values():
+        for r in rows:
+            if r[0] >= cut7 and not r[4]:
+                n7 += 1
+                h7 += int(is_new_high(rows, r))
+    all84_now, all84_ago = [], []
+    for code in per_region:
+        for rows in per_region[code][1].values():
+            for r in rows:
+                if r[4] or area_type(r[1]) != 84:
+                    continue
+                i = midx.get(r[0] // 100)
+                if i is not None and i >= 33:
+                    all84_now.append(r[3])
+                elif i is not None and 21 <= i <= 23:
+                    all84_ago.append(r[3])
+    m84_all = median(all84_now)
     dump(os.path.join(OUT, "regions.json"), region_out)
     dump(os.path.join(OUT, "search.json"), search)
     dump(os.path.join(OUT, "recent.json"), {"mode": mode, "items": recent[:400]})
-    dump(os.path.join(OUT, "meta.json"), {"asof": int(asof.strftime("%Y%m%d")),
+    dump(os.path.join(OUT, "meta.json"), {"asof": asof_n, "months": months, "vol": total_vol, "n7": n7, "h7": h7, "m84": m84_all,
                                           "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                                           "trades": sum(len(v) for v in all_trades.values()),
                                           "complexes": len(all_trades)})
