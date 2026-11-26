@@ -43,7 +43,7 @@ jobs:
         if: always()
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
-        run: python scripts/collect_bld.py --budget 9000
+        run: python scripts/collect_bld.py --budget 9000 --minutes 90
       - name: 결과 올리기
         if: always()
         run: |

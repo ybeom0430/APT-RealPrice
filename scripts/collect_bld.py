@@ -76,6 +76,8 @@ def lookup(key, c):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--budget", type=int, default=9000)
+    ap.add_argument("--minutes", type=float, default=200, help="이 시간이 지나면 저장하고 끝냄")
+    ap.add_argument("--workers", type=int, default=6, help="동시에 조회할 개수")
     a = ap.parse_args()
     key = ct.load_key()
     done = {}
@@ -86,7 +88,6 @@ def main():
     for path in sorted(glob.glob(os.path.join(ROOT, "data", "complexes", "*.csv"))):
         with open(path, encoding="utf-8") as f:
             todo += [r for r in csv.DictReader(f) if r["aptSeq"] not in done and r.get("bonbun")]
-    used = got = miss = err = 0
 
     def save():
         with open(OUT, "w", newline="", encoding="utf-8") as f:
@@ -95,28 +96,47 @@ def main():
             for k in sorted(done):
                 w.writerow({c: done[k].get(c, "") for c in COLS})
 
-    try:
-        for i, c in enumerate(todo):
-            if used + 2 > a.budget:
-                break
-            try:
-                n, rec = lookup(key, c)
-            except Limit:
-                print("오늘 호출 한도에 도달 — 다음 실행 때 이어서 받습니다")
-                break
-            except Exception as e:  # 한 단지 오류는 건너뛰고 다음 실행 때 다시
-                err += 1
-                used += 1
-                print("오류", c["aptSeq"], str(e)[:120])
-                continue
-            used += n
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    lock, stop = threading.Lock(), threading.Event()
+    deadline = time.time() + a.minutes * 60
+    stats = {"used": 0, "got": 0, "miss": 0, "err": 0}
+
+    def work(c):
+        if stop.is_set():
+            return
+        with lock:
+            if stats["used"] + 2 > a.budget or time.time() > deadline:
+                stop.set()
+                return
+            stats["used"] += 2  # 최대치로 미리 잡아 두고 실제 사용량으로 정산
+        try:
+            n, rec = lookup(key, c)
+        except Limit:
+            print("오늘 호출 한도에 도달 — 다음 실행 때 이어서 받습니다")
+            stop.set()
+            return
+        except Exception as e:  # 한 단지 오류는 건너뛰고 다음 실행 때 다시
+            with lock:
+                stats["err"] += 1
+                stats["used"] -= 1
+            print("오류", c["aptSeq"], str(e)[:120])
+            return
+        with lock:
+            stats["used"] -= 2 - n
             done[c["aptSeq"]] = dict(rec, aptSeq=c["aptSeq"])
-            got += rec["src"] != "none"
-            miss += rec["src"] == "none"
-            if i % 500 == 499:
+            stats["got" if rec["src"] != "none" else "miss"] += 1
+            if (stats["got"] + stats["miss"]) % 500 == 0:
                 save()
+
+    try:
+        with ThreadPoolExecutor(max_workers=a.workers) as ex:
+            list(ex.map(work, todo))
     finally:
-        save()
+        with lock:
+            save()
+    used, got, miss, err = stats["used"], stats["got"], stats["miss"], stats["err"]
     print(f"대상 {len(todo)}개 중 조회 {got + miss}개 (찾음 {got}, 못 찾음 {miss}, 오류 {err}), 호출 {used}회, 남은 단지 {len(todo) - got - miss}개")
 
 
