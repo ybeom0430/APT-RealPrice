@@ -1,0 +1,167 @@
+"""수도권 아파트 매매 실거래가 일괄 수집기.
+
+- 지역 목록: data/regions.json
+- 결과:
+    data/trades/{지역코드}/{YYYYMM}.csv   거래 (한 줄 = 거래 1건)
+    data/complexes/{지역코드}.csv          단지 정보 (단지 고유번호 aptSeq 기준, 최신값으로 갱신)
+- 이미 받은 달은 건너뛴다. 단, 최근 RECENT_MONTHS 개월은 늦게 들어오는 신고 때문에 매번 다시 받는다.
+- 하루 호출 한도를 넘지 않도록 --budget 회에서 멈춘다. 다음 실행 때 이어서 받는다.
+
+사용 예:
+    python scripts/collect_all.py --months 36 --budget 9000
+"""
+
+import argparse
+import csv
+import datetime as dt
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import collect_trades as ct  # noqa: E402
+
+ROOT = os.environ.get("APT_ROOT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+RECENT_MONTHS = 3
+
+TRADE_COLS = [
+    "aptSeq", "dealYear", "dealMonth", "dealDay", "excluUseAr", "floor", "dealAmount",
+    "aptDong", "cdealType", "cdealDay", "dealingGbn", "rgstDate", "slerGbn", "buyerGbn",
+]
+COMPLEX_COLS = [
+    "aptSeq", "aptNm", "sggCd", "umdCd", "umdNm", "jibun", "bonbun", "bubun", "landCd",
+    "roadNm", "roadNmSggCd", "roadNmCd", "roadNmSeq", "roadNmbCd", "roadNmBonbun",
+    "roadNmBubun", "buildYear", "lastDealYm",
+]
+
+
+class Budget:
+    def __init__(self, limit):
+        self.limit, self.used = limit, 0
+
+    def take(self):
+        if self.used >= self.limit:
+            return False
+        self.used += 1
+        return True
+
+
+def month_list(n, today=None):
+    today = today or dt.date.today()
+    y, m = today.year, today.month
+    out = []
+    for _ in range(n):
+        out.append(f"{y}{m:02d}")
+        m -= 1
+        if m == 0:
+            y, m = y - 1, 12
+    return out  # 최신 달부터
+
+
+def fetch_month(key, lawd, ym, budget):
+    """한 지역·한 달 전체. 한도에 걸리면 None."""
+    page, rows = 1, []
+    while True:
+        if not budget.take():
+            return None
+        url = ct.build_url(key, lawd, ym, page)
+        code, msg, total, items = ct.parse(ct.fetch(url))
+        if code not in ("00", "000"):
+            raise RuntimeError(f"[{lawd} {ym}] API 오류 코드={code} 메시지={msg}")
+        rows.extend(items)
+        if len(rows) >= total or not items:
+            return rows
+        page += 1
+
+
+def to_int_amount(s):
+    return s.replace(",", "").strip()
+
+
+def write_trades(path, rows):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    rows = sorted(rows, key=lambda r: (int(r.get("dealDay") or 0), r.get("aptSeq", ""),
+                                      r.get("excluUseAr", ""), r.get("floor", ""),
+                                      r.get("dealAmount", "")))
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(TRADE_COLS)
+        for r in rows:
+            vals = [r.get(c, "") for c in TRADE_COLS]
+            vals[TRADE_COLS.index("dealAmount")] = to_int_amount(vals[TRADE_COLS.index("dealAmount")])
+            w.writerow(vals)
+
+
+def load_complexes(path):
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        return {r["aptSeq"]: r for r in csv.DictReader(f)}
+
+
+def merge_complexes(store, rows, ym):
+    for r in rows:
+        seq = r.get("aptSeq")
+        if not seq:
+            continue
+        old = store.get(seq)
+        if old and old.get("lastDealYm", "") > ym:
+            continue  # 더 최신 정보가 이미 있음
+        rec = {c: r.get(c, "") for c in COMPLEX_COLS}
+        rec["lastDealYm"] = ym
+        store[seq] = rec
+
+
+def save_complexes(path, store):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=COMPLEX_COLS)
+        w.writeheader()
+        for seq in sorted(store):
+            w.writerow(store[seq])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--months", type=int, default=36)
+    ap.add_argument("--budget", type=int, default=9000)
+    ap.add_argument("--codes", nargs="*", help="일부 지역만 (기본: 전체)")
+    args = ap.parse_args()
+
+    with open(os.path.join(ROOT, "data", "regions.json"), encoding="utf-8") as f:
+        regions = json.load(f)
+    codes = args.codes or [r["code"] for r in regions]
+    months = month_list(args.months)
+    recent = set(months[:RECENT_MONTHS])
+    key = ct.load_key()
+    budget = Budget(args.budget)
+
+    done, skipped, stopped = 0, 0, False
+    # 최신 달부터 모든 지역을 돌고, 그다음 과거 달로 간다 → 한도에 걸려도 최근 자료가 먼저 채워진다.
+    for ym in months:
+        for lawd in codes:
+            path = os.path.join(ROOT, "data", "trades", lawd, f"{ym}.csv")
+            if os.path.exists(path) and ym not in recent:
+                skipped += 1
+                continue
+            rows = fetch_month(key, lawd, ym, budget)
+            if rows is None:
+                stopped = True
+                break
+            write_trades(path, rows)
+            cpath = os.path.join(ROOT, "data", "complexes", f"{lawd}.csv")
+            store = load_complexes(cpath)
+            merge_complexes(store, rows, ym)
+            save_complexes(cpath, store)
+            done += 1
+        if stopped:
+            break
+
+    msg = f"받은 지역·월 {done}개, 건너뜀 {skipped}개, 호출 {budget.used}회"
+    if stopped:
+        msg += " — 오늘 호출 한도에 도달해 멈춤. 다음 실행 때 이어서 받습니다."
+    print(msg)
+
+
+if __name__ == "__main__":
+    main()

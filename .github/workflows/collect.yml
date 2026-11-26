@@ -1,0 +1,39 @@
+name: 실거래가 수집 (수도권 전체)
+
+on:
+  workflow_dispatch:
+    inputs:
+      months:
+        description: "몇 개월 치를 유지할지"
+        default: "36"
+  schedule:
+    - cron: "17 18 * * *"   # 매일 한국시간 새벽 3시 17분
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 실거래가 받기
+        env:
+          MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+        run: python scripts/collect_all.py --months ${{ github.event.inputs.months || '36' }} --budget 9000
+      - name: 결과 올리기
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/trades data/complexes
+          git commit -m "실거래가 수집 $(date -u +%Y-%m-%d)" || echo "바뀐 내용 없음"
+          git pull --rebase origin main && git push
