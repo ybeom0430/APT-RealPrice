@@ -44,6 +44,11 @@ jobs:
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_bld.py --budget 9000 --minutes 90
+      - name: K-apt 단지정보 받기 (새 단지만)
+        if: always()
+        env:
+          MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+        run: python scripts/collect_kapt.py --budget 4800
       - name: 결과 올리기
         if: always()
         run: |

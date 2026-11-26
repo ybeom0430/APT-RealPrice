@@ -11,6 +11,7 @@
 """
 
 import csv
+import re
 import datetime as dt
 import glob
 import json
@@ -127,6 +128,42 @@ def load_bld():
 
 
 BLD = {}
+KAPT = {"addr": {}, "name": {}}
+
+
+def norm_name(n):
+    n = re.sub(r"\(.*?\)|아파트|\s", "", n or "")
+    return n.replace("에스케이", "SK").replace("엘에이치", "LH").upper()
+
+
+def load_kapt():
+    """K-apt 기본정보 (collect_kapt.py 결과) → 도로명주소·단지명으로 찾는 표"""
+    path = os.path.join(DATA, "kapt.csv")
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if not r.get("hhld"):
+                continue
+            b = r.get("bjdCode") or ""
+            m = re.search(r"(\S+(?:로|길))\s+(\d+)(?:-(\d+))?", r.get("doroJuso") or "")
+            if m:
+                KAPT["addr"].setdefault((b[:4], m.group(1), int(m.group(2)), int(m.group(3) or 0)), []).append(r)
+            KAPT["name"].setdefault((b[:4], b[5:10], norm_name(r["kaptName"])), []).append(r)
+
+
+def match_kapt(c):
+    """실거래 단지 → K-apt 단지. 1) 도로명주소 2) 같은 법정동 안의 같은 단지명. 하나로 정해질 때만."""
+    s4 = (c.get("sggCd") or "")[:4]
+    road, bon = (c.get("roadNm") or "").strip(), (c.get("roadNmBonbun") or "").lstrip("0")
+    if road and bon.isdigit():
+        hit = KAPT["addr"].get((s4, road, int(bon), int((c.get("roadNmBubun") or "0").lstrip("0") or 0)))
+        if hit and len(hit) == 1:
+            return hit[0]
+    hit = KAPT["name"].get((s4, c.get("umdCd") or "", norm_name(c.get("aptNm"))))
+    if hit and len(hit) == 1:
+        return hit[0]
+    return None
 
 
 def summarize(seq, c, rows, cut3m, asof_n, rents=None, asof=None):
@@ -139,8 +176,19 @@ def summarize(seq, c, rows, cut3m, asof_n, rents=None, asof=None):
         "c3": sum(1 for r in ok if r[0] >= cut3m),
         "n36": len(ok),
     }
+    k = match_kapt(c) if KAPT["addr"] or KAPT["name"] else None
     b = BLD.get(seq)
-    if b:
+    if k:  # K-apt는 단지 단위라 우선 사용
+        out["hh"] = int(float(k["hhld"]))
+        if k.get("dong"):
+            out["dn"] = int(float(k["dong"]))
+        if k.get("topFlr") and k["topFlr"] not in ("0", "0.0"):
+            out["fl"] = int(float(k["topFlr"]))
+        for key, col in (("bc", "bcompany"), ("ht", "heat"), ("hl", "hall")):
+            v = (k.get(col) or "").strip()
+            if v:
+                out[key] = v
+    elif b:
         out["hh"] = int(b["hhld"])
         if b.get("dong"):
             out["dn"] = int(b["dong"])
@@ -223,6 +271,7 @@ def load_daily(names_by_seq, code_by_seq, trades_by_seq):
 def main():
     global BLD
     BLD = load_bld()
+    load_kapt()
     with open(os.path.join(DATA, "regions.json"), encoding="utf-8") as f:
         regions = json.load(f)
 
