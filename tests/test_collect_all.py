@@ -22,3 +22,27 @@ assert rows[0]["dealAmount"]=="12500"
 cx=list(csv.DictReader(open(f"{tmp}/data/complexes/41220.csv")))
 assert len(cx)==1 and cx[0]["aptNm"]=="단지"+ca.month_list(1)[0]  # latest name kept
 print("ALL PASS")
+
+# --- 새 신고 기록: 같은 달을 다시 받을 때 늘어난 거래만 daily 파일에 남는다
+import glob
+state={"extra":False}
+def fake2(url):
+    q=urllib.parse.parse_qs(urllib.parse.urlparse(url).query); ym=q["DEAL_YMD"][0]
+    items='<item><aptSeq>A-1</aptSeq><aptNm>단지</aptNm><dealYear>2026</dealYear><dealMonth>1</dealMonth><dealDay>3</dealDay><excluUseAr>84.9</excluUseAr><floor>5</floor><dealAmount> 12,500</dealAmount><cdealType></cdealType></item>'
+    n=1
+    if state["extra"]:
+        items+='<item><aptSeq>A-1</aptSeq><aptNm>단지</aptNm><dealYear>2026</dealYear><dealMonth>1</dealMonth><dealDay>9</dealDay><excluUseAr>84.9</excluUseAr><floor>7</floor><dealAmount> 13,000</dealAmount><cdealType></cdealType></item>'
+        n=2
+    return f'<response><header><resultCode>000</resultCode></header><body><items>{items}</items><totalCount>{n}</totalCount></body></response>'
+ct.fetch=fake2
+import shutil; shutil.rmtree(f"{tmp}/data/trades"); shutil.rmtree(f"{tmp}/data/daily", ignore_errors=True)
+sys.argv=["x","--months","2","--budget","100"]; ca.main()
+assert not glob.glob(f"{tmp}/data/daily/*.csv"), "첫 수집은 새 신고로 치지 않음"
+ca.main()
+assert not glob.glob(f"{tmp}/data/daily/*.csv"), "변화 없으면 기록 없음"
+state["extra"]=True; ca.main()
+d=glob.glob(f"{tmp}/data/daily/*.csv"); assert len(d)==1
+rows=list(csv.DictReader(open(d[0])))
+assert len(rows)==2*2, rows   # 최근 2개월 × 2지역, 각 1건씩 새 거래
+assert all(r["dealDay"]=="9" and r["dealAmount"]=="13000" for r in rows)
+print("DAILY PASS")

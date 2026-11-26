@@ -28,6 +28,9 @@ TRADE_COLS = [
     "aptSeq", "dealYear", "dealMonth", "dealDay", "excluUseAr", "floor", "dealAmount",
     "aptDong", "cdealType", "cdealDay", "dealingGbn", "rgstDate", "slerGbn", "buyerGbn",
 ]
+DIFF_COLS = ["aptSeq", "dealYear", "dealMonth", "dealDay", "excluUseAr", "floor", "dealAmount", "cdealType"]
+DAILY_COLS = ["aptSeq", "dealYear", "dealMonth", "dealDay", "excluUseAr", "floor", "dealAmount",
+              "cdealType", "cdealDay", "dealingGbn"]
 COMPLEX_COLS = [
     "aptSeq", "aptNm", "sggCd", "umdCd", "umdNm", "jibun", "bonbun", "bubun", "landCd",
     "roadNm", "roadNmSggCd", "roadNmCd", "roadNmSeq", "roadNmbCd", "roadNmBonbun",
@@ -92,6 +95,43 @@ def write_trades(path, rows):
             w.writerow(vals)
 
 
+def trade_keys(rows):
+    """거래를 비교하기 위한 열쇠. 같은 날 같은 조건 거래가 여러 건일 수 있어 개수까지 센다."""
+    from collections import Counter
+    return Counter(tuple((r.get(c) or "").strip() for c in DIFF_COLS) for r in rows)
+
+
+def read_trades_csv(path):
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def log_new(day_path, before_rows, after_rows):
+    """전에 없던 거래(새 신고·새 취소 표시)를 오늘 날짜 파일에 덧붙인다."""
+    before = trade_keys(before_rows)
+    new = []
+    for r in after_rows:
+        k = tuple((r.get(c) or "").strip() for c in DIFF_COLS)
+        if before[k] > 0:
+            before[k] -= 1
+        else:
+            new.append(r)
+    if not new:
+        return 0
+    os.makedirs(os.path.dirname(day_path), exist_ok=True)
+    first = not os.path.exists(day_path)
+    with open(day_path, "a", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        if first:
+            w.writerow(DAILY_COLS)
+        for r in new:
+            w.writerow([(r.get(c) or "").replace(",", "").strip() if c == "dealAmount"
+                        else (r.get(c) or "") for c in DAILY_COLS])
+    return len(new)
+
+
 def load_complexes(path):
     if not os.path.exists(path):
         return {}
@@ -136,7 +176,9 @@ def main():
     key = ct.load_key()
     budget = Budget(args.budget)
 
-    done, skipped, stopped = 0, 0, False
+    done, skipped, stopped, new_count = 0, 0, False, 0
+    kst_today = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9)).date()
+    day_path = os.path.join(ROOT, "data", "daily", f"{kst_today}.csv")
     # 최신 달부터 모든 지역을 돌고, 그다음 과거 달로 간다 → 한도에 걸려도 최근 자료가 먼저 채워진다.
     for ym in months:
         for lawd in codes:
@@ -148,6 +190,12 @@ def main():
             if rows is None:
                 stopped = True
                 break
+            had_file = os.path.exists(path)
+            before = read_trades_csv(path)
+            for r in rows:  # 비교를 위해 금액 표기를 저장 형식(쉼표 없음)에 맞춘다
+                r["dealAmount"] = to_int_amount(r.get("dealAmount", ""))
+            if had_file:  # 처음 받는 달은 '새 신고'로 치지 않는다
+                new_count += log_new(day_path, before, rows)
             write_trades(path, rows)
             cpath = os.path.join(ROOT, "data", "complexes", f"{lawd}.csv")
             store = load_complexes(cpath)
@@ -157,7 +205,7 @@ def main():
         if stopped:
             break
 
-    msg = f"받은 지역·월 {done}개, 건너뜀 {skipped}개, 호출 {budget.used}회"
+    msg = f"받은 지역·월 {done}개, 건너뜀 {skipped}개, 호출 {budget.used}회, 새로 신고된 거래 {new_count}건"
     if stopped:
         msg += " — 오늘 호출 한도에 도달해 멈춤. 다음 실행 때 이어서 받습니다."
     print(msg)

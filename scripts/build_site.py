@@ -1,0 +1,201 @@
+"""수집한 실거래 CSV → 사이트가 읽는 작은 JSON 파일들.
+
+결과 (site/data/):
+    regions.json            지역 목록 + 지역별 단지 수·84㎡ 중간값
+    c/{지역코드}.json        지역의 단지 목록 (대표 평형 최근가 등)
+    t/{지역코드}.json        지역의 단지별 거래 (단지 상세 화면용)
+    search.json             단지 검색용 목록
+    recent.json             첫 화면: 새로 신고된 거래 / 신고가
+    meta.json               기준일 등
+"""
+
+import csv
+import datetime as dt
+import glob
+import json
+import math
+import os
+from collections import defaultdict
+
+ROOT = os.environ.get("APT_ROOT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+DATA = os.path.join(ROOT, "data")
+OUT = os.path.join(ROOT, "site", "data")
+TARGET_AREA = 84.5      # 일반인이 익숙한 국민평형(84㎡) 기준
+RECENT_DAYS = 7
+
+
+def dump(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def road_addr(c):
+    if not c.get("roadNm"):
+        return ""
+    bon = (c.get("roadNmBonbun") or "").lstrip("0")
+    bu = (c.get("roadNmBubun") or "").lstrip("0")
+    if not bon:
+        return c["roadNm"]
+    return f'{c["roadNm"]} {bon}' + (f"-{bu}" if bu else "")
+
+
+def area2(a):
+    """전용면적을 소수 둘째 자리에서 버림. 반올림하면 84.9974㎡가 85.0㎡로 바뀌어 평형이 잘못 갈린다."""
+    return math.floor(float(a) * 100) / 100
+
+
+def area_type(a):
+    """전용면적 → 평형 묶음 (소수점 버림). 84.97, 84.51 → 84"""
+    return int(float(a))
+
+
+def load_region(code):
+    complexes = {}
+    path = os.path.join(DATA, "complexes", f"{code}.csv")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            complexes = {r["aptSeq"]: r for r in csv.DictReader(f)}
+    trades = defaultdict(list)
+    for f in sorted(glob.glob(os.path.join(DATA, "trades", code, "*.csv"))):
+        with open(f, encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                ymd = int(f"{r['dealYear']}{int(r['dealMonth']):02d}{int(r['dealDay']):02d}")
+                trades[r["aptSeq"]].append([
+                    ymd,
+                    area2(r["excluUseAr"]),
+                    int(r["floor"]) if r["floor"].lstrip("-").isdigit() else 0,
+                    int(r["dealAmount"]),
+                    1 if r["cdealType"].strip() else 0,
+                    1 if r["dealingGbn"] == "직거래" else 0,
+                ])
+    for seq in trades:
+        trades[seq].sort()
+    return complexes, trades
+
+
+def pick_rep_type(rows):
+    """정상 거래가 있는 평형 중 84.5㎡에 가장 가까운 것."""
+    types = {area_type(r[1]) for r in rows if not r[4]}
+    if not types:
+        return None
+    return min(types, key=lambda t: (abs(t + 0.5 - TARGET_AREA), -t))
+
+
+def summarize(seq, c, rows, cut3m):
+    rep = pick_rep_type(rows)
+    ok = [r for r in rows if not r[4]]
+    out = {
+        "s": seq, "n": c.get("aptNm", ""), "d": c.get("umdNm", ""),
+        "y": c.get("buildYear", ""), "j": c.get("jibun", ""), "r": road_addr(c),
+        "t": sorted({area_type(r[1]) for r in ok}),
+        "c3": sum(1 for r in ok if r[0] >= cut3m),
+        "n36": len(ok),
+    }
+    if rep is not None:
+        rr = [r for r in ok if area_type(r[1]) == rep]
+        last = rr[-1]
+        out["p"] = {"a": rep, "v": last[3], "dt": last[0], "f": last[2]}
+        out["mx"] = max(r[3] for r in rr)
+    return out
+
+
+def median(vals):
+    v = sorted(vals)
+    if not v:
+        return None
+    m = len(v) // 2
+    return v[m] if len(v) % 2 else (v[m - 1] + v[m]) // 2
+
+
+def is_new_high(rows, trade):
+    """같은 평형의 다른 정상 거래 중 이전 계약보다 높거나 같으면 신고가 (비교 대상이 있어야 함)."""
+    t = area_type(trade[1])
+    prev = [r[3] for r in rows if not r[4] and area_type(r[1]) == t and r[0] < trade[0]]
+    return bool(prev) and trade[3] > max(prev)
+
+
+def load_daily(names_by_seq, code_by_seq, trades_by_seq):
+    """data/daily/YYYY-MM-DD.csv (새로 신고된 거래) → 최근 RECENT_DAYS일."""
+    files = sorted(glob.glob(os.path.join(DATA, "daily", "*.csv")))[-RECENT_DAYS:]
+    items = []
+    for f in reversed(files):
+        day = os.path.basename(f)[:10]
+        with open(f, encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                seq = r["aptSeq"]
+                if seq not in names_by_seq:
+                    continue
+                ymd = int(f"{r['dealYear']}{int(r['dealMonth']):02d}{int(r['dealDay']):02d}")
+                tr = [ymd, area2(r["excluUseAr"]), int(r["floor"] or 0),
+                      int(r["dealAmount"]), 1 if r["cdealType"].strip() else 0, 0]
+                items.append({
+                    "k": day, "s": seq, "g": code_by_seq[seq], "n": names_by_seq[seq],
+                    "dt": ymd, "a": tr[1], "f": tr[2], "v": tr[3], "x": tr[4],
+                    "h": 0 if tr[4] else int(is_new_high(trades_by_seq.get(seq, []), tr)),
+                })
+    return items
+
+
+def main():
+    with open(os.path.join(DATA, "regions.json"), encoding="utf-8") as f:
+        regions = json.load(f)
+
+    latest = 0
+    all_trades, names, codes, search = {}, {}, {}, []
+    per_region = {}
+    for reg in regions:
+        cx, tr = load_region(reg["code"])
+        per_region[reg["code"]] = (cx, tr)
+        for seq, rows in tr.items():
+            if rows:
+                latest = max(latest, rows[-1][0])
+    asof = dt.datetime.strptime(str(latest), "%Y%m%d").date() if latest else dt.date.today()
+    cut3m = int((asof - dt.timedelta(days=91)).strftime("%Y%m%d"))
+
+    region_out = []
+    for reg in regions:
+        code = reg["code"]
+        cx, tr = per_region[code]
+        items = []
+        for seq, rows in tr.items():
+            c = cx.get(seq, {"aptNm": seq})
+            s = summarize(seq, c, rows, cut3m)
+            items.append(s)
+            all_trades[seq] = rows
+            names[seq] = s["n"]
+            codes[seq] = code
+            search.append([seq, s["n"], s["d"], code])
+        items.sort(key=lambda s: (-s["c3"], -s["n36"]))
+        dump(os.path.join(OUT, "c", f"{code}.json"), items)
+        dump(os.path.join(OUT, "t", f"{code}.json"), {seq: tr[seq] for seq in tr})
+        p84 = [s["p"]["v"] for s in items
+               if "p" in s and 84 <= s["p"]["a"] <= 85 and s["p"]["dt"] >= cut3m]
+        region_out.append({**reg, "nc": len(items), "m84": median(p84), "n84": len(p84)})
+
+    recent = load_daily(names, codes, all_trades)
+    mode = "new"
+    if not recent:
+        # 아직 '새로 신고된 거래' 기록이 없을 때: 가장 최근 계약일 기준 거래로 대신한다.
+        mode = "contract"
+        cut = int((asof - dt.timedelta(days=RECENT_DAYS)).strftime("%Y%m%d"))
+        for seq, rows in all_trades.items():
+            for r in rows:
+                if r[0] >= cut:
+                    recent.append({"k": str(r[0]), "s": seq, "g": codes[seq], "n": names[seq],
+                                   "dt": r[0], "a": r[1], "f": r[2], "v": r[3], "x": r[4],
+                                   "h": 0 if r[4] else int(is_new_high(rows, r))})
+        recent.sort(key=lambda x: (-x["dt"], -x["v"]))
+
+    dump(os.path.join(OUT, "regions.json"), region_out)
+    dump(os.path.join(OUT, "search.json"), search)
+    dump(os.path.join(OUT, "recent.json"), {"mode": mode, "items": recent[:400]})
+    dump(os.path.join(OUT, "meta.json"), {"asof": int(asof.strftime("%Y%m%d")),
+                                          "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+                                          "trades": sum(len(v) for v in all_trades.values()),
+                                          "complexes": len(all_trades)})
+    print(f"기준일 {asof}, 단지 {len(all_trades)}, 최근목록 {len(recent)} ({mode})")
+
+
+if __name__ == "__main__":
+    main()
