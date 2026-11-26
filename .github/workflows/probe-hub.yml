@@ -1,0 +1,31 @@
+name: 건축HUB 시험 조회
+
+on:
+  workflow_dispatch:
+    inputs:
+      calls:
+        description: "한 줄에 하나씩: 서비스/기능 조건 (공백으로 구분)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - env:
+          MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+          CALLS: ${{ github.event.inputs.calls }}
+        run: |
+          echo "$CALLS" | tr ';' '\n' | while read -r p q; do
+            [ -n "$p" ] && python scripts/probe_hub.py "$p" "$q" || true
+          done
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/test && git commit -m "건축HUB 시험 조회 결과" || true
+          git pull --rebase origin main && git push
