@@ -86,7 +86,7 @@ select{height:34px;border:1px solid var(--line);border-radius:10px;padding:0 8px
 .chg{display:inline-block!important;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;white-space:nowrap}
 .chg.u{color:var(--up);background:var(--up-wk)} .chg.d{color:var(--down);background:var(--down-wk)} .chg.z{color:var(--ink3);background:#EDEFF2}
 .bdg{display:inline-block!important;font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;margin-left:4px;vertical-align:2px;white-space:nowrap}
-.b-hi{background:var(--up-wk);color:var(--up)} .b-cx{background:#EDEFF2;color:var(--ink3)} .b-dr{background:#FFF3E3;color:#B25E00} .b-own{background:var(--teal-wk);color:var(--teal-dk)}
+.b-hi{background:var(--up-wk);color:var(--up)} .b-cx{background:#EDEFF2;color:var(--ink3)} .b-dr{background:#FFF3E3;color:#B25E00} .b-own{background:var(--teal-wk);color:var(--teal-dk)} .b-new{background:#EEF4FF;color:#2B6BE6} .b-ren{background:#FFF4E0;color:#A86400}
 .cx{text-decoration:line-through;color:var(--ink3)!important}
 .li{display:flex;align-items:center;gap:12px;padding:12px 4px;border-top:1px solid var(--line)}
 .li:first-child{border-top:0}
@@ -206,7 +206,7 @@ const show = html => { pv.innerHTML = `<div class="pv">${html}</div>`; pv.scroll
 const fail = () => show(`<div class="msg">${navigator.onLine ? "자료를 불러오지 못했습니다. 잠시 후 새로고침해 주세요." : "인터넷 연결을 확인한 뒤 다시 시도해 주세요."}</div>`);
 
 const won = v => { const e = Math.floor(v / 10000), m = v % 10000; return !e ? `${m.toLocaleString()}만` : m ? `${e}억 ${m.toLocaleString()}` : `${e}억`; };
-const wonS = v => v < 10000 ? `${(v / 1000).toFixed(1).replace(/\.0$/, "")}천` : `${(v / 10000).toFixed(2).replace(/0$/, "").replace(/\.0$/, "")}억`;
+const wonS = v => !v ? "0" : v < 10000 ? `${(v / 1000).toFixed(1).replace(/\.0$/, "")}천` : `${(v / 10000).toFixed(2).replace(/0$/, "").replace(/\.0$/, "")}억`;
 const ymd = n => { const s = String(n); return `${s.slice(0, 4)}.${s.slice(4, 6)}.${s.slice(6)}`; };
 const typeOf = a => Math.floor(a);
 const pyeong = a => Math.round(a / 3.3058 * 1.33);
@@ -298,12 +298,13 @@ function volFig(el, vol, med) {
     hit.onmouseleave = () => hideTip(el);
   });
 }
-function tradeFig(el, ok, hiSet) {
+const JC = "#D08A1E";
+function tradeFig(el, ok, hiSet, js = []) {
   mountFig(el, (W, H) => {
     const L = 44, R = 8, T = 10, B = 22;
     const start = shiftM(meta.asof, -36), x0 = ymI(start), x1 = ymI(meta.asof);
     const toX = n => L + (ymI(n) - x0) / (x1 - x0) * (W - L - R);
-    const vals = ok.map(r => r[3]), vmin = Math.min(...vals), vmax = Math.max(...vals);
+    const vals = ok.map(r => r[3]).concat(js.map(r => r[3])), vmin = Math.min(...vals), vmax = Math.max(...vals);
     const st = niceStep((vmax - vmin) / 3 || 1000), lo = Math.max(0, Math.floor(vmin / st) * st - st), hi = Math.floor(vmax / st) * st + st;
     const toY = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
     let s = "";
@@ -311,15 +312,18 @@ function tradeFig(el, ok, hiSet) {
     for (let y = Math.floor(start / 10000) + 1; y <= Math.floor(meta.asof / 10000); y++) { const x = toX(y * 10000 + 101); s += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="#F1F3F5"/><text x="${x}" y="${H - 5}" font-size="11" text-anchor="middle" fill="#8B919A">${y}</text>`; }
     const byM = {}; ok.forEach(r => { const k = Math.floor(r[0] / 100); (byM[k] = byM[k] || []).push(r[3]); });
     const line = Object.keys(byM).sort().map(k => `${toX(+k * 100 + 15).toFixed(1)},${toY(md(byM[k])).toFixed(1)}`).join(" ");
+    const byJ = {}; js.forEach(r => { const k = Math.floor(r[0] / 100); (byJ[k] = byJ[k] || []).push(r[3]); });
+    js.forEach(r => { s += `<circle cx="${toX(r[0]).toFixed(1)}" cy="${toY(r[3]).toFixed(1)}" r="2.6" fill="${JC}" fill-opacity=".28"/>`; });
+    if (js.length) s += `<polyline points="${Object.keys(byJ).sort().map(k => `${toX(+k * 100 + 15).toFixed(1)},${toY(md(byJ[k])).toFixed(1)}`).join(" ")}" fill="none" stroke="${JC}" stroke-width="2" stroke-linejoin="round"/>`;
     ok.forEach(r => { const h = hiSet.has(r); s += `<circle cx="${toX(r[0]).toFixed(1)}" cy="${toY(r[3]).toFixed(1)}" r="${h ? 4 : 3}" fill="${h ? "#E5383B" : "#0E7C86"}" fill-opacity="${h ? .95 : .3}"/>`; });
     s += `<polyline points="${line}" fill="none" stroke="#0A6A73" stroke-width="2.2" stroke-linejoin="round"/>`;
     s += `<rect x="${L}" y="${T}" width="${Math.max(0, W - L - R)}" height="${H - T - B}" fill="transparent" class="hit"/>`;
     $("svg", el).innerHTML = s;
-    const pts = ok.map(r => [toX(r[0]), toY(r[3]), r]), hit = $(".hit", el);
+    const pts = ok.map(r => [toX(r[0]), toY(r[3]), r]).concat(js.map(r => [toX(r[0]), toY(r[3]), r, 1])), hit = $(".hit", el);
     hit.onmousemove = e => { const b = el.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top;
       let best = null, bd = 1e9; for (const p of pts) { const d = (p[0] - mx) ** 2 + (p[1] - my) ** 2; if (d < bd) { bd = d; best = p; } }
       if (!best || bd > 900) return hideTip(el);
-      const r = best[2]; tipAt(el, best[0], best[1] - 6, `${ymd(r[0])} · ${r[2]}층<br><b>${won(r[3])}</b>${hiSet.has(r) ? " · 신고가" : ""}`); };
+      const r = best[2]; tipAt(el, best[0], best[1] - 6, `${ymd(r[0])} · ${r[2]}층<br>${best[3] ? "전세 " : ""}<b>${won(r[3])}</b>${hiSet.has(r) ? " · 신고가" : ""}`); };
     hit.onmouseleave = () => hideTip(el);
   });
 }
@@ -351,9 +355,9 @@ function lineFig(el, months, series, colors, names) {
 
 /* 첫 화면 */
 let homeSido = "서울", rankKey = "m84", recentHi = false, sumKey = "n";
-const RANK = [["m84", "84㎡ 시세"], ["ppa", "평당가"], ["g", "1년 변동"], ["n", "거래량"]];
+const RANK = [["m84", "84㎡ 시세"], ["ppa", "평당가"], ["g", "1년 변동"], ["jr", "전세가율"], ["n", "거래량"]];
 const SUMCOLS = [["name", "지역"], ["n", "거래"], ["avg", "평균가"], ["med", "중위가"], ["ppa", "평당가"], ["a84", "84㎡형"], ["g", "1년"], ["cx", "해제"]];
-const rv = (r, k) => k === "name" ? r.name : k === "g" ? r.g : k === "m84" ? r.m84 : (r.s12 || {})[k];
+const rv = (r, k) => k === "name" ? r.name : k === "g" ? r.g : k === "m84" ? r.m84 : k === "jr" ? r.jr : (r.s12 || {})[k];
 async function viewHome() {
   document.title = "집도장 · 수도권 아파트 실거래가";
   let recent; try { recent = await getJSON("data/recent.json"); } catch (e) { return fail(); }
@@ -381,17 +385,17 @@ async function viewHome() {
     <details class="card"><summary><h2>시·군·구 요약표 · 최근 1년</h2></summary><div class="in">
       <p class="sub" style="margin:0 0 8px">해제 거래 제외 · 평당가 = 거래금액 ÷ 전용면적(평), 만원 · 제목을 누르면 정렬</p>
       <div class="scroll"><table><thead><tr>${SUMCOLS.map(([k, l]) => `<th class="${k === "name" ? "" : "r "}sortable" data-k="${k}">${l}</th>`).join("")}</tr></thead><tbody id="sumt"></tbody></table></div></div></details>
-    <p class="foot">자료: 국토교통부 아파트 매매·분양권 실거래가(공공데이터포털). 계약일 기준이며 신고 기한이 30일이라 최근 거래는 더 늘어납니다. 취소된 거래는 시세 계산에서 뺐습니다. 신고가는 최근 3년 자료 안에서 같은 평형의 이전 최고가를 넘은 거래, 지역 1년 변동은 같은 단지끼리 비교한 변동률의 중간값입니다.</p>`);
+    <p class="foot">자료: 국토교통부 아파트 매매·전월세·분양권 실거래가(공공데이터포털). 계약일 기준이며 신고 기한이 30일이라 최근 거래는 더 늘어납니다. 취소된 거래는 시세 계산에서 뺐습니다. 신고가는 최근 3년 자료 안에서 같은 평형의 이전 최고가를 넘은 거래, 지역 1년 변동은 같은 단지끼리 비교한 변동률의 중간값입니다.</p>`);
   volFig($("#hv"), meta.vol, null);
   let rkAll = false;
   const drawRank = () => {
     const list = regions.filter(r => r.sido === homeSido && rv(r, rankKey) != null).sort((a, b) => rv(b, rankKey) - rv(a, rankKey));
     const mx = Math.max(...list.map(r => Math.abs(rv(r, rankKey))), 1);
     $("#rk").innerHTML = list.slice(0, rkAll ? 99 : 10).map((r, i) => { const v = rv(r, rankKey);
-      const txt = rankKey === "m84" ? wonS(v) : rankKey === "ppa" ? v.toLocaleString() + "만" : rankKey === "n" ? v.toLocaleString() + "건" : "";
+      const txt = rankKey === "m84" ? wonS(v) : rankKey === "ppa" ? v.toLocaleString() + "만" : rankKey === "n" ? v.toLocaleString() + "건" : rankKey === "jr" ? v + "%" : "";
       return `<a class="rk" href="#/r/${r.code}"><span class="n num">${i + 1}</span><span class="nm">${esc(r.name)}</span>
       <span class="bar"><i style="width:${(Math.abs(v) / mx * 100).toFixed(1)}%;${rankKey === "g" && v < 0 ? "background:var(--down)" : ""}"></i></span>
-      <span class="v num">${txt ? `<b>${txt}</b>` : ""}${rankKey !== "n" ? chg(r.g) : ""}</span></a>`; }).join("");
+      <span class="v num">${txt ? `<b>${txt}</b>` : ""}${rankKey !== "n" && rankKey !== "jr" ? chg(r.g) : ""}</span></a>`; }).join("");
     $("#rkm").style.display = list.length > 10 ? "block" : "none"; $("#rkm").textContent = rkAll ? "접기" : `전체 ${list.length}곳 보기`;
   };
   let shown = 8;
@@ -434,7 +438,7 @@ async function viewRegion(code) {
     <p class="sub">아파트 ${reg.nc.toLocaleString()}개 단지${reg.ns ? ` · 분양권·입주권 ${reg.ns}개 단지` : ""}</p>
     <div class="hero"><span class="lbl">단지별 84㎡ 시세의 중간값 · 최근 3개월</span>
       <div class="price num">${reg.m84 ? won(reg.m84) : "-"}</div>
-      <div class="pills"><span class="pill">1년 전보다 ${reg.g == null ? "<b>-</b>" : chg(reg.g)}</span><span class="pill">3개월 거래 <b class="num">${reg.v3.toLocaleString()}건</b></span></div></div>
+      <div class="pills"><span class="pill">1년 전보다 ${reg.g == null ? "<b>-</b>" : chg(reg.g)}</span><span class="pill">3개월 거래 <b class="num">${reg.v3.toLocaleString()}건</b></span>${reg.jr ? `<span class="pill">전세가율 <b class="num">${reg.jr}%</b></span>` : ""}${reg.j84 ? `<span class="pill">84㎡ 전세 <b class="num">${wonS(reg.j84)}</b></span>` : ""}</div></div>
     <div class="st2">
       <div class="st"><span>평균가 · 1년</span><b class="num">${s.avg ? won(s.avg) : "-"}</b><small>중위 ${s.med ? won(s.med) : "-"}</small></div>
       <div class="st"><span>평균 평당가 · 1년</span><b class="num">${s.ppa ? s.ppa.toLocaleString() + "만" : "-"}</b><small>84㎡형 평균 ${s.a84 ? wonS(s.a84) : "-"}</small></div>
@@ -479,12 +483,14 @@ async function viewRegion(code) {
 const band = a => a <= 60 ? 0 : a <= 85 ? 1 : a <= 135 ? 2 : 3;
 const BAND = ["60㎡ 이하", "60~85㎡", "85~135㎡", "135㎡ 초과"];
 const ppa = r => r[3] / (r[1] / 3.3058);
-let cmpBy = "dong", period = 12;
+let cmpBy = "dong", period = 12, listKind = "sale";
 async function viewComplex(code, seq, wantType, kind) {
   const reg = byCode[code], isS = kind === "s";
   show(`<div class="msg">불러오는 중…</div>`);
-  let list, trades, sdata;
-  try { [list, trades, sdata] = await Promise.all([getJSON(`data/c/${code}.json`), getJSON(`data/t/${code}.json`), isS ? getJSON(`data/s/${code}.json`) : null]); } catch (e) { return fail(); }
+  let list, trades, sdata, rentAll;
+  try { [list, trades, sdata, rentAll] = await Promise.all([getJSON(`data/c/${code}.json`), getJSON(`data/t/${code}.json`), isS ? getJSON(`data/s/${code}.json`) : null,
+    isS ? {} : getJSON(`data/r/${code}.json`).catch(() => ({}))]); } catch (e) { return fail(); }
+  const rents = (rentAll || {})[seq] || [];
   const c = isS ? sdata.list.find(x => x.s === seq) : list.find(x => x.s === seq);
   const rows = isS ? sdata.rows[seq] : trades[seq];
   if (!c || !rows) return show(`<div class="msg">단지를 찾지 못했습니다. <a href="#/" style="color:var(--teal-dk);font-weight:700">처음으로</a></div>`);
@@ -503,15 +509,16 @@ async function viewComplex(code, seq, wantType, kind) {
       <div class="seg" id="cb"><button data-c="dong">같은 동 비교</button><button data-c="sgg">${esc(reg.name)} 비교</button></div></div>
     <div class="st2" id="sts"></div>
     <section class="card"><div class="card-h"><h2>시세 흐름</h2><span class="sub" style="margin:0">3년 · 점에 손을 올리면 상세</span></div>${figHTML("cf", 210)}
-      <div class="legend"><span><i style="background:#0E7C86;opacity:.4"></i>거래</span><span><i style="background:#0A6A73;height:3px;vertical-align:3px"></i>월 중간값</span><span><i style="background:#E5383B"></i>신고가</span></div></section>
+      <div class="legend"><span><i style="background:#0E7C86;opacity:.4"></i>매매</span><span><i style="background:#0A6A73;height:3px;vertical-align:3px"></i>매매 월 중간값</span><span><i style="background:#E5383B"></i>신고가</span>${rents.length ? `<span><i style="background:${JC};height:3px;vertical-align:3px"></i>전세 월 중간값</span>` : ""}</div></section>
+    ${rents.length ? `<section class="card"><div class="card-h"><h2>전월세</h2><span class="sub" style="margin:0" id="rpl"></span></div><div class="st2" id="rst" style="margin:0"></div></section>` : ""}
     <section class="card"><div class="card-h"><h2>평당가 지역 비교</h2></div><p class="sub" id="cmpdesc" style="margin:-6px 0 6px"></p>${figHTML("pf", 190)}
       <div class="legend"><span><i style="background:#E8590C;height:3px;vertical-align:3px"></i>이 단지</span><span><i style="background:#8B919A;height:3px;vertical-align:3px"></i>지역 평균</span></div></section>
-    <section class="card"><div class="card-h"><h2>거래 내역</h2><span class="sub" style="margin:0">취소 거래 포함</span></div><div id="tb"></div><button class="more" id="tm">더 보기</button></section>
+    <section class="card"><div class="card-h"><h2>거래 내역</h2>${rents.length ? `<div class="seg" id="lk"><button data-k="sale">매매</button><button data-k="rent">전월세</button></div>` : `<span class="sub" style="margin:0">취소 거래 포함</span>`}</div><div id="tb"></div><button class="more" id="tm">더 보기</button></section>
     <details class="card"><summary><h2>면적별 요약</h2></summary><div class="in"><p class="sub" id="adesc" style="margin:0 0 6px"></p>
       <div class="scroll"><table><thead><tr><th>면적</th><th class="r">건수</th><th class="r">평균가</th><th class="r">최고가</th><th class="r">최저가</th><th class="r">최근</th></tr></thead><tbody id="at"></tbody></table></div></div></details>
     <details class="card"><summary><h2>월별 추이</h2></summary><div class="in"><p class="sub" id="mdesc" style="margin:0 0 6px"></p>
       <div class="scroll"><table><thead><tr><th>월</th><th class="r">건수</th><th class="r">평균가</th><th class="r">최고</th><th class="r">최저</th><th class="r">평당가</th><th class="r">지역</th><th class="r">대비</th></tr></thead><tbody id="mt"></tbody></table></div></div></details>
-    <p class="foot">가격 단위 만원. 평당가 = 거래금액 ÷ 전용면적(평). 지역 평균은 같은 면적대(${BAND.join(" / ")})의 아파트 거래끼리 비교합니다. 최고가·최저가에 손을 올리면 계약일이 보입니다.</p>`);
+    <p class="foot">가격 단위 만원. 평당가 = 거래금액 ÷ 전용면적(평). 지역 평균은 같은 면적대(${BAND.join(" / ")})의 아파트 거래끼리 비교합니다. 최고가·최저가에 손을 올리면 계약일이 보입니다.${rents.length ? " 전세가율 = 같은 면적 전세 보증금 중간값 ÷ 매매 중간값(최근 6개월, 거래가 적으면 1년). 갱신 계약 보증금 변화는 신고서의 종전 보증금과 비교한 값입니다." : ""}</p>`);
   const regionPPA = (b, from) => {
     const by = {};
     for (const s in trades) {
@@ -530,6 +537,9 @@ async function viewComplex(code, seq, wantType, kind) {
     const g = now.length && ago.length ? (md(now) / md(ago) - 1) * 100 : null;
     const maxR = ok.length ? ok.reduce((a, b) => b[3] > a[3] ? b : a) : null;
     const offHigh = last && maxR ? (last[3] / maxR[3] - 1) * 100 : null;
+    const rt = rents.filter(r => typeOf(r[1]) === type), jsAll = rt.filter(r => !r[4]), jsP = jsAll.filter(r => r[0] >= from), wsP = rt.filter(r => r[4] && r[0] >= from);
+    let jr = null;
+    for (const k of [6, 12]) { const f = shiftM(meta.asof, -k), a = ok.filter(r => r[0] >= f).map(r => r[3]), b = jsAll.filter(r => r[0] >= f).map(r => r[3]); if (a.length >= 2 && b.length >= 2) { jr = Math.round(md(b) / md(a) * 100); break; } }
     const rp = regionPPA(band(type), from), regPPA = avg(Object.values(rp).flat()), myPPA = avg(okP.map(ppa));
     const vsReg = myPPA && regPPA ? (myPPA / regPPA - 1) * 100 : null;
     const cmpName = cmpBy === "dong" ? c.d : `${reg.name} 전체`;
@@ -540,7 +550,7 @@ async function viewComplex(code, seq, wantType, kind) {
     $("#hero").innerHTML = last ? `<span class="lbl">${type}㎡ 최근 실거래</span>
       <div class="price num">${won(last[3])}</div><div class="meta">${ymd(last[0])} 계약 · ${last[2]}층${last[5] ? " · 직거래" : ""}</div>
       <div class="pills"><span class="pill">1년 전보다 ${g == null ? "<b>-</b>" : chg(g)}</span><span class="pill">최고가 대비 ${offHigh == null ? "<b>-</b>" : offHigh > -0.05 ? `<b style="color:var(--up)">최고가</b>` : chg(offHigh)}</span>
-      <span class="pill">평당 <b class="num">${myPPA ? Math.round(myPPA).toLocaleString() + "만" : "-"}</b></span></div>`
+      <span class="pill">평당 <b class="num">${myPPA ? Math.round(myPPA).toLocaleString() + "만" : "-"}</b></span>${jr ? `<span class="pill">전세가율 <b class="num">${jr}%</b></span>` : ""}</div>`
       : `<span class="lbl">이 면적은 최근 3년간 정상 거래가 없습니다.</span>`;
     const prices = okP.map(r => r[3]);
     $("#sts").innerHTML = okP.length ? `
@@ -549,7 +559,17 @@ async function viewComplex(code, seq, wantType, kind) {
       <div class="st"><span>거래 · ${pl}</span><b class="num">${okP.length}건</b><small>취소 ${tr.filter(r => r[4] && r[0] >= from).length}건 별도</small></div>
       <div class="st"><span>3년 최고가</span><b class="num">${won(maxR[3])}</b><small>${ymd(maxR[0])} · ${maxR[2]}층</small></div>`
       : `<div class="st" style="grid-column:1/-1"><span>${pl} 동안 이 면적의 정상 거래가 없습니다. 3년으로 바꿔 보세요.</span></div>`;
-    if (ok.length) tradeFig($("#cf"), ok, hiSet); else $("#cf svg").innerHTML = "";
+    if (ok.length || jsAll.length) tradeFig($("#cf"), ok, hiSet, jsAll); else $("#cf svg").innerHTML = "";
+    if (rents.length) {
+      const lastJ = jsAll[jsAll.length - 1], ren = jsP.filter(r => r[5] === 2 && r[6] > 0).map(r => (r[3] / r[6] - 1) * 100), wm = wsP.map(r => r[4]);
+      $("#rpl").textContent = `${type}㎡ · ${pl}`;
+      $("#rst").innerHTML = `
+        <div class="st"><span>전세 최근</span><b class="num">${lastJ ? won(lastJ[3]) : "-"}</b><small>${lastJ ? `${ymd(lastJ[0])} · ${lastJ[2]}층` : "전세 거래 없음"}</small></div>
+        <div class="st"><span>전세 평균 · ${pl}</span><b class="num">${jsP.length ? won(Math.round(avg(jsP.map(r => r[3])))) : "-"}</b><small>${jsP.length}건${jr ? ` · 전세가율 ${jr}%` : ""}</small></div>
+        <div class="st"><span>갱신 계약 보증금 변화</span><b class="num ${md(ren) > 0.05 ? "up" : md(ren) < -0.05 ? "dn" : ""}">${ren.length ? (md(ren) > 0 ? "+" : "") + md(ren).toFixed(1) + "%" : "-"}</b><small>${ren.length ? `갱신 ${ren.length}건의 중간값` : "종전 보증금이 있는 갱신 거래 없음"}</small></div>
+        <div class="st"><span>월세 · ${pl}</span><b class="num">${wsP.length ? `${wsP.length}건` : "-"}</b><small>${wsP.length ? `월세 중간값 ${Math.round(md(wm)).toLocaleString()}만` : "월세 거래 없음"}</small></div>`;
+      pv.querySelectorAll("#lk button").forEach(b => b.classList.toggle("on", b.dataset.k === listKind));
+    }
     const months = meta.months.slice(-period);
     const mine = {}; okP.forEach(r => { const k = Math.floor(r[0] / 100); (mine[k] = mine[k] || []).push(ppa(r)); });
     $("#cmpdesc").textContent = `${pl} · 만원/평 · 지역 = ${cmpName} 아파트 ${BAND[band(type)]}`;
@@ -570,11 +590,16 @@ async function viewComplex(code, seq, wantType, kind) {
         <td class="r num">${a.length ? wonS(Math.round(avg(a.map(r => r[3])))) : "-"}</td><td class="r num">${a.length ? wonS(Math.max(...a.map(r => r[3]))) : "-"}</td><td class="r num">${a.length ? wonS(Math.min(...a.map(r => r[3]))) : "-"}</td>
         <td class="r num">${myp ? Math.round(myp).toLocaleString() : "-"}</td><td class="r num">${rg ? Math.round(rg).toLocaleString() : "-"}</td><td class="r num">${vs == null ? "-" : `<span class="${vs > 0.05 ? "up" : vs < -0.05 ? "dn" : ""}">${vs > 0 ? "+" : ""}${vs.toFixed(0)}%</span>`}</td></tr>`;
     }).join("");
-    const desc = [...tr].reverse(); let shown = 12;
+    const isRent = rents.length && listKind === "rent";
+    const desc = [...(isRent ? rt : tr)].reverse(); let shown = 12;
+    const rentLi = r => { const d = String(r[0]), up = r[5] === 2 && r[6] > 0 ? (r[3] / r[6] - 1) * 100 : null;
+      return `<div class="li"><span class="dt num"><b>${+d.slice(6)}</b>${d.slice(2, 4)}.${+d.slice(4, 6)}월</span>
+        <span class="nm"><b class="num" style="font-weight:600">${r[2]}층</b><span class="num">${r[1]}㎡${up != null ? ` · 종전 ${wonS(r[6])} ${chg(up)}` : ""}</span></span>
+        <span class="pr num"><b>${r[4] ? `${won(r[3])} / ${r[4]}만` : won(r[3])}</b><span class="bdg ${r[4] ? "b-dr" : "b-own"}">${r[4] ? "월세" : "전세"}</span>${r[5] === 1 ? '<span class="bdg b-new">신규</span>' : r[5] === 2 ? '<span class="bdg b-ren">갱신</span>' : ""}</span></div>`; };
     const renderT = () => {
-      $("#tb").innerHTML = desc.slice(0, shown).map(r => { const d = String(r[0]); return `<div class="li"><span class="dt num"><b>${+d.slice(6)}</b>${d.slice(2, 4)}.${+d.slice(4, 6)}월</span>
+      $("#tb").innerHTML = desc.slice(0, shown).map(r => isRent ? rentLi(r) : (() => { const d = String(r[0]); return `<div class="li"><span class="dt num"><b>${+d.slice(6)}</b>${d.slice(2, 4)}.${+d.slice(4, 6)}월</span>
         <span class="nm"><b class="num" style="font-weight:600">${r[2]}층${isS ? "" : r[6] ? ` · ${esc(r[6])}${/동$/.test(r[6]) ? "" : "동"}` : ""}</b><span class="num">${r[1]}㎡${isS ? ` · ${r[6] === "입" ? "입주권" : "분양권"}` : ""}</span></span>
-        <span class="pr num"><b class="${r[4] ? "cx" : ""}">${won(r[3])}</b>${r[4] ? '<span class="bdg b-cx">취소</span>' : hiSet.has(r) ? '<span class="bdg b-hi">신고가</span>' : ""}${r[5] ? '<span class="bdg b-dr">직거래</span>' : ""}</span></div>`; }).join("") || `<div class="msg">거래가 없습니다.</div>`;
+        <span class="pr num"><b class="${r[4] ? "cx" : ""}">${won(r[3])}</b>${r[4] ? '<span class="bdg b-cx">취소</span>' : hiSet.has(r) ? '<span class="bdg b-hi">신고가</span>' : ""}${r[5] ? '<span class="bdg b-dr">직거래</span>' : ""}</span></div>`; })()).join("") || `<div class="msg">거래가 없습니다.</div>`;
       $("#tm").style.display = shown < desc.length ? "block" : "none";
     };
     $("#tm").onclick = () => { shown += 20; renderT(); };
@@ -582,6 +607,7 @@ async function viewComplex(code, seq, wantType, kind) {
   };
   pv.querySelectorAll("#pd button").forEach(b => b.onclick = () => { period = +b.dataset.p; draw(); });
   pv.querySelectorAll("#cb button").forEach(b => b.onclick = () => { cmpBy = b.dataset.c; draw(); });
+  pv.querySelectorAll("#lk button").forEach(b => b.onclick = () => { listKind = b.dataset.k; draw(); });
   draw();
 }
 

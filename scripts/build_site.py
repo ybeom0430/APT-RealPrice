@@ -4,6 +4,7 @@
     regions.json            지역 목록 + 지역별 단지 수·84㎡ 중간값
     c/{지역코드}.json        지역의 단지 목록 (대표 평형 최근가 등)
     t/{지역코드}.json        지역의 단지별 거래 (단지 상세 화면용)
+    r/{지역코드}.json        지역의 단지별 전월세 [계약일, 면적, 층, 보증금, 월세, 신규1/갱신2/모름0, 종전보증금(-1=없음)]
     search.json             단지 검색용 목록
     recent.json             첫 화면: 새로 신고된 거래 / 신고가
     meta.json               기준일 등
@@ -75,6 +76,39 @@ def load_region(code):
     return complexes, trades
 
 
+def load_rents(code):
+    rents = defaultdict(list)
+    for f in sorted(glob.glob(os.path.join(DATA, "rents", code, "*.csv"))):
+        with open(f, encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                if not r.get("aptSeq") or not r.get("deposit"):
+                    continue
+                ymd = int(f"{r['dealYear']}{int(r['dealMonth']):02d}{int(r['dealDay']):02d}")
+                ct_ = {"신규": 1, "갱신": 2}.get((r.get("contractType") or "").strip(), 0)
+                num = lambda k: (r.get(k) or "").replace(",", "").strip()
+                pre = num("preDeposit")
+                rents[r["aptSeq"]].append([
+                    ymd, area2(r["excluUseAr"]),
+                    int(r["floor"]) if r["floor"].lstrip("-").isdigit() else 0,
+                    int(num("deposit")), int(num("monthlyRent") or 0), ct_,
+                    int(pre) if pre.isdigit() else -1,
+                ])
+    for seq in rents:
+        rents[seq].sort()
+    return rents
+
+
+def jeonse_ratio(sales, rents, t, asof):
+    """같은 평형의 전세 보증금 중간값 ÷ 매매 중간값 (%). 최근 6개월, 거래가 적으면 1년."""
+    for days in (183, 365):
+        cut = int((asof - dt.timedelta(days=days)).strftime("%Y%m%d"))
+        s = [r[3] for r in sales if not r[4] and area_type(r[1]) == t and r[0] >= cut]
+        j = [r[3] for r in rents if r[4] == 0 and area_type(r[1]) == t and r[0] >= cut]
+        if len(s) >= 2 and len(j) >= 2:
+            return round(median(j) / median(s) * 100)
+    return None
+
+
 def pick_rep_type(rows):
     """정상 거래가 있는 평형 중 84.5㎡에 가장 가까운 것."""
     types = {area_type(r[1]) for r in rows if not r[4]}
@@ -83,7 +117,7 @@ def pick_rep_type(rows):
     return min(types, key=lambda t: (abs(t + 0.5 - TARGET_AREA), -t))
 
 
-def summarize(seq, c, rows, cut3m, asof_n):
+def summarize(seq, c, rows, cut3m, asof_n, rents=None, asof=None):
     rep = pick_rep_type(rows)
     ok = [r for r in rows if not r[4]]
     out = {
@@ -102,6 +136,13 @@ def summarize(seq, c, rows, cut3m, asof_n):
         ago = [r[3] for r in rr if cut3m - 10000 <= r[0] < cut3m - 10000 + (asof_n - cut3m)]
         if now and ago:
             out["g"] = round((median(now) / median(ago) - 1) * 100, 1)
+        if rents:
+            js = [r for r in rents if r[4] == 0 and area_type(r[1]) == rep]
+            if js:
+                out["jv"] = {"v": js[-1][3], "dt": js[-1][0]}
+            jr = jeonse_ratio(rows, rents, rep, asof)
+            if jr is not None:
+                out["jr"] = jr
     return out
 
 
@@ -188,13 +229,15 @@ def main():
     total_vol = [0] * 36
 
     region_out = []
+    n_rent = 0
     for reg in regions:
         code = reg["code"]
         cx, tr = per_region[code]
         items = []
+        rents = load_rents(code)
         for seq, rows in tr.items():
             c = cx.get(seq, {"aptNm": seq})
-            s = summarize(seq, c, rows, cut3m, asof_n)
+            s = summarize(seq, c, rows, cut3m, asof_n, rents.get(seq), asof)
             items.append(s)
             all_trades[seq] = rows
             names[seq] = s["n"]
@@ -203,6 +246,8 @@ def main():
         items.sort(key=lambda s: (-s["c3"], -s["n36"]))
         dump(os.path.join(OUT, "c", f"{code}.json"), items)
         dump(os.path.join(OUT, "t", f"{code}.json"), {seq: tr[seq] for seq in tr})
+        dump(os.path.join(OUT, "r", f"{code}.json"), {seq: rents[seq] for seq in rents if seq in tr})
+        n_rent += sum(len(v) for v in rents.values())
         silv = load_silv(code)
         s_list = []
         for k, g in silv.items():
@@ -243,7 +288,10 @@ def main():
         s12 = {"n": len(y_ok), "avg": round(sum(y_ok) / len(y_ok)) if y_ok else None,
                "med": median(y_ok), "ppa": round(sum(y_ppa) / len(y_ppa)) if y_ppa else None,
                "a84": round(sum(y84) / len(y84)) if y84 else None, "cx": y_cx}
-        region_out.append({**reg, "s12": s12, "ns": len(s_list), "nc": len(items), "m84": median(p84), "n84": len(p84),
+        jrs = [s["jr"] for s in items if "jr" in s]
+        j84 = [s["jv"]["v"] for s in items if "jv" in s and "p" in s and 84 <= s["p"]["a"] <= 85 and s["jv"]["dt"] >= cut3m]
+        region_out.append({**reg, "jr": median(jrs) if len(jrs) >= 5 else None, "nj": len(jrs),
+                           "j84": median(j84), "s12": s12, "ns": len(s_list), "nc": len(items), "m84": median(p84), "n84": len(p84),
                            "vol": vol, "med": [median(x) for x in p84m], "g": g, "ng": len(gs),
                            "v3": sum(vol[33:36])})
 
@@ -286,7 +334,7 @@ def main():
     dump(os.path.join(OUT, "meta.json"), {"asof": asof_n, "months": months, "vol": total_vol, "n7": n7, "h7": h7, "m84": m84_all,
                                           "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                                           "trades": sum(len(v) for v in all_trades.values()),
-                                          "complexes": len(all_trades)})
+                                          "complexes": len(all_trades), "rents": n_rent})
     print(f"기준일 {asof}, 단지 {len(all_trades)}, 최근목록 {len(recent)} ({mode})")
 
 
