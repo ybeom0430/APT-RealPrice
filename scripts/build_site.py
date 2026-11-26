@@ -105,6 +105,24 @@ def summarize(seq, c, rows, cut3m, asof_n):
     return out
 
 
+def load_silv(code):
+    """분양권·입주권: 단지 번호가 없어서 '동|단지명'을 열쇠로 묶는다."""
+    groups = {}
+    for f in sorted(glob.glob(os.path.join(DATA, "silv", code, "*.csv"))):
+        with open(f, encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                k = f'{r["umdNm"]}|{r["aptNm"]}'
+                g = groups.setdefault(k, {"n": r["aptNm"], "d": r["umdNm"], "j": r["jibun"], "rows": []})
+                ymd = int(f"{r['dealYear']}{int(r['dealMonth']):02d}{int(r['dealDay']):02d}")
+                g["rows"].append([ymd, area2(r["excluUseAr"]),
+                                  int(r["floor"]) if r["floor"].lstrip("-").isdigit() else 0,
+                                  int(r["dealAmount"]), 1 if r["cdealType"].strip() else 0,
+                                  1 if r["dealingGbn"] == "직거래" else 0, r["ownershipGbn"]])
+    for g in groups.values():
+        g["rows"].sort()
+    return groups
+
+
 def median(vals):
     v = sorted(vals)
     if not v:
@@ -185,6 +203,13 @@ def main():
         items.sort(key=lambda s: (-s["c3"], -s["n36"]))
         dump(os.path.join(OUT, "c", f"{code}.json"), items)
         dump(os.path.join(OUT, "t", f"{code}.json"), {seq: tr[seq] for seq in tr})
+        silv = load_silv(code)
+        s_list = []
+        for k, g in silv.items():
+            sm = summarize(k, {"aptNm": g["n"], "umdNm": g["d"], "jibun": g["j"]}, g["rows"], cut3m, asof_n)
+            s_list.append(sm)
+        s_list.sort(key=lambda x: (-x["c3"], -x["n36"]))
+        dump(os.path.join(OUT, "s", f"{code}.json"), {"list": s_list, "rows": {k: g["rows"] for k, g in silv.items()}})
         vol = [0] * 36
         p84m = [[] for _ in range(36)]
         for rows in tr.values():
@@ -218,7 +243,7 @@ def main():
         s12 = {"n": len(y_ok), "avg": round(sum(y_ok) / len(y_ok)) if y_ok else None,
                "med": median(y_ok), "ppa": round(sum(y_ppa) / len(y_ppa)) if y_ppa else None,
                "a84": round(sum(y84) / len(y84)) if y84 else None, "cx": y_cx}
-        region_out.append({**reg, "s12": s12, "nc": len(items), "m84": median(p84), "n84": len(p84),
+        region_out.append({**reg, "s12": s12, "ns": len(s_list), "nc": len(items), "m84": median(p84), "n84": len(p84),
                            "vol": vol, "med": [median(x) for x in p84m], "g": g, "ng": len(gs),
                            "v3": sum(vol[33:36])})
 
