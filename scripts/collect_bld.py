@@ -77,7 +77,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--budget", type=int, default=9000)
     ap.add_argument("--minutes", type=float, default=200, help="이 시간이 지나면 저장하고 끝냄")
-    ap.add_argument("--workers", type=int, default=6, help="동시에 조회할 개수")
+    ap.add_argument("--workers", type=int, default=3, help="동시에 조회할 개수")
     a = ap.parse_args()
     key = ct.load_key()
     done = {}
@@ -118,6 +118,13 @@ def main():
             stop.set()
             return
         except Exception as e:  # 한 단지 오류는 건너뛰고 다음 실행 때 다시
+            if "429" in str(e):  # 호출이 너무 많음(한도 초과) → 오늘은 그만
+                if not stop.is_set():
+                    print("호출 한도 초과(429) — 다음 실행 때 이어서 받습니다")
+                stop.set()
+                with lock:
+                    stats["used"] -= 2
+                return
             with lock:
                 stats["err"] += 1
                 stats["used"] -= 1
