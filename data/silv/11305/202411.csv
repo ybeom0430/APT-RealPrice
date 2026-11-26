@@ -1,0 +1,4 @@
+aptNm,umdNm,jibun,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,ownershipGbn,cdealType,cdealDay,dealingGbn
+엘리프 미아역 2단지,미아동,195,2024,11,22,59.856,14,77834,,,,중개거래
+엘리프 미아역 1단지,미아동,194-2,2024,11,7,59.651,8,75791,,,,직거래
+엘리프 미아역 1단지,미아동,194-2,2024,11,2,59.651,8,75791,,O,24.11.07,직거래
