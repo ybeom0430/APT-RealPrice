@@ -455,7 +455,7 @@ let mapData = null, mapOv = [], pendingFocus = null, focusSeq = "";
 function mapTag(html, lat, lng, onClick, cls) {
   const el = document.createElement("div"); el.className = "mk " + (cls || ""); el.innerHTML = html;
   el.onclick = e => { e.stopPropagation(); onClick(); };
-  const ov = new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(lat, lng), content: el, yAnchor: 1.15, clickable: true, zIndex: /\bon\b/.test(cls || "") ? 10 : /top/.test(cls || "") ? 4 : /ap/.test(cls || "") ? 1 : 2 });
+  const ov = new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(lat, lng), content: el, yAnchor: 1.15, clickable: true, zIndex: /\bon\b/.test(cls || "") ? 10 : /\bhi\b/.test(cls || "") ? 4 : /ap/.test(cls || "") ? 1 : 2 });
   ov.setMap(map); mapOv.push(ov);
 }
 function drawMap() {
@@ -477,8 +477,8 @@ function drawMap() {
   }
   if (lv <= 8) setTimeout(locateApply, 0);
   if (lv <= 8) apMarks.forEach(({ x, la, lo }) => { if (!inB(la, lo)) return;
-    mapTag(`<span class="a">${x.st === "분양 완료" ? "입주 예정" : x.st}${x.mv ? ` · ${x.mv.slice(2, 4)}.${+x.mv.slice(4)}` : ""}</span><b>${priceRange(x.m) || "분양"}</b><span class="n">${esc(x.n.replace(/\(.*$/, "").trim())}</span>`, la, lo, () => { location.hash = `#/a/${x.no}`; }, x.no === apFocus ? "ap on" : bun ? "ap top" : "ap"); });
-  if (placePin) mapTag(esc(placePin[2]), placePin[0], placePin[1], () => {}, "pin top");
+    mapTag(`<span class="a">${x.st === "분양 완료" ? "입주 예정" : x.st}${x.mv ? ` · ${x.mv.slice(2, 4)}.${+x.mv.slice(4)}` : ""}</span><b>${priceRange(x.m) || "분양"}</b><span class="n">${esc(x.n.replace(/\(.*$/, "").trim())}</span>`, la, lo, () => { location.hash = `#/a/${x.no}`; }, x.no === apFocus ? "ap on" : bun ? "ap hi" : "ap"); });
+  if (placePin) mapTag(esc(placePin[2]), placePin[0], placePin[1], () => {}, "pin hi");
   if (lv >= 7) return;
   {
     const vis = mapData.cx.filter(c => inB(c[0], c[1]));
