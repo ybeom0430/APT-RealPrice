@@ -97,6 +97,13 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .mk.dg{background:#22252A} .mk.dg:after{border-top-color:#22252A}
 .mk.ap{background:#F06A00;color:#FFE9D6} .mk.ap:after{border-top-color:#F06A00} .mk.ap b,.mk.ap .n{color:#fff} .mk.ap .a{color:#FFE2C8;font-weight:700}
 .mk.ap.on{background:var(--up)} .mk.ap.on:after{border-top-color:var(--up)}
+/* 청약 단지 표시: 흰 바탕 + 주황 테두리, 위에 'D-3' 꼬리표 */
+.mk.sub{background:#fff;border:2px solid #F06A00;padding:5px 10px 6px;border-radius:10px;min-width:96px;max-width:170px}
+.mk.sub:after{border-top-color:#F06A00} .mk.sub b{display:block;font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.mk.sub .sd{display:inline-block;background:#F06A00;color:#fff;font-size:11.5px;font-weight:800;border-radius:6px;padding:1px 7px}
+.mk.sub .sd.live{background:var(--up)} .mk.sub .sd.past{background:#8B919A}
+.mk.sub .sp{display:block;font-size:11.5px;color:var(--ink2);font-weight:600;white-space:nowrap}
+.mk.sub.on{background:#fff;border-color:var(--up);box-shadow:0 0 0 3px rgba(229,56,59,.25)} .mk.sub.on b{color:var(--ink)} .mk.sub.on .sp{color:var(--ink2)} .mk.sub.on:after{border-top-color:var(--up)}
 .mk.on{background:var(--up);color:#fff} .mk.on:after{border-top-color:var(--up)} .mk.on b,.mk.on .a,.mk.on .n{color:#fff}
 .mk:hover{transform:translateY(-1px);z-index:5}
 .ttabs{display:flex;gap:2px;background:#363A42;border-radius:20px;padding:3px;flex:none}
@@ -660,7 +667,7 @@ let mapData = null, mapOv = [], pendingFocus = null, focusSeq = "";
 function mapTag(html, lat, lng, onClick, cls) {
   const el = document.createElement("div"); el.className = "mk " + (cls || ""); el.innerHTML = html;
   el.onclick = e => { e.stopPropagation(); onClick(); };
-  const ov = new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(lat, lng), content: el, yAnchor: 1.15, clickable: true, zIndex: /\bon\b/.test(cls || "") ? 10 : /\bhi\b/.test(cls || "") ? 4 : /\bap\b/.test(cls || "") ? 1 : /nh/.test(html) ? 3 : 2 });
+  const ov = new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(lat, lng), content: el, yAnchor: 1.15, clickable: true, zIndex: /\bon\b/.test(cls || "") ? 10 : /\bsub\b/.test(cls || "") ? 6 : /\bhi\b/.test(cls || "") ? 4 : /\bap\b/.test(cls || "") ? 1 : /nh/.test(html) ? 3 : 2 });
   ov.setMap(map); mapOv.push(ov); return el;
 }
 let heat = null;  // 84㎡ 시세 순위 → 색 단계(넓게 볼 때 비싼 곳이 진하게)
@@ -681,18 +688,19 @@ function drawMap() {
     mapTag(`<b>${esc(name)}</b><span>${p ? short(p) : n + "곳"}</span>`, la, lo, go, `${kind} ${i === 0 ? "lt" : ""} ${extra || ""}`).style.background = HEAT[i]; };
   if (bun && !apTodo) setTimeout(locateApply, 0);
   if (lv >= 9) {
-    const cnt = {}; if (bun && applyData) applyData.forEach(x => { if (apLive(x)) cnt[x.g] = (cnt[x.g] || 0) + 1; });
+    const cnt = {}; if (bun && applyData) applyData.forEach(x => { if (apSub(x)) cnt[x.g] = (cnt[x.g] || 0) + 1; });
     Object.entries(mapData.rg).forEach(([code, [la, lo, n, p]]) => { const r = byCode[code]; if (!r || !inB(la, lo)) return;
-      if (bun) { if (cnt[code]) mapTag(`<b>${esc(r.name)}</b><span>분양 ${cnt[code]}곳</span>`, la, lo, () => { map.setLevel(7); map.panTo(new kakao.maps.LatLng(la, lo)); }, "rg ap"); return; }
+      if (bun) { if (cnt[code]) mapTag(`<b>${esc(r.name)}</b><span>청약 ${cnt[code]}곳</span>`, la, lo, () => { map.setLevel(7); map.panTo(new kakao.maps.LatLng(la, lo)); }, "rg ap"); return; }
       heatTag(r.name, p, n, la, lo, "rg", () => { location.hash = `#/map/r/${code}`; }); });
   } else if (lv >= 7) {
     mapData.dg.forEach(([code, dong, la, lo, n, p]) => { if (!inB(la, lo) || (scope && scope.dong && (code !== scope.code || dong !== scope.dong))) return;
       heatTag(dong, p, n, la, lo, "dg", () => { location.hash = `#/map/r/${code}/${encodeURIComponent(dong)}`; }, bun ? "dim" : ""); });
   }
   if (lv <= 8) setTimeout(locateApply, 0);
-  if (lv <= 8) apMarks.forEach(({ x, la, lo }) => { if (!inB(la, lo)) return;
-    const lo1 = (x.m || []).map(m => m.p).filter(Boolean);
-    mapTag(`<span class="y">${x.st === "분양 완료" ? "입주 예정" : esc(x.st)}${x.mv ? ` · ${x.mv.slice(2, 4)}.${+x.mv.slice(4)}` : ""}</span><b>${lo1.length ? short(Math.min(...lo1)) + "~" : "분양"}</b><span class="n">${esc(x.n.replace(/\(.*$/, "").trim())}${apMarks.find(m => m.x === x)?.approx ? " · 대략 위치" : ""}</span>`, la, lo, () => { location.hash = `#/a/${x.no}`; }, `cpx ap ${x.no === apFocus ? "on" : bun ? "hi" : ""}`); });
+  // 지도에는 청약 예정·청약 중인 단지만(보고 있는 분양 단지는 예외). 입주 예정 단지는 분양 탭 목록에서 본다.
+  if (lv <= 8) apMarks.forEach(({ x, la, lo, approx }) => { if (!inB(la, lo) || (!apSub(x) && x.no !== apFocus)) return;
+    const lo1 = (x.m || []).map(m => m.p).filter(Boolean), [tag, cls] = subTag(x);
+    mapTag(`<span class="sd ${cls}">${tag}</span><b>${esc(cleanN(x.n.replace(/\(.*$/, "")))}</b><span class="sp">${lo1.length ? short(Math.min(...lo1)) + "~ · " : ""}${esc(x.ch === "민간참여" ? "공공" : x.ch || "")}${approx ? " · 대략 위치" : ""}</span>`, la, lo, () => { location.hash = `#/a/${x.no}`; }, `sub ${x.no === apFocus ? "on" : bun ? "hi" : ""}`); });
   if (placePin) mapTag(esc(placePin[2]), placePin[0], placePin[1], () => {}, "pin hi");
   if (lv < 7) {
     const vis = mapData.cx.filter(c => inB(c[0], c[1]) && (!scope || !scope.dong || (c[3] === scope.code && c[9] === scope.dong)) && mfOk(c[6], c[8], c[10]));
@@ -724,6 +732,11 @@ function drawPill(lv) {
    화면을 열 때마다 카카오 지도 검색으로 위치를 찾아 표시만 한다(좌표를 저장하지 않음).
    1) 공고 주소에 번지가 있으면 그 지번 주소로 2) 없으면 단지명으로 검색, 해당 시·군·구 중심에서 8km 안의 결과만 인정 */
 let apMarks = [], apTodo = null, apBusy = false, apFocus = "", placePin = null;
+const apSub = x => x.st === "청약 예정" || x.st === "청약 중";  // 지도에 띄우는 분양: 청약을 앞두었거나 접수 중
+const subTag = x => { const t0 = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), d = x.sp || x.rb;
+  if (x.st === "청약 중") return [`청약 중 ~${md2(x.re)}`, "live"];
+  if (x.st === "청약 예정" && d) { const n = Math.round((new Date(d) - new Date(t0)) / 864e5); return [n <= 0 ? "오늘 청약" : `청약 D-${n}`, ""]; }
+  return [x.st === "분양 완료" ? (x.mv ? `입주 ${x.mv.slice(2, 4)}.${+x.mv.slice(4)} 예정` : "분양 완료") : x.st, "past"]; };
 const apLive = x => x.st !== "분양 완료" || (x.mv && x.mv >= YM);  // 분양 진행 중이거나 아직 입주 전
 const km = (a, b, c, d) => Math.hypot((a - c) * 111, (b - d) * 88.2);
 let mapReadyRes; const mapReady = new Promise(r => (mapReadyRes = r));
@@ -754,7 +767,7 @@ async function apLocate(x) {  // 1) 공고 주소의 지번  2) 단지명 검색
 async function locateApply() {  // 지도에 보이는 시·군·구의 분양 단지만, 필요할 때 위치를 찾는다
   if (!(window.kakao && kakao.maps.services && mapData) || apBusy) return;
   if (!apTodo) { const ap = await loadApply();
-    apTodo = ap.filter(apLive); if (mode === "bun") drawMap(); }
+    apTodo = ap.filter(apSub); if (mode === "bun") drawMap(); }
   if (map.getLevel() > 8) return;
   const b = map.getBounds(), sw = b.getSouthWest(), ne = b.getNorthEast(), pad = 0.08;
   const want = apTodo.filter(x => { const c = mapData.rg[x.g]; return c && c[0] > sw.getLat() - pad && c[0] < ne.getLat() + pad && c[1] > sw.getLng() - pad && c[1] < ne.getLng() + pad; });
@@ -939,13 +952,13 @@ const rv = (r, k) => k === "name" ? r.name : k === "g" ? r.g : k === "m84" ? r.m
 /* 분양 일정 (청약홈 공고) */
 let applyData = null;
 const loadApply = () => applyData ? Promise.resolve(applyData) : getJSON("data/apply.json").then(d => (applyData = d.items || [])).catch(() => (applyData = []));
-const AST = { "청약 중": "b-hi", "청약 예정": "b-new", "당첨 발표 대기": "b-ren", "계약 예정": "b-ren", "계약 중": "b-ren", "분양 완료": "b-cx" };
+const AST = { "청약 중": "b-hi", "청약 예정": "b-new", "청약 마감": "b-ren", "계약 예정": "b-ren", "계약 중": "b-ren", "분양 완료": "b-cx" };
 const YM = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 7).replace("-", "");
 const md2 = d => d ? `${+d.slice(5, 7)}.${+d.slice(8, 10)}` : "";
 const priceRange = m => { const ps = m.map(x => x.p).filter(Boolean); if (!ps.length) return ""; const a = Math.min(...ps), b = Math.max(...ps); return a === b ? wonS(a) : `${wonS(a)}~${wonS(b)}`; };
 function applyRows(L, showRegion) {
   return L.map(x => { const reg = byCode[x.g], when = x.st === "청약 예정" || x.st === "청약 중" ? `청약 ${md2(x.sp)}~${md2(x.re)}`
-      : x.st === "당첨 발표 대기" ? `발표 ${md2(x.pz)}` : x.st === "계약 예정" || x.st === "계약 중" ? `계약 ${md2(x.cb)}~${md2(x.ce)}` : `공고 ${x.pb.slice(2, 4)}.${+x.pb.slice(5, 7)}`;
+      : x.st === "청약 마감" ? `청약 마감 · 계약 ${md2(x.cb)}~` : x.st === "계약 예정" || x.st === "계약 중" ? `계약 ${md2(x.cb)}~${md2(x.ce)}` : `공고 ${x.pb.slice(2, 4)}.${+x.pb.slice(5, 7)}`;
     return `<a class="li" href="#/a/${x.no}"><span class="nm"><b>${esc(x.n)}</b><span><i class="chb ${(CH[x.ch] || CH["청약홈"])[1]}">${x.ch === "민간참여" ? "공공" : x.ch}</i>${showRegion ? (reg ? esc(reg.name) : esc(x.sido)) + " · " : ""}${x.hh ? x.hh.toLocaleString() + "세대 · " : ""}${when}</span></span>
       <span class="pr num"><b>${priceRange(x.m)}</b><span class="bdg ${AST[x.st]}">${x.st === "분양 완료" && x.mv && x.mv >= YM ? `입주 ${x.mv.slice(2, 4)}.${+x.mv.slice(4)} 예정` : x.st}</span></span></a>`; }).join("");
 }
@@ -956,7 +969,7 @@ async function viewApply(no) {
   const reg = byCode[x.g];
   document.title = `${x.n} 분양 · 집도장`;
   focusApply(x);
-  const steps = [["특별공급", x.sp], ["1순위~ 청약", x.rb && `${x.rb}${x.re && x.re !== x.rb ? " ~ " + x.re : ""}`], ["당첨자 발표", x.pz], ["계약", x.cb && `${x.cb}${x.ce && x.ce !== x.cb ? " ~ " + x.ce : ""}`]].filter(z => z[1]);
+  const steps = [["특별공급", x.sp], ["1순위~ 청약", x.rb && `${x.rb}${x.re && x.re !== x.rb ? " ~ " + x.re : ""}`], ["계약", x.cb && `${x.cb}${x.ce && x.ce !== x.cb ? " ~ " + x.ce : ""}`]].filter(z => z[1]);
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const m84 = x.m.filter(m => Math.floor(m.ex) === 84 && m.p), p84 = m84.length ? Math.max(...m84.map(m => m.p)) : null;
   // 비교 대상: 같은 지역에서 최근 7년 안에 준공한 단지들의 84㎡ 최근 거래가 중간값 (새 아파트끼리 비교)

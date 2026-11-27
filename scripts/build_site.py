@@ -482,7 +482,7 @@ def build_apply(regions, dongs, asof):
             rb, re_, pz, cb, ce = g("RCEPT_BGNDE"), g("RCEPT_ENDDE"), g("PRZWNER_PRESNATN_DE"), g("CNTRCT_CNCLS_BGNDE"), g("CNTRCT_CNCLS_ENDDE")
             sp = g("SPSPLY_RCEPT_BGNDE") or rb
             st = ("청약 예정" if sp and today < sp else "청약 중" if re_ and today <= re_ else
-                  "당첨 발표 대기" if pz and today < pz else "계약 예정" if cb and today < cb else
+                  "청약 마감" if pz and today < pz else "계약 예정" if cb and today < cb else
                   "계약 중" if ce and today <= ce else "분양 완료")
             out.append({"no": g("HOUSE_MANAGE_NO"), "n": g("HOUSE_NM"), "a": g("HSSPLY_ADRES"), "g": region_of_address(g("HSSPLY_ADRES"), g("SUBSCRPT_AREA_CODE_NM"), regions, dongs),
                         "sido": g("SUBSCRPT_AREA_CODE_NM"), "st": st, "pb": g("RCRIT_PBLANC_DE"), "sp": sp, "rb": rb, "re": re_, "pz": pz, "cb": cb, "ce": ce,
@@ -490,7 +490,7 @@ def build_apply(regions, dongs, asof):
                         "kind": g("HOUSE_DTL_SECD_NM"), "cap": g("PARCPRC_ULS_AT") == "Y", "url": g("PBLANC_URL"), "hp": g("HMPG_ADRES"),
                         "ch": channel(g("BSNS_MBY_NM"), g("HMPG_ADRES"), g("HOUSE_DTL_SECD_NM")),
                         "m": mdl.get(g("HOUSE_MANAGE_NO"), [])})
-    order = {"청약 중": 0, "청약 예정": 1, "당첨 발표 대기": 2, "계약 예정": 3, "계약 중": 4, "분양 완료": 5}
+    order = {"청약 중": 0, "청약 예정": 1, "청약 마감": 2, "계약 예정": 3, "계약 중": 4, "분양 완료": 5}
     out.sort(key=lambda x: (order[x["st"]], x["sp"] if x["st"] in ("청약 중", "청약 예정") else "", "" if x["st"] in ("청약 중", "청약 예정") else x["pb"]), reverse=False)
     done = [x for x in out if x["st"] == "분양 완료"]
     done.sort(key=lambda x: x["pb"], reverse=True)
