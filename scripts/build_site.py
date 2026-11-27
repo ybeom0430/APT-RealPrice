@@ -330,6 +330,9 @@ def summarize(seq, c, rows, cut3m, asof_n, rents=None, asof=None):
         "c3": sum(1 for r in ok if r[0] >= cut3m),
         "n36": len(ok),
     }
+    y84 = [r[3] for r in ok if r[0] >= asof_n - 10000 and area_type(r[1]) == 84]  # 최근 1년 84㎡ 거래 — 동 대장 단지 고르기용
+    if y84:
+        out["m84y"], out["n84y"] = median(y84), len(y84)
     ah = match_applyhome(c, CITY.get("cur", ""))
     if ah:
         out["ah"] = {"de": ah["de"], "url": ah["url"], "m": ah["m"]}
@@ -398,6 +401,18 @@ def load_silv(code):
         g["rows"].sort()
         flag_outliers(g["rows"])
     return groups
+
+
+def mark_leaders(items):
+    """동 대장 단지: 같은 동에서 최근 1년 전용 84㎡ 거래가 중간값이 가장 높은 단지(국민평형 기준 평당가 1위).
+    거래가 활발한 단지만 — 1년 84㎡ 거래 3건 이상, 100세대 이상(세대수 모르면 제외), 그 동에 조건 맞는 단지가 2곳 이상."""
+    by = defaultdict(list)
+    for it in items:
+        if it.get("d") and it.get("m84y") and it.get("n84y", 0) >= 3 and (it.get("hh") or 0) >= 100:
+            by[it["d"]].append(it)
+    for L in by.values():
+        if len(L) >= 2:
+            max(L, key=lambda it: (it["m84y"], it["n84y"]))["dj"] = 1
 
 
 def median(vals):
@@ -685,12 +700,13 @@ def main():
             codes[seq] = code
             search.append([seq, s["n"], s["d"], code])
         items.sort(key=lambda s: (-s["c3"], -s["n36"]))
+        mark_leaders(items)
         dump(os.path.join(OUT, "c", f"{code}.json"), items)
         for it in items:  # 지도용: 좌표가 있고 최근 거래가 있는 단지
             if "la" in it and "p" in it:
                 y = str(it.get("y") or "")[:4]
                 map_cx.append([it["la"], it["lo"], it["n"], code, it["s"], it["p"]["v"], it["p"]["a"], it.get("g"), it.get("hh"), it.get("d", ""),
-                               int(y) if y.isdigit() else None, it.get("h", 0), it.get("sl", "")])
+                               int(y) if y.isdigit() else None, it.get("h", 0), it.get("sl", ""), it.get("dj", 0)])
         dump(os.path.join(OUT, "t", f"{code}.json"), {seq: tr[seq] for seq in tr})
         dump(os.path.join(OUT, "r", f"{code}.json"), {seq: rents[seq] for seq in rents if seq in tr})
         n_rent += sum(len(v) for v in rents.values())
@@ -795,7 +811,7 @@ def main():
         by_r[r[3]].append(r)
         by_d[(r[3], r[9])].append(r)
     dump(os.path.join(OUT, "map.json"), {
-        "cols": ["lat", "lng", "name", "region", "seq", "price", "area", "chg1y", "hh", "dong", "year", "newhigh", "sale"],
+        "cols": ["lat", "lng", "name", "region", "seq", "price", "area", "chg1y", "hh", "dong", "year", "newhigh", "sale", "leader"],
         "cx": map_cx,
         "rg": {k: agg(v) for k, v in by_r.items()},
         "dg": [[k[0], k[1]] + agg(v) for k, v in by_d.items() if len(v) >= 2]})
