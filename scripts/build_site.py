@@ -185,8 +185,8 @@ def load_kapt():
 KAPT_USED = set()  # 실거래 단지와 맞춰진 K-apt 단지 (나머지 임대 단지는 지도에 따로 표시)
 
 
-def build_rentals(regions):
-    """실거래(매매)에 없는 K-apt 임대·혼합 단지 → 지도 표시용 목록 (좌표는 geocode.py 가 만든 kapt_coords.csv)."""
+def build_rentals(regions, map_cx=()):
+    """실거래(매매)에 없는 K-apt 단지(임대·혼합·거래 없는 분양) → 지도 표시용 목록 (좌표는 geocode.py 가 만든 kapt_coords.csv)."""
     kp, cp = os.path.join(DATA, "kapt.csv"), os.path.join(DATA, "kapt_coords.csv")
     if not (os.path.exists(kp) and os.path.exists(cp)):
         return []
@@ -196,16 +196,34 @@ def build_rentals(regions):
     out = []
     with open(kp, encoding="utf-8") as f:
         for r in csv.DictReader(f):
-            if r.get("sale") not in ("임대", "혼합") or r["kaptCode"] in KAPT_USED or r["kaptCode"] not in ll:
+            if r["kaptCode"] in KAPT_USED or r["kaptCode"] not in ll:  # 실거래와 안 맞춰진 단지 전부(임대·혼합 + 거래 없는 분양 단지)
                 continue
             g = (r.get("bjdCode") or "")[:5]
             if g not in codes:
                 continue
             la, lo = ll[r["kaptCode"]]
+            if r.get("sale") not in ("임대", "혼합") and traded_nearby(r["kaptName"], la, lo, map_cx):
+                continue  # 이름 표기가 달라 못 맞춘 실거래 단지 — 지도에 두 번 나오지 않게
             out.append([r["kaptCode"], re.sub(r"\s+", " ", r["kaptName"]).strip(), g, la, lo, int(r.get("hhld") or 0), int(r.get("dong") or 0),
                         int(r.get("topFlr") or 0), (r.get("useDate") or "")[:6], r.get("bcompany") or "", r.get("heat") or "",
-                        r.get("hall") or "", r.get("sale"), r.get("doroJuso") or ""])
+                        r.get("hall") or "", r.get("sale") or "", r.get("doroJuso") or ""])
     return out
+
+
+def traded_nearby(name, la, lo, map_cx):
+    """가까운 실거래 단지가 사실상 같은 단지인가: 60m 안이거나, 300m 안에서 이름이 비슷하면."""
+
+    a = re.sub(r"[0-9]+(차|단지)|[,·.\-]", "", norm_name(name))
+    for c in map_cx:
+        if abs(c[0] - la) > 0.003 or abs(c[1] - lo) > 0.004:
+            continue
+        d = math.hypot((c[0] - la) * 111, (c[1] - lo) * 88.6)
+        if d < 0.06:
+            return True
+        b = re.sub(r"[0-9]+(차|단지)|[,·.\-]", "", norm_name(c[2]))
+        if d < 0.3 and a and b and (a in b or b in a or difflib.SequenceMatcher(None, a, b).ratio() >= 0.6):
+            return True
+    return False
 
 
 AH = {"by_dong": defaultdict(list), "nodong": []}
@@ -792,10 +810,10 @@ def main():
         for fn in os.listdir(bsrc):
             with open(os.path.join(bsrc, fn), "rb") as fi, open(os.path.join(bdst, fn), "wb") as fo:
                 fo.write(fi.read())
-    rentals = build_rentals(regions)
+    rentals = build_rentals(regions, map_cx)
     dump(os.path.join(OUT, "rentals.json"), {"cols": ["kaptCode", "name", "region", "lat", "lng", "hh", "dong", "topFlr", "useYm", "bcompany", "heat", "hall", "sale", "road"], "items": rentals})
-    search += [[f"k{r[0]}", r[1], "", r[2]] for r in rentals]  # 검색에서도 찾게 (k로 시작 = 임대 단지)
-    print(f"지도용 임대 단지 {len(rentals)}곳")
+    search += [[f"k{r[0]}", r[1], r[12], r[2]] for r in rentals]  # 검색에서도 찾게 (k로 시작 = 거래 없는 단지, 3번째 = 임대/혼합/분양)
+    print(f"지도용 거래 없는 단지 {len(rentals)}곳 (임대·혼합 {sum(1 for r in rentals if r[12] in ("임대", "혼합"))})")
     dump(os.path.join(OUT, "search.json"), search)
     keep = recent[:400] + [x for x in recent[400:] if x.get("h")][:600]  # 신고가는 지역 화면에서도 쓰므로 더 남긴다
     dump(os.path.join(OUT, "recent.json"), {"mode": mode, "items": keep})
