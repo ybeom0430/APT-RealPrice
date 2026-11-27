@@ -353,7 +353,10 @@ function brief(o) {
   L.push(s1);
   if (o.ahE && o.ahE[2] && o.vsSale != null) {
     const de = String(o.ahDe), v = o.vsSale;
-    L.push(`${de.slice(0, 4)}년 ${+de.slice(4, 6)}월 분양 때 이 타입(전용 ${o.ahE[0].toFixed(2)}㎡) 분양가는 최고 <b>${won(o.ahE[2])}</b>이었어요. 최근 거래는 그보다 <b class="${v > 0 ? "up" : "dn"}">${Math.abs(v).toFixed(1)}% ${v > 0 ? "높아요" : "낮아요"}</b>.`);
+    const diff = o.last[3] - o.ahE[2];
+    L.push(o.isS
+      ? `이 타입(전용 ${o.ahE[0].toFixed(2)}㎡) 분양가는 최고 <b>${won(o.ahE[2])}</b>(${de.slice(0, 4)}년 ${+de.slice(4, 6)}월 공고)이에요. 최근 분양권 거래(${o.last[2]}층)는 최고 분양가보다 <b class="${diff > 0 ? "up" : "dn"}">${won(Math.abs(diff))} ${diff > 0 ? "높아요" : "낮아요"}</b>(${Math.abs(v).toFixed(1)}%).${o.last[2] <= 5 && diff <= 0 ? " 저층은 분양가가 최고 분양가보다 낮게 정해지는 경우가 많아서, 이 거래만으로 손해를 보고 팔았다고 보기는 어려워요." : " 분양가는 층·향마다 달라서 실제 웃돈은 이보다 클 수 있어요."}`
+      : `${de.slice(0, 4)}년 ${+de.slice(4, 6)}월 분양 때 이 타입(전용 ${o.ahE[0].toFixed(2)}㎡) 분양가는 최고 <b>${won(o.ahE[2])}</b>이었어요. 최근 거래는 그보다 <b class="${v > 0 ? "up" : "dn"}">${Math.abs(v).toFixed(1)}% ${v > 0 ? "높아요" : "낮아요"}</b>.`);
   }
   if (months >= 6) L.push(`마지막 거래가 ${months}개월 전이라 지금 시세와는 차이가 있을 수 있어요.`);
   if (o.vsReg != null && o.myPPA) {
@@ -726,14 +729,14 @@ async function viewComplex(code, seq, wantType, kind) {
     $("#sp").innerHTML = subK.length > 1 ? `<span class="lbl">타입</span><button class="chip ${!sub ? "on" : ""}" data-s="">전체</button>` + subK.map(a => `<button class="chip ${a === sub ? "on" : ""}" data-s="${a}">${a.toFixed(2)}㎡ <small>${subs[a]}건</small></button>`).join("") : "";
     $("#sp").querySelectorAll("[data-s]").forEach(b => b.onclick = () => { sub = b.dataset.s ? +b.dataset.s : null; draw(); });
     const ahList = (c.ah && c.ah.m) || [], near = a => ahList.filter(e => Math.abs(e[0] - a) < 0.05).sort((p, q) => Math.abs(p[0] - a) - Math.abs(q[0] - a))[0];
-    const ahE = last ? near(sub || last[1]) : null, vsSale = ahE && ahE[2] ? (last[3] / ahE[2] - 1) * 100 : null;
+    const ahE = last && !(isS && last[6] === "입") ? near(sub || last[1]) : null, vsSale = ahE && ahE[2] ? (last[3] / ahE[2] - 1) * 100 : null;
     $("#hero").innerHTML = last ? `<span class="lbl">전용 ${sub ? sub.toFixed(2) : type}㎡${ahE ? ` · 공급 ${ahE[1].toFixed(2)}㎡(${Math.round(ahE[1] / 3.3058)}평)` : ""} 최근 실거래</span>
       <div class="price num">${won(last[3])}</div><div class="meta">${ymd(last[0])} 계약 · ${last[2]}층${last[5] ? " · 직거래" : ""}</div>
       <div class="pills"><span class="pill">1년 전보다 ${g == null ? "<b>-</b>" : chg(g)}</span><span class="pill">최고가 대비 ${offHigh == null ? "<b>-</b>" : offHigh > -0.05 ? `<b style="color:var(--up)">최고가</b>` : chg(offHigh)}</span>
-      ${vsSale != null ? `<span class="pill">분양가 대비 ${chg(vsSale)}</span>` : ""}<span class="pill">평당 <b class="num">${myPPA ? Math.round(myPPA).toLocaleString() + "만" : "-"}</b></span>${jr ? `<span class="pill">전세가율 <b class="num">${jr}%</b></span>` : ""}</div>`
+      ${vsSale != null ? `<span class="pill">${isS ? `최고 분양가 대비 <b class="num">${last[3] - ahE[2] >= 0 ? "+" : "−"}${won(Math.abs(last[3] - ahE[2]))}</b>` : "분양가 대비"} ${chg(vsSale)}</span>` : ""}<span class="pill">평당 <b class="num">${myPPA ? Math.round(myPPA).toLocaleString() + "만" : "-"}</b></span>${jr ? `<span class="pill">전세가율 <b class="num">${jr}%</b></span>` : ""}</div>`
       : `<span class="lbl">이 면적은 최근 3년간 정상 거래가 없습니다.</span>`;
     shareState = last ? { c, reg, type, sub, last, ahE, vsSale, g, offHigh, jr, ok, js: jsAll, myPPA } : null;
-    $("#brief").innerHTML = last ? brief({ type: sub ? sub.toFixed(2) : type, last, ahE, ahDe: c.ah && c.ah.de, vsSale, g, offHigh, maxR, myPPA, vsReg, cmpName, jr, reg, okP, pl,
+    $("#brief").innerHTML = last ? brief({ type: sub ? sub.toFixed(2) : type, last, ahE, ahDe: c.ah && c.ah.de, vsSale, isS, g, offHigh, maxR, myPPA, vsReg, cmpName, jr, reg, okP, pl,
       excl: tr.filter(r => r[4] === 2).map(r => {
         const D = r[0], nb = ok.filter(x => Math.abs(ymI(x[0]) - ymI(D)) <= 3).map(x => x[3]);
         return { r, ref: nb.length ? md(nb) : null };
