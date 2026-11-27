@@ -535,6 +535,7 @@ def main():
     months.reverse()
     midx = {ym: i for i, ym in enumerate(months)}
     total_vol = [0] * 36
+    local = {r["code"] for r in regions if r.get("lc")}  # 지방 거점 도시: 지도에만 (수도권 합계·순위·최근 목록에서 뺌)
     sido_g = defaultdict(list)                         # 시·도별 단지 1년 변동률(같은 단지끼리 비교)
     sido_vol = defaultdict(lambda: [0] * 36)          # 시·도별 월 거래량
     sido_p84 = defaultdict(lambda: [[] for _ in range(36)])  # 시·도별 월 84㎡ 거래가(취소·시세 제외 거래 빼고)
@@ -581,7 +582,8 @@ def main():
                 if i is None or r[4]:
                     continue
                 vol[i] += 1
-                total_vol[i] += 1
+                if code not in local:
+                    total_vol[i] += 1
                 sido_vol[reg["sido"]][i] += 1
                 if area_type(r[1]) == 84:
                     p84m[i].append(r[3])
@@ -616,13 +618,15 @@ def main():
                            "vol": vol, "med": [median(x) for x in p84m], "g": g, "ng": len(gs),
                            "v3": sum(vol[33:36])})
 
-    recent = load_daily(names, codes, all_trades)
+    recent = [x for x in load_daily(names, codes, all_trades) if x["g"] not in local]
     mode = "new"
     if not recent:
         # 아직 '새로 신고된 거래' 기록이 없을 때: 가장 최근 계약일 기준 거래로 대신한다.
         mode = "contract"
         cut = int((asof - dt.timedelta(days=RECENT_DAYS)).strftime("%Y%m%d"))
         for seq, rows in all_trades.items():
+            if codes[seq] in local:
+                continue
             for r in rows:
                 if r[0] >= cut:
                     recent.append(with_prev({"k": str(r[0]), "s": seq, "g": codes[seq], "n": names[seq],
@@ -632,13 +636,17 @@ def main():
 
     cut7 = int((asof - dt.timedelta(days=RECENT_DAYS)).strftime("%Y%m%d"))
     n7 = h7 = 0
-    for rows in all_trades.values():
+    for seq, rows in all_trades.items():
+        if codes[seq] in local:
+            continue
         for r in rows:
             if r[0] >= cut7 and not r[4]:
                 n7 += 1
                 h7 += int(is_new_high(rows, r))
     all84_now, all84_ago = [], []
     for code in per_region:
+        if code in local:
+            continue
         for rows in per_region[code][1].values():
             for r in rows:
                 if r[4] or area_type(r[1]) != 84:
@@ -684,8 +692,8 @@ def main():
                                           "sg": {k: round(median([x * 10 for x in v]) / 10, 1) for k, v in sido_g.items() if len(v) >= 30},
                                           "n7": n7, "h7": h7, "m84": m84_all,
                                           "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
-                                          "trades": sum(len(v) for v in all_trades.values()),
-                                          "complexes": len(all_trades), "rents": n_rent})
+                                          "trades": sum(len(v) for k, v in all_trades.items() if codes[k] not in local),
+                                          "complexes": sum(1 for k in all_trades if codes[k] not in local), "rents": n_rent})
     print(f"기준일 {asof}, 단지 {len(all_trades)}, 최근목록 {len(recent)} ({mode})")
 
 

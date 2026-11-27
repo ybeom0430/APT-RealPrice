@@ -51,6 +51,7 @@ def main():
     with open(os.path.join(DATA, "regions.json"), encoding="utf-8") as f:
         regions = json.load(f)
     names = {r["code"]: (r.get("sido", "") + " " + r["name"]).strip() for r in regions}
+    local = {r["code"] for r in regions if r.get("lc")}
 
     # 1. 수집 기록
     for key, label in EXPECT.items():
@@ -95,6 +96,8 @@ def main():
     for kind, (folder, label) in KINDS.items():
         missing, drops = [], []
         for code, nm in names.items():
+            if kind != "trade" and code in local:  # 지방은 아직 매매만 받는다
+                continue
             have = {os.path.basename(p)[:6] for p in glob.glob(os.path.join(DATA, folder, code, "*.csv"))}
             miss = [m for m in months if m not in have]
             if miss:
