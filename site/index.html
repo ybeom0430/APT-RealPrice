@@ -224,6 +224,13 @@ body.wide .pv{max-width:1180px;margin:0 auto;padding:26px 24px 60px}
 .mtog{position:absolute;left:14px;top:14px;z-index:6;display:flex;gap:2px;background:#fff;border-radius:20px;padding:3px;box-shadow:var(--sh)}
 .mtog button{border:0;background:none;padding:6px 14px;border-radius:17px;font-weight:700;font-size:13px;color:var(--ink3);cursor:pointer}
 .mtog button.on{background:var(--teal);color:#fff} .mtog button.on[data-m=bun]{background:#F06A00}
+.scope{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:14px;box-shadow:var(--sh);padding:10px 12px;margin:0 0 18px}
+.scope .path{display:flex;align-items:center;gap:4px;font-weight:700;font-size:15px;flex-wrap:wrap} .scope .path a{color:var(--teal-dk)} .scope .path span{color:var(--ink3);font-weight:500}
+.scope .pick{position:relative;flex:1;min-width:200px;max-width:340px;margin-left:auto}
+.scope .pick input{width:100%;height:36px;border-radius:18px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-size:14px;outline:none} .scope .pick input:focus{border-color:var(--teal);background:#fff}
+.scope .sug{top:40px} .scope .lbl{font-size:12px;color:var(--ink3)}
+.dl a{display:grid;grid-template-columns:minmax(0,1fr) 70px 80px 64px;gap:8px;align-items:center;padding:9px 2px;border-top:1px solid var(--line);font-size:14px} .dl a:first-child{border-top:0}
+.dl .h{display:grid;grid-template-columns:minmax(0,1fr) 70px 80px 64px;gap:8px;font-size:12px;color:var(--ink3);padding:0 2px 6px} .dl .r,.dl .h .r{text-align:right}
 .gochips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .gochips a{padding:6px 11px;border-radius:16px;background:var(--bg);font-size:13px;font-weight:600;color:var(--ink2)} .gochips a:hover{background:var(--teal-wk);color:var(--teal-dk)}
 .tomap{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;background:var(--char);color:#fff;font-weight:700;font-size:14px}
 @media (max-width:1023px){
@@ -232,6 +239,8 @@ body.wide .pv{max-width:1180px;margin:0 auto;padding:26px 24px 60px}
   .hgrid{grid-template-columns:minmax(0,1fr);gap:12px} .hgrid>*{grid-column:auto!important}
   .hero2{grid-template-columns:minmax(0,1fr);gap:12px} .hero2 h1{font-size:24px}
   .cols3{grid-template-columns:minmax(0,1fr);gap:14px}
+  .scope .pick{max-width:none;min-width:100%} .scope .sug{position:absolute;left:0;right:0;top:40px;max-height:50vh}
+  .dl a,.dl .h{grid-template-columns:minmax(0,1fr) 52px 70px 58px}
   .mtog{top:10px;left:10px}
 }
 @media (max-width:480px){.logo .txt{display:none} .top{gap:8px;padding:0 10px} .ttabs a{padding:5px 9px;font-size:12.5px} .sch input{padding:0 10px 0 32px;font-size:14px} .sch>svg{left:11px;top:11px}}
@@ -625,9 +634,10 @@ function route() {
   if (navStack.length > 1 && navStack[navStack.length - 2] === location.hash) navStack.pop(); else if (navStack[navStack.length - 1] !== location.hash) navStack.push(location.hash);
   const h = location.hash.replace(/^#\/?/, "").split("/");
   const H = h[0];
-  setLayout(H === "" ? "home" : H === "bunyang" || H === "a" ? "bun" : "map", H === "" || H === "bunyang");
+  setLayout(H === "" || H === "m" ? "home" : H === "bunyang" || H === "a" ? "bun" : "map", H === "" || H === "bunyang" || H === "m");
   if (H === "bunyang" || H === "a" || (H === "p" && h[4] === "bun") || (H === "map" && h[1] === "bun")) setMode("bun");
   else if (H === "r" || H === "c" || H === "s" || H === "p") setMode("deal");
+  if (H === "m" && byCode[h[1]]) { setLayout("home", true); viewScope(h[1], decodeURIComponent(h[2] || "")); return; }
   if (H === "map") { viewMapHome(); if (mobile()) setSnap("peek"); return; }
   if (h[0] !== "p" && placePin) { placePin = null; drawMap(); }
   if (h[0] === "p" && h[1]) { viewPlace(+h[1], +h[2], decodeURIComponent(h[3] || "")); if (mobile()) setSnap("half"); return; }
@@ -800,7 +810,7 @@ async function viewBunyang() {
 }
 
 const SC = { 서울: "#0E7C86", 경기: "#22252A", 인천: "#D08A1E" };
-function lineFig(el, series) {  // series: {이름: [36개월 값|null]}
+function lineFig(el, series, colors) {  // series: {이름: [36개월 값|null]}
   mountFig(el, (W, H) => {
     const L = 8, R = 46, T = 10, B = 22, n = meta.months.length, bw = (W - L - R) / n;
     const all = Object.values(series).flat().filter(Boolean);
@@ -810,9 +820,10 @@ function lineFig(el, series) {  // series: {이름: [36개월 값|null]}
     for (let v = lo; v <= hi + 1; v += st) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#EEF0F2"/><text x="${W - R + 6}" y="${y(v) + 4}" font-size="11" fill="#8B919A">${wonS(v)}</text>`;
     meta.months.forEach((m, i) => { if (m % 100 === 1) s += `<text x="${x(i)}" y="${H - 5}" font-size="11" text-anchor="middle" fill="#8B919A">${Math.floor(m / 100)}</text>`; });
     Object.entries(series).forEach(([k, v]) => {
-      s += `<polyline points="${v.map((p, i) => p && i < n - 1 ? `${x(i).toFixed(1)},${y(p).toFixed(1)}` : null).filter(Boolean).join(" ")}" fill="none" stroke="${SC[k]}" stroke-width="2.2" stroke-linejoin="round"/>`;
+      const col = (colors || SC)[k], dash = col === "#B9BFC7" ? ` stroke-dasharray="5 4"` : "";
+      s += `<polyline points="${v.map((p, i) => p && i < n - 1 ? `${x(i).toFixed(1)},${y(p).toFixed(1)}` : null).filter(Boolean).join(" ")}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"${dash}/>`;
       const li = v.slice(0, n - 1).map((p, i) => p ? i : -1).filter(i => i >= 0).pop();
-      if (li != null) s += `<circle cx="${x(li)}" cy="${y(v[li])}" r="3.5" fill="${SC[k]}"/>`;
+      if (li != null && !dash) s += `<circle cx="${x(li)}" cy="${y(v[li])}" r="3.5" fill="${col}"/>`;
     });
     s += `<rect x="${L}" y="${T}" width="${Math.max(0, W - L - R)}" height="${H - T - B}" fill="transparent" class="hit"/>`;
     $("svg", el).innerHTML = s;
@@ -850,6 +861,7 @@ async function viewHome() {
   const soon = ap.filter(x => ["청약 예정", "청약 중"].includes(x.st)).sort((a, b) => (a.rb || "").localeCompare(b.rb || ""));
   const live = soon.filter(x => x.st === "청약 중").length;
   show(`
+    ${scopeBar("", "")}
     <div class="hero2">
       <div><p class="sub" style="color:var(--teal-dk);font-weight:700;margin:0">계약서에 도장 찍힌 진짜 거래값</p>
         <h1>지난 7일, 수도권 아파트<br><span class="num" style="color:var(--teal)">${meta.n7.toLocaleString()}건</span>이 거래됐어요</h1>
@@ -912,7 +924,98 @@ async function viewHome() {
   pv.querySelectorAll("[data-hi]").forEach(b => b.onclick = () => { recentHi = b.dataset.hi === "1"; shown = 8; pv.querySelectorAll("[data-hi]").forEach(x => x.classList.toggle("on", x === b)); drawRecent(); });
   $("#rm").onclick = () => { shown += 15; drawRecent(); };
   pv.querySelectorAll("th.sortable").forEach(th => th.onclick = () => { sumKey = th.dataset.k; drawSum(); });
-  drawRank(); drawRecent(); drawSum();
+  drawRank(); drawRecent(); drawSum(); mountScope();
+}
+
+/* 보는 범위 고르기: 수도권 › 시·군·구 › 동 */
+let dongList = null;
+const loadDongs = async () => dongList || (dongList = await loadSearch().then(l => { const m = new Map(); l.forEach(([, , d, g]) => d && m.set(g + "|" + d, [g, d])); return [...m.values()]; }));
+const scopeBar = (code, dong) => { const r = byCode[code];
+  return `<div class="scope"><span class="lbl">보는 범위</span><span class="path"><a href="#/">수도권</a>${r ? `<span>›</span>${dong ? `<a href="#/m/${code}">${esc(r.name)}</a><span>›</span><b>${esc(dong)}</b>` : `<b>${esc(r.name)}</b>`}` : ""}</span>
+    <div class="pick"><input id="spq" placeholder="시·군·구나 동 이름 (예: 평택, 동삭동)" autocomplete="off" aria-label="보는 범위 바꾸기"><div class="sug"></div></div></div>`; };
+function regionHits(q) {  // 시·군·구 + 동 이름 찾기 → [[이름, 보조, code, dong]]
+  const s = q.replace(/\s+/g, ""), out = [];
+  regions.forEach(r => { if (r.name.includes(s) || (r.sido + r.name).includes(s)) out.push([r.name, r.sido, r.code, ""]); });
+  (dongList || []).forEach(([g, d]) => { if (d.includes(s) && byCode[g]) out.push([d, byCode[g].name, g, d]); });
+  return out.slice(0, 12);
+}
+function mountScope() {
+  const box = $(".scope .pick"); if (!box) return;
+  const inp = $("input", box), sug = $(".sug", box);
+  inp.addEventListener("focus", () => loadDongs().catch(() => {}));
+  inp.addEventListener("input", async () => { await loadDongs().catch(() => {}); const q = inp.value.trim();
+    if (!q) { sug.style.display = "none"; return; }
+    const hits = regionHits(q);
+    sug.innerHTML = hits.length ? hits.map(([n, sub, g, d]) => `<a href="#/m/${g}${d ? "/" + encodeURIComponent(d) : ""}"><span><i class="ic ${d ? "ad" : "apt"}">${d ? "동" : "시·군·구"}</i>${esc(n)}</span><small>${esc(sub)}</small></a>`).join("") : `<div class="empty">찾는 지역이 없어요.</div>`;
+    sug.style.display = "block"; });
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { const a = $("a", sug); if (a) a.click(); } });
+  sug.addEventListener("click", () => { sug.style.display = "none"; });
+  document.addEventListener("click", e => { if (!box.contains(e.target)) sug.style.display = "none"; });
+}
+async function viewScope(code, dong) {
+  const reg = byCode[code], name = dong ? `${reg.name} ${dong}` : reg.name;
+  document.title = `${name} 아파트 시장 흐름 · 집도장`;
+  show(`${scopeBar(code, dong)}<div class="msg">불러오는 중…</div>`); mountScope();
+  let cl, tr; try { [cl, tr] = await Promise.all([getJSON(`data/c/${code}.json`), getJSON(`data/t/${code}.json`)]); } catch (e) { return fail(); }
+  const ap = await loadApply();
+  if (location.hash.replace(/^#\/?/, "").split("/")[1] !== code) return;
+  const cx = dong ? cl.filter(c => c.d === dong) : cl, bySeq = Object.fromEntries(cl.map(c => [c.s, c]));
+  const M = meta.months, mi = Object.fromEntries(M.map((m, i) => [m, i])), n = M.length;
+  const asof = String(meta.asof), d0 = new Date(+asof.slice(0, 4), +asof.slice(4, 6) - 1, +asof.slice(6));
+  const dAgo = k => { const d = new Date(d0 - k * 864e5); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  const cut3 = dAgo(91), cut7 = dAgo(7);
+  const vol = Array(n).fill(0), p84 = M.map(() => []), rows = [], p84r = [];
+  let n3 = 0, n7 = 0; const dn = {};  // 동별: 최근 3개 달 거래 수, 최근 91일 84㎡ 거래가
+  cx.forEach(c => { const D = dn[c.d || "기타"] = dn[c.d || "기타"] || { n: 0, p: [] };
+    (tr[c.s] || []).forEach(r => { rows.push([c, r]); if (r[4]) return;
+    const i = mi[Math.floor(r[0] / 100)]; if (i != null) { vol[i]++; if (i >= n - 3) D.n++; if (r[1] >= 84 && r[1] < 86) p84[i].push(r[3]); }
+    if (r[0] >= cut3 && r[1] >= 84 && r[1] < 86) { p84r.push(r[3]); D.p.push(r[3]); } if (r[0] >= cut7) n7++; }); });
+  n3 = vol[n - 1] + vol[n - 2] + vol[n - 3];  // 지역 화면의 '3개월 거래'와 같은 기준(최근 3개 달)
+  const med84 = p84.map(a => a.length >= (dong ? 3 : 5) ? md(a) : null);
+  const mOf = (arr, k) => { const v = arr.map(c => c[k]).filter(x => x != null && x !== ""); return v.length >= 3 ? md(v.map(Number)) : null; };
+  const g = dong ? mOf(cx, "g") : reg.g, jr = dong ? mOf(cx, "jr") : reg.jr, m84 = p84r.length >= 3 ? md(p84r) : null;
+  const apL = ap.filter(x => x.g === code && (!dong || (x.a || "").includes(dong)) && apLive(x)).sort((a, b) => (a.rb || "").localeCompare(b.rb || ""));
+  const sdS = (meta.sp || {})[reg.sido];
+  // 동별(시·군·구 범위) 또는 단지별(동 범위) 표
+  const groups = {};
+  if (!dong) cx.forEach(c => { const k = c.d || "기타"; (groups[k] = groups[k] || []).push(c); });
+  const dongRows = Object.entries(groups).map(([d, L]) => ({ d, n3: dn[d].n, p: dn[d].p.length >= 3 ? md(dn[d].p) : null, g: mOf(L, "g") })).sort((a, b) => b.n3 - a.n3);
+  const top = cx.slice().sort((a, b) => (+b.c3 || 0) - (+a.c3 || 0) || (+b.n36 || 0) - (+a.n36 || 0));
+  const recentRows = rows.filter(([, r]) => r[0] >= dAgo(60)).sort((a, b) => b[1][0] - a[1][0] || b[1][3] - a[1][3]);
+  const pct = v => v == null ? "-" : `<span class="${v > 0 ? "up" : v < 0 ? "dn" : ""}">${v > 0 ? "+" : ""}${(+v).toFixed(1)}%</span>`;
+  show(`${scopeBar(code, dong)}
+    <div class="hero2">
+      <div><p class="sub" style="color:var(--teal-dk);font-weight:700;margin:0">${esc(reg.sido)} ${esc(name)}</p>
+        <h1>최근 3개월, ${esc(dong || reg.name)} 아파트<br><span class="num" style="color:var(--teal)">${n3.toLocaleString()}건</span>이 거래됐어요</h1>
+        <p class="say">${m84 ? `84㎡ 거래가 중간값은 <b>${wonS(m84)}</b>이에요. ` : ""}${g != null ? `같은 단지끼리 비교하면 1년 동안 <b class="${g > 0 ? "up" : g < 0 ? "dn" : ""}">${g > 0 ? "+" : ""}${g}%</b> 움직였어요${(meta.sg || {})[reg.sido] != null ? `(${reg.sido} 전체 ${meta.sg[reg.sido] > 0 ? "+" : ""}${meta.sg[reg.sido]}%)` : ""}. ` : ""}${jr ? `전세가율은 <b>${Math.round(jr)}%</b>예요. ` : ""}${apL.length ? `분양 중이거나 입주 예정인 단지가 <b>${apL.length}곳</b> 있어요.` : ""}</p>
+        <p class="sub" style="margin-top:8px">${ymd(meta.asof)} 계약분까지 · 단지 ${cx.length.toLocaleString()}곳 · <a href="#/r/${code}" style="color:var(--teal-dk);font-weight:700">지도에서 보기 ›</a></p></div>
+      <div class="kpis">
+        <div class="kpi"><span>지난 7일 거래</span><b class="num">${n7.toLocaleString()}</b><small>건</small></div>
+        <div class="kpi"><span>84㎡ 중간값 · 3개월</span><b class="num">${m84 ? wonS(m84) : "-"}</b></div>
+        <div class="kpi"><span>1년 변동 · 같은 단지</span><b class="num" style="color:${g > 0 ? "var(--up)" : g < 0 ? "var(--down)" : "var(--ink)"}">${g == null ? "-" : `${g > 0 ? "+" : ""}${(+g).toFixed(1)}%`}</b></div>
+        <div class="kpi"><span>분양·입주 예정</span><b class="num" style="color:#F06A00">${apL.length}</b><small>곳</small></div>
+      </div>
+    </div>
+    <div class="hgrid">
+      <section class="card s7"><div class="card-h"><h2>84㎡ 거래가 흐름</h2><div class="lg"><span><i style="background:${SC[reg.sido] === "#22252A" ? "#0E7C86" : SC[reg.sido] || "#0E7C86"}"></i>${esc(dong || reg.name)}</span>${sdS ? `<span><i style="background:#B9BFC7"></i>${reg.sido} 전체</span>` : ""}</div></div>
+        ${figHTML("sp2", 230)}<p class="sub" style="margin:6px 0 0;font-size:12px">달마다 거래된 전용 84㎡의 중간 가격 · 거래가 ${dong ? 3 : 5}건 미만인 달은 비워 뒀어요</p></section>
+      <section class="card s5"><div class="card-h"><h2>월별 거래량</h2><span class="sub" style="margin:0">3년 · 이번 달은 신고 중</span></div>${figHTML("sv2", 230)}</section>
+      ${dong ? "" : `<section class="card s7"><div class="card-h"><h2>동별 비교</h2><span class="sub" style="margin:0">최근 3개월 거래 많은 순 · 84㎡ 시세는 거래가 중간값</span></div>
+        <div class="dl"><div class="h"><span>동</span><span class="r">거래</span><span class="r">84㎡ 시세</span><span class="r">1년</span></div>${dongRows.slice(0, 15).map(x => `<a href="#/m/${code}/${encodeURIComponent(x.d)}"><b>${esc(x.d)}</b><span class="r num">${x.n3.toLocaleString()}</span><span class="r num">${x.p ? wonS(x.p) : "-"}</span><span class="r num">${pct(x.g)}</span></a>`).join("")}</div></section>`}
+      <section class="card ${dong ? "s7" : "s5"}"><div class="card-h"><h2>${dong ? "단지" : "거래 많은 단지"}</h2><span class="sub" style="margin:0">최근 3개월</span></div>
+        <div class="plist">${top.slice(0, dong ? 30 : 10).map(c => `<a href="#/c/${code}/${encodeURIComponent(c.s)}"><span><b>${esc(c.n)}</b><small>${esc(c.d || "")}${c.hh ? ` · ${(+c.hh).toLocaleString()}세대` : ""}${c.y ? ` · ${c.y}년` : ""} · 3개월 ${c.c3 || 0}건</small></span><span class="r num">${c.p ? `<b>${wonS(c.p.v)}</b><small>최근 ${c.p.a}㎡</small>` : ""}</span></a>`).join("") || `<div class="msg">거래된 단지가 없어요.</div>`}</div></section>
+      <section class="card ${dong ? "s5" : "s7"}"><div class="card-h"><h2>최근 거래</h2><span class="sub" style="margin:0">계약일 순 · 60일</span></div><div id="srl"></div><button class="more" id="srm">더 보기</button></section>
+      <section class="card ${dong ? "s12" : "s5"}"><div class="card-h"><h2>분양·입주 예정</h2></div>${applyRows(apL.slice(0, 10), false) || `<div class="msg">분양 중이거나 입주 예정인 단지가 없어요.</div>`}</section>
+    </div>
+    <p class="foot">자료: 국토교통부 실거래가, 한국부동산원 청약홈. 취소된 거래와 시세와 크게 다른 거래는 가격 계산에서 뺐습니다. 1년 변동은 같은 단지끼리 비교한 변동률의 중간값입니다.</p>`);
+  mountScope();
+  lineFig($("#sp2"), sdS ? { [dong || reg.name]: med84, [reg.sido + " 전체"]: sdS } : { [dong || reg.name]: med84 }, { [dong || reg.name]: SC[reg.sido] === "#22252A" ? "#0E7C86" : SC[reg.sido] || "#0E7C86", [reg.sido + " 전체"]: "#B9BFC7" });
+  volFig($("#sv2"), vol, null);
+  let shown = 10;
+  const drawR = () => { $("#srl").innerHTML = recentRows.slice(0, shown).map(([c, r]) => { const d = String(r[0]);
+      return `<a class="li" href="#/c/${code}/${encodeURIComponent(c.s)}/${typeOf(r[1])}"><span class="dt num"><b>${+d.slice(6)}</b>${+d.slice(4, 6)}월</span><span class="nm"><b>${esc(c.n)}</b><span>${esc(c.d || "")} · ${typeOf(r[1])}㎡ · ${r[2]}층</span></span><span class="pr num"><b class="${r[4] ? "cx" : ""}">${won(r[3])}</b>${r[4] ? `<span class="bdg b-cx">${r[4] === 2 ? "시세 제외" : "취소"}</span>` : ""}</span></a>`; }).join("") || `<div class="msg">최근 60일 거래가 없어요.</div>`;
+    $("#srm").style.display = shown < recentRows.length ? "block" : "none"; };
+  $("#srm").onclick = () => { shown += 20; drawR(); }; drawR();
 }
 
 /* 지도 탭 첫 화면: 지도에서 직접 찾기 */
@@ -1182,12 +1285,16 @@ const loadSearch = async () => searchList || (searchList = await getJSON("data/s
     const cx = a.concat(b).slice(0, 12);
     const apH = ap.filter(x => apLive(x) && x.n.replace(/\s+/g, "").includes(s)).slice(0, 8);
     const pl = await kakaoHits(raw);
+    await loadDongs().catch(() => {});
     if (my !== tok) return;
+    const onMap = $("#ttabs a.on")?.dataset.t === "map";
+    const rg = regionHits(raw).slice(0, 6);
+    const secRg = rg.length ? `<div class="hd">지역 — ${onMap ? "지도에서 보기" : "그 지역 시장 흐름"}</div>` + rg.map(([n, sub, g, d]) => `<a href="${onMap ? `#/r/${g}` : `#/m/${g}${d ? "/" + encodeURIComponent(d) : ""}`}"><span><i class="ic ${d ? "ad" : "apt"}">${d ? "동" : "시·군·구"}</i>${esc(n)}</span><small>${esc(sub)}</small></a>`).join("") : "";
     const secCx = cx.length ? `<div class="hd">실거래 단지</div>` + cx.map(([seq, n, d, g]) => `<a href="#/c/${g}/${encodeURIComponent(seq)}"><span>${esc(n)}</span><small>${esc(byCode[g]?.name || "")} ${esc(d)}</small></a>`).join("") : "";
     const secAp = apH.length ? `<div class="hd">분양·입주 예정</div>` + apH.map(x => `<a href="#/a/${x.no}"><span><i class="ic ap">${x.st === "분양 완료" ? "입주예정" : x.st === "청약 중" ? "청약중" : "분양"}</i>${esc(x.n.replace(/\(.*$/, "").trim())}</span><small>${esc(byCode[x.g]?.name || x.sido)}</small></a>`).join("") : "";
     const secPl = pl.length ? `<div class="hd">장소 · 누르면 주변 단지</div>` + pl.slice(0, 8).map(p => `<a href="#/p/${p.la.toFixed(6)}/${p.lo.toFixed(6)}/${encodeURIComponent(p.n)}/${mode}"><span><i class="ic ${{ "역": "st", "학교": "sc", "아파트": "apt", "주소": "ad" }[p.t]}">${p.t}</i>${esc(p.n)}</span><small>${esc(p.sub.replace(/^(서울|경기|인천)\S*\s/, ""))}</small></a>`).join("") : "";
     const placeLike = /(역|초|중|고|학교|대학교|로|길|번길|\d)$/.test(s) || /\d/.test(s);  // 역·학교·주소처럼 보이면 장소부터
-    const body = placeLike ? secPl + (mode === "bun" ? secAp + secCx : secCx + secAp) : mode === "bun" ? secAp + secPl + secCx : secCx + secAp + secPl;
+    const body = secRg + (placeLike ? secPl + (mode === "bun" ? secAp + secCx : secCx + secAp) : mode === "bun" ? secAp + secPl + secCx : secCx + secAp + secPl);
     idx = -1;
     sug.innerHTML = body || `<div class="empty">검색 결과가 없어요. 단지명 일부, 역 이름(예: 지제역), 학교 이름, 주소로 찾아 보세요.</div>`;
     sug.style.display = "block";
