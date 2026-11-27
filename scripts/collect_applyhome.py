@@ -63,6 +63,19 @@ def main():
     md.sort(key=lambda r: (r["HOUSE_MANAGE_NO"], r.get("HOUSE_TY") or ""))
     write(os.path.join(DATA, "applyhome_pblanc.csv"), P_COLS, pb)
     write(os.path.join(DATA, "applyhome_mdl.csv"), M_COLS, md)
+    # 공공지원민간임대 공고·주택형·경쟁률 (아파트 분양과 따로 받는다)
+    try:
+        rp = [r for r in fetch_all("getPblPvtRentLttotPblancDetail") if (r.get("SUBSCRPT_AREA_CODE_NM") or "").strip() in AREAS]
+        rkeep = {r["HOUSE_MANAGE_NO"] for r in rp}
+        rm = [r for r in fetch_all("getPblPvtRentLttotPblancMdl") if r.get("HOUSE_MANAGE_NO") in rkeep]
+        rc = [r for r in fetch_all("getPblPvtRentLttotPblancCmpet", CMPET) if r.get("HOUSE_MANAGE_NO") in rkeep]
+        rp.sort(key=lambda r: (r.get("RCRIT_PBLANC_DE") or "", r["HOUSE_MANAGE_NO"]))
+        write(os.path.join(DATA, "rent_pblanc.csv"), sorted({k for r in rp for k in r}), rp)
+        write(os.path.join(DATA, "rent_mdl.csv"), sorted({k for r in rm for k in r}), sorted(rm, key=lambda r: (r["HOUSE_MANAGE_NO"], str(r.get("MODEL_NO")))))
+        write(os.path.join(DATA, "rent_cmpet.csv"), sorted({k for r in rc for k in r}), sorted(rc, key=lambda r: (r["HOUSE_MANAGE_NO"], str(r.get("MODEL_NO")), str(r.get("SPSPLY_KND_CODE")))))
+        print(f"공공지원민간임대 공고 {len(rp)}건, 주택형 {len(rm)}건, 경쟁률 {len(rc)}줄")
+    except Exception as e:
+        print("오류 민간임대", str(e)[:120])
     # 단지별 청약 경쟁률(일반공급 순위·거주지역별)과 특별공급 신청현황 — 우리 공고만 남긴다
     errors = 0
     try:
