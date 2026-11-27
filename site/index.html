@@ -84,6 +84,8 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 #tp,#sp{flex-wrap:wrap;overflow:visible;row-gap:6px}
 .subt{margin-top:8px;align-items:center} .subt:empty{display:none} .subt .lbl{font-size:12px;color:var(--ink3);margin-right:2px;flex:none}
 .subt .chip{min-height:30px;padding:4px 11px;font-size:13px} .subt .chip small{color:var(--ink3);font-size:11px;margin-left:2px} .subt .chip.on{background:var(--teal-wk);border-color:var(--teal);color:var(--teal-dk)} .subt .chip.on small{color:inherit;opacity:.8}
+.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px} .tl div{background:var(--bg);border-radius:10px;padding:8px 10px;border-left:3px solid var(--teal)}
+.tl div.past{border-left-color:var(--line);opacity:.6} .tl span{display:block;font-size:12px;color:var(--ink3)} .tl b{font-size:14px}
 .facts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:8px 0 0;font-size:13px;color:var(--ink2)} .facts b{color:var(--ink);font-weight:700;margin-right:1px} .facts.sm a{color:var(--teal-dk);text-decoration:none;font-weight:600} .facts.sm{margin-top:4px;font-size:12px;color:var(--ink3)} .facts i{width:1px;height:10px;background:var(--line);margin:0 9px}
 .card{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:16px;margin-top:12px}
 .card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
@@ -430,6 +432,7 @@ function route() {
   clearObs();
   const h = location.hash.replace(/^#\/?/, "").split("/");
   if (h[0] === "r" && byCode[h[1]]) { viewRegion(h[1]); if (mobile()) setSnap("half"); return; }
+  if (h[0] === "a" && h[1]) { viewApply(h[1]); if (mobile()) setSnap("full"); return; }
   if ((h[0] === "c" || h[0] === "s") && byCode[h[1]]) { viewComplex(h[1], decodeURIComponent(h[2] || ""), h[3], h[0]); if (mobile()) setSnap("full"); return; }
   viewHome(); if (mobile()) setSnap("half");
 }
@@ -526,6 +529,48 @@ let homeSido = "서울", rankKey = "m84", recentHi = false, sumKey = "n";
 const RANK = [["m84", "84㎡ 시세"], ["ppa", "평당가"], ["g", "1년 변동"], ["jr", "전세가율"], ["n", "거래량"]];
 const SUMCOLS = [["name", "지역"], ["n", "거래"], ["avg", "평균가"], ["med", "중위가"], ["ppa", "평당가"], ["a84", "84㎡형"], ["g", "1년"], ["cx", "해제"]];
 const rv = (r, k) => k === "name" ? r.name : k === "g" ? r.g : k === "m84" ? r.m84 : k === "jr" ? r.jr : (r.s12 || {})[k];
+/* 분양 일정 (청약홈 공고) */
+let applyData = null;
+const loadApply = () => applyData ? Promise.resolve(applyData) : getJSON("data/apply.json").then(d => (applyData = d.items || [])).catch(() => (applyData = []));
+const AST = { "청약 중": "b-hi", "청약 예정": "b-new", "당첨 발표 대기": "b-ren", "계약 예정": "b-ren", "계약 중": "b-ren", "분양 완료": "b-cx" };
+const md2 = d => d ? `${+d.slice(5, 7)}.${+d.slice(8, 10)}` : "";
+const priceRange = m => { const ps = m.map(x => x.p).filter(Boolean); if (!ps.length) return ""; const a = Math.min(...ps), b = Math.max(...ps); return a === b ? wonS(a) : `${wonS(a)}~${wonS(b)}`; };
+function applyRows(L, showRegion) {
+  return L.map(x => { const reg = byCode[x.g], when = x.st === "청약 예정" || x.st === "청약 중" ? `청약 ${md2(x.sp)}~${md2(x.re)}`
+      : x.st === "당첨 발표 대기" ? `발표 ${md2(x.pz)}` : x.st === "계약 예정" || x.st === "계약 중" ? `계약 ${md2(x.cb)}~${md2(x.ce)}` : `공고 ${x.pb.slice(2, 4)}.${+x.pb.slice(5, 7)}`;
+    return `<a class="li" href="#/a/${x.no}"><span class="nm"><b>${esc(x.n)}</b><span>${showRegion ? (reg ? esc(reg.name) : esc(x.sido)) + " · " : ""}${x.hh ? x.hh.toLocaleString() + "세대 · " : ""}${when}</span></span>
+      <span class="pr num"><b>${priceRange(x.m)}</b><span class="bdg ${AST[x.st]}">${x.st}</span></span></a>`; }).join("");
+}
+async function viewApply(no) {
+  show(`<div class="msg">불러오는 중…</div>`);
+  const ap = await loadApply(), x = ap.find(a => a.no === no);
+  if (!x) { show(`<div class="msg">공고를 찾을 수 없어요. <a href="#/">처음으로</a></div>`); return; }
+  const reg = byCode[x.g];
+  document.title = `${x.n} 분양 · 집도장`;
+  const steps = [["특별공급", x.sp], ["1순위~ 청약", x.rb && `${x.rb}${x.re && x.re !== x.rb ? " ~ " + x.re : ""}`], ["당첨자 발표", x.pz], ["계약", x.cb && `${x.cb}${x.ce && x.ce !== x.cb ? " ~ " + x.ce : ""}`]].filter(z => z[1]);
+  const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const m84 = x.m.filter(m => Math.floor(m.ex) === 84 && m.p), p84 = m84.length ? Math.max(...m84.map(m => m.p)) : null;
+  // 비교 대상: 같은 지역에서 최근 7년 안에 준공한 단지들의 84㎡ 최근 거래가 중간값 (새 아파트끼리 비교)
+  let near = null;
+  if (p84 && reg) { try { const cl = await getJSON(`data/c/${reg.code}.json`), y0 = Number(String(meta.asof).slice(0, 4)) - 7;
+    const v = cl.filter(c => +c.y >= y0 && c.p && c.p.a >= 84 && c.p.a < 86).map(c => c.p.v);
+    if (v.length >= 3) near = { v: md(v), n: v.length, y0 }; } catch (e) {} }
+  show(`
+    <div class="crumb"><a href="#/">수도권</a><span>›</span>${reg ? `<a href="#/r/${reg.code}">${esc(reg.name)}</a>` : `<span>${esc(x.sido)}</span>`}<span>›</span><span>분양</span></div>
+    <h1>${esc(x.n)}</h1>
+    <p class="sub">${esc(x.a)}</p>
+    <p class="facts">${[x.hh ? `<b class="num">${x.hh.toLocaleString()}</b>세대 공급` : "", x.mv ? `입주 <b class="num">${x.mv.slice(0, 4)}.${x.mv.slice(4)}</b> 예정` : "", x.kind ? esc(x.kind) : "", x.cap ? "분양가상한제" : ""].filter(Boolean).map(v => `<span>${v}</span>`).join("<i></i>")}</p>
+    <p class="facts sm">${[x.bc ? `시공 ${esc(x.bc)}` : "", x.by ? `시행 ${esc(x.by)}` : "", `<a href="${esc(x.url)}" target="_blank" rel="noopener">청약홈 공고 ↗</a>`, x.hp && /^https?:/.test(x.hp) ? `<a href="${esc(x.hp)}" target="_blank" rel="noopener">분양 홈페이지 ↗</a>` : ""].filter(Boolean).map(v => `<span>${v}</span>`).join("<i></i>")}</p>
+    <div class="hero"><span class="lbl">지금 단계</span><div class="price" style="font-size:30px">${x.st}</div>
+      <div class="tl">${steps.map(([k, v]) => { const d = v.slice(0, 10), past = d < today; return `<div class="${past ? "past" : ""}"><span>${k}</span><b class="num">${v.replace(/-/g, ".")}</b></div>`; }).join("")}</div></div>
+    ${p84 && near ? `<div class="brief"><h3>주변 새 아파트와 비교</h3><ul><li>이 단지 84㎡ 최고 분양가는 <b>${won(p84)}</b>이에요. ${esc(reg.name)}에서 ${near.y0}년 이후 준공한 아파트 ${near.n}곳의 84㎡ 최근 거래가 중간값은 <b>${won(Math.round(near.v))}</b>로, 분양가가 <b class="${p84 > near.v ? "up" : "dn"}">${Math.abs((p84 / near.v - 1) * 100).toFixed(0)}% ${p84 > near.v ? "높아요" : "낮아요"}</b>.</li><li>입지·브랜드·입주 시기가 달라 단순 비교는 참고용이에요. 단지별 시세는 <a href="#/r/${reg.code}">${esc(reg.name)} 단지 목록</a>에서 볼 수 있어요.</li></ul></div>` : ""}
+    <section class="card"><div class="card-h"><h2>주택형별 분양가</h2><span class="sub" style="margin:0">최고 분양가 · 만원</span></div>
+      <div class="scroll"><table><thead><tr><th>타입(전용)</th><th class="r">공급(평)</th><th class="r">공급세대</th><th class="r">최고 분양가</th><th class="r">평당</th></tr></thead><tbody>
+      ${x.m.map(m => `<tr><td class="num"><b>${Math.floor(m.ex)}${esc(m.ty.replace(/^[\d.]+/, ""))}</b> <span style="color:var(--ink3);font-size:12px">${m.ex.toFixed(2)}㎡</span></td><td class="r num">${m.sup ? `${m.sup.toFixed(2)}㎡(${Math.round(m.sup / 3.3058)})` : "-"}</td><td class="r num">${m.n ? m.n.toLocaleString() : "-"}</td><td class="r num"><b>${m.p ? won(m.p) : "-"}</b></td><td class="r num">${m.p && m.sup ? Math.round(m.p / (m.sup / 3.3058)).toLocaleString() + "만" : "-"}</td></tr>`).join("")}
+      </tbody></table></div></section>
+    <p class="foot">자료: 한국부동산원 청약홈 분양정보. 분양가는 주택형별 최고 금액(보통 고층)이며 층·향에 따라 낮을 수 있습니다. 평당 분양가는 공급면적 기준입니다. 공급세대는 일반공급과 특별공급을 더한 수로, 조합원 몫은 빠져 있습니다. 정확한 내용은 청약홈 공고문을 확인하세요.</p>`);
+}
+
 async function viewHome() {
   document.title = "집도장 · 수도권 아파트 실거래가";
   let recent; try { recent = await getJSON("data/recent.json"); } catch (e) { return fail(); }
@@ -539,6 +584,8 @@ async function viewHome() {
       <div class="kpi"><span>84㎡ 중간값</span><b class="num">${wonS(meta.m84)}</b></div>
       <div class="kpi"><span>단지</span><b class="num">${(meta.complexes / 10000).toFixed(1)}만</b><small>곳</small></div>
     </div>
+    <section class="card" id="apSec" style="display:none"><div class="card-h"><h2>분양 일정</h2><div class="seg" id="apTab"><button data-k="on" class="on">진행 중 <span class="num" id="apN"></span></button><button data-k="done">최근 분양</button></div></div>
+      <div id="apL"></div><button class="more" id="apM">더 보기</button></section>
     <section class="card"><div class="card-h"><h2>월별 거래량</h2><span class="sub" style="margin:0">3년 · 이번 달은 신고 중</span></div>${figHTML("hv", 140)}</section>
     <section class="card">
       <div class="card-h"><h2>지역 순위</h2><select id="rks" aria-label="순위 기준">${RANK.map(([k, l]) => `<option value="${k}" ${k === rankKey ? "selected" : ""}>${l}</option>`).join("")}</select></div>
@@ -555,6 +602,19 @@ async function viewHome() {
       <div class="scroll"><table><thead><tr>${SUMCOLS.map(([k, l]) => `<th class="${k === "name" ? "" : "r "}sortable" data-k="${k}">${l}</th>`).join("")}</tr></thead><tbody id="sumt"></tbody></table></div></div></details>
     <p class="foot">자료: 국토교통부 아파트 매매·전월세·분양권 실거래가(공공데이터포털). 계약일 기준이며 신고 기한이 30일이라 최근 거래는 더 늘어납니다. 취소된 거래는 시세 계산에서 뺐습니다. 신고가는 최근 3년 자료 안에서 같은 평형의 이전 최고가를 넘은 거래, 지역 1년 변동은 같은 단지끼리 비교한 변동률의 중간값입니다.</p>`);
   volFig($("#hv"), meta.vol, null);
+  loadApply().then(ap => {
+    if (!ap.length || !$("#apSec")) return;
+    const on = ap.filter(x => x.st !== "분양 완료"), done = ap.filter(x => x.st === "분양 완료");
+    let tab = on.length ? "on" : "done", n = 6;
+    $("#apSec").style.display = ""; $("#apN").textContent = on.length;
+    const draw = () => { const L = tab === "on" ? on : done;
+      $("#apL").innerHTML = applyRows(L.slice(0, n), true) || `<div class="msg">진행 중인 분양이 없어요.</div>`;
+      $("#apM").style.display = n < L.length ? "block" : "none";
+      $("#apTab").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.k === tab)); };
+    $("#apTab").querySelectorAll("button").forEach(b => b.onclick = () => { tab = b.dataset.k; n = 6; draw(); });
+    $("#apM").onclick = () => { n += 10; draw(); };
+    draw();
+  });
   let rkAll = false;
   const drawRank = () => {
     const list = regions.filter(r => r.sido === homeSido && rv(r, rankKey) != null).sort((a, b) => rv(b, rankKey) - rv(a, rankKey));
@@ -611,6 +671,7 @@ async function viewRegion(code) {
       <div class="st"><span>평균가 · 1년</span><b class="num">${s.avg ? won(s.avg) : "-"}</b><small>중위 ${s.med ? won(s.med) : "-"}</small></div>
       <div class="st"><span>평균 평당가 · 1년</span><b class="num">${s.ppa ? s.ppa.toLocaleString() + "만" : "-"}</b><small>84㎡형 평균 ${s.a84 ? wonS(s.a84) : "-"}</small></div>
     </div>
+    <section class="card" id="apR" style="display:none"><div class="card-h"><h2>분양 소식</h2><span class="sub" style="margin:0">청약홈 공고 · 최근 1년</span></div><div id="apRL"></div></section>
     <section class="card"><div class="card-h"><h2>월별 거래량 · 84㎡ 중간값</h2></div>${figHTML("rv", 170)}
       <div class="legend"><span><i style="background:#BFE3E6"></i>거래량</span><span><i style="background:#0A6A73;height:3px;vertical-align:3px"></i>84㎡ 중간값(오른쪽 눈금)</span></div></section>
     <section class="card">
@@ -623,6 +684,9 @@ async function viewRegion(code) {
       <div id="cl"></div><button class="more" id="more">더 보기</button>
     </section>`);
   volFig($("#rv"), reg.vol, reg.med);
+  loadApply().then(ap => { const L = ap.filter(x => x.g === code); if (!L.length || !$("#apR")) return;
+    const on = L.filter(x => x.st !== "분양 완료"), done = L.filter(x => x.st === "분양 완료").slice(0, Math.max(0, 5 - on.length));
+    $("#apR").style.display = ""; $("#apRL").innerHTML = applyRows(on.concat(done), false); });
   let shown = 30;
   const render = () => {
     const src = (regionTab === "apt" ? list : sdata.list).filter(c => c.p);
