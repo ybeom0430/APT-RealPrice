@@ -2,6 +2,11 @@ name: 지역코드 점검
 
 on:
   workflow_dispatch:
+    inputs:
+      probe:
+        description: "비우면 수도권, local 이면 지방 거점 도시"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -17,6 +22,7 @@ jobs:
       - name: 후보 코드 조회
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+          PROBE: ${{ github.event.inputs.probe }}
         run: python scripts/probe_codes.py
       - name: 결과 올리기
         run: |

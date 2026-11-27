@@ -40,6 +40,21 @@ SCAN = [f"411{n:02d}" for n in range(91, 100)] + \
        [f"28{n:03d}" for n in range(100, 300)]
 
 
+# 지방 거점 도시(광역시·세종) 후보: 알려진 코드 + 주변 번호를 훑어 실제로 거래가 있는 코드를 찾는다.
+LOCAL = {
+    "26110": "부산 중구", "26140": "부산 서구", "26170": "부산 동구", "26200": "영도구", "26230": "부산진구",
+    "26260": "동래구", "26290": "부산 남구", "26320": "부산 북구", "26350": "해운대구", "26380": "사하구",
+    "26410": "금정구", "26440": "부산 강서구", "26470": "연제구", "26500": "수영구", "26530": "사상구", "26710": "기장군",
+    "27110": "대구 중구", "27140": "대구 동구", "27170": "대구 서구", "27200": "대구 남구", "27230": "대구 북구",
+    "27260": "수성구", "27290": "달서구", "27710": "달성군", "27720": "군위군",
+    "29110": "광주 동구", "29140": "광주 서구", "29155": "광주 남구", "29170": "광주 북구", "29200": "광산구",
+    "30110": "대전 동구", "30140": "대전 중구", "30170": "대전 서구", "30200": "유성구", "30230": "대덕구",
+    "31110": "울산 중구", "31140": "울산 남구", "31170": "울산 동구", "31200": "울산 북구", "31710": "울주군",
+    "36110": "세종",
+}
+LOCAL_SCAN = [f"{p}{n:03d}" for p in ("26", "27", "29", "30", "31", "36") for n in list(range(100, 260)) + list(range(700, 730))]
+
+
 def count(key, lawd, ym):
     url = ct.ENDPOINT + "?" + ct.urllib.parse.urlencode({
         "serviceKey": key, "LAWD_CD": lawd, "DEAL_YMD": ym, "pageNo": 1, "numOfRows": 1})
@@ -51,6 +66,8 @@ def count(key, lawd, ym):
 
 def main():
     key = ct.load_key()
+    if os.environ.get("PROBE") == "local":
+        return main_local(key)
     out = ["코드\t이름\t202501\t202603\t202610"]
     for lawd, name in KNOWN.items():
         row = [lawd, name] + [str(count(key, lawd, ym)) for ym in ("202501", "202603", "202610")]
@@ -65,6 +82,24 @@ def main():
             out.append(f"{lawd}\t?\t{n}")
     os.makedirs("data/test", exist_ok=True)
     with open("data/test/_probe_codes.tsv", "w", encoding="utf-8") as f:
+        f.write("\n".join(out) + "\n")
+    print("\n".join(out))
+
+
+def main_local(key):
+    out = ["코드\t이름\t202510\t202610"]
+    for lawd, name in LOCAL.items():
+        out.append("\t".join([lawd, name] + [str(count(key, lawd, ym)) for ym in ("202510", "202610")]))
+    out.append("")
+    out.append("[스캔: 202610 기준 거래가 있는데 위 목록에 없는 코드]")
+    for lawd in LOCAL_SCAN:
+        if lawd in LOCAL:
+            continue
+        n = count(key, lawd, "202610")
+        if n != 0:
+            out.append(f"{lawd}\t?\t{n}")
+    os.makedirs("data/test", exist_ok=True)
+    with open("data/test/_probe_codes_local.tsv", "w", encoding="utf-8") as f:
         f.write("\n".join(out) + "\n")
     print("\n".join(out))
 
