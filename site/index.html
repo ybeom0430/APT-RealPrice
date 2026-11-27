@@ -194,6 +194,9 @@ th.sortable{cursor:pointer}th.sortable.on{color:var(--teal-dk);font-weight:700}
   .top{gap:10px;padding:0 12px}
   .logo .tag,.asof{display:none}
   .ttabs a{padding:5px 11px;font-size:13px}
+  .sug{position:fixed;left:8px;right:8px;top:calc(var(--top) + 4px);max-height:70vh}
+  .sug a{flex-direction:column;gap:2px;padding:11px 14px}
+  .sug a small{white-space:normal}
   .sch input{height:38px}
   .shell{display:block}
   #map{position:absolute;inset:0}
@@ -1086,7 +1089,7 @@ const loadSearch = async () => searchList || (searchList = await getJSON("data/s
     if (my !== tok) return;
     const secCx = cx.length ? `<div class="hd">실거래 단지</div>` + cx.map(([seq, n, d, g]) => `<a href="#/c/${g}/${encodeURIComponent(seq)}"><span>${esc(n)}</span><small>${esc(byCode[g]?.name || "")} ${esc(d)}</small></a>`).join("") : "";
     const secAp = apH.length ? `<div class="hd">분양·입주 예정</div>` + apH.map(x => `<a href="#/a/${x.no}"><span><i class="ic ap">${x.st === "분양 완료" ? "입주예정" : x.st === "청약 중" ? "청약중" : "분양"}</i>${esc(x.n.replace(/\(.*$/, "").trim())}</span><small>${esc(byCode[x.g]?.name || x.sido)}</small></a>`).join("") : "";
-    const secPl = pl.length ? `<div class="hd">역·학교·아파트·주소 — 누르면 주변 단지를 보여줘요</div>` + pl.slice(0, 8).map(p => `<a href="#/p/${p.la.toFixed(6)}/${p.lo.toFixed(6)}/${encodeURIComponent(p.n)}/${mode}"><span><i class="ic ${{ "역": "st", "학교": "sc", "아파트": "apt", "주소": "ad" }[p.t]}">${p.t}</i>${esc(p.n)}</span><small>${esc(p.sub.replace(/^(서울|경기|인천)\S*\s/, ""))}</small></a>`).join("") : "";
+    const secPl = pl.length ? `<div class="hd">장소 · 누르면 주변 단지</div>` + pl.slice(0, 8).map(p => `<a href="#/p/${p.la.toFixed(6)}/${p.lo.toFixed(6)}/${encodeURIComponent(p.n)}/${mode}"><span><i class="ic ${{ "역": "st", "학교": "sc", "아파트": "apt", "주소": "ad" }[p.t]}">${p.t}</i>${esc(p.n)}</span><small>${esc(p.sub.replace(/^(서울|경기|인천)\S*\s/, ""))}</small></a>`).join("") : "";
     const placeLike = /(역|초|중|고|학교|대학교|로|길|번길|\d)$/.test(s) || /\d/.test(s);  // 역·학교·주소처럼 보이면 장소부터
     const body = placeLike ? secPl + (mode === "bun" ? secAp + secCx : secCx + secAp) : mode === "bun" ? secAp + secPl + secCx : secCx + secAp + secPl;
     idx = -1;
