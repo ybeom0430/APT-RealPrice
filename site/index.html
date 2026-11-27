@@ -86,6 +86,13 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .subt .chip{min-height:30px;padding:4px 11px;font-size:13px} .subt .chip small{color:var(--ink3);font-size:11px;margin-left:2px} .subt .chip.on{background:var(--teal-wk);border-color:var(--teal);color:var(--teal-dk)} .subt .chip.on small{color:inherit;opacity:.8}
 .tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px} .tl div{background:var(--bg);border-radius:10px;padding:8px 10px;border-left:3px solid var(--teal)}
 .tl div.past{border-left-color:var(--line);opacity:.6} .tl span{display:block;font-size:12px;color:var(--ink3)} .tl b{font-size:14px}
+.mk{background:#fff;border-radius:10px;box-shadow:0 1px 2px rgba(34,37,42,.15),0 3px 10px rgba(34,37,42,.18);padding:4px 8px;text-align:center;cursor:pointer;position:relative;white-space:nowrap;line-height:1.25;font-size:12px;color:var(--ink2)}
+.mk:after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-bottom:0;border-top-color:#fff}
+.mk b{display:block;font-size:14px;color:var(--ink);font-weight:800} .mk .a{display:block;font-size:10px;color:var(--ink3)} .mk .n{display:block;font-size:11px;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.mk.rg,.mk.dg{background:var(--teal);color:#DFF3F4;border-radius:12px;padding:6px 10px} .mk.rg:after,.mk.dg:after{border-top-color:var(--teal)} .mk.rg b,.mk.dg b{color:#fff;font-size:13px} .mk.rg span,.mk.dg span{font-weight:700;font-size:14px;color:#fff}
+.mk.dg{background:#22252A} .mk.dg:after{border-top-color:#22252A}
+.mk.on{background:var(--up);color:#fff} .mk.on:after{border-top-color:var(--up)} .mk.on b,.mk.on .a,.mk.on .n{color:#fff}
+.mk:hover{transform:translateY(-1px);z-index:5}
 .facts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:8px 0 0;font-size:13px;color:var(--ink2)} .facts b{color:var(--ink);font-weight:700;margin-right:1px} .facts.sm a{color:var(--teal-dk);text-decoration:none;font-weight:600} .facts.sm{margin-top:4px;font-size:12px;color:var(--ink3)} .facts i{width:1px;height:10px;background:var(--line);margin:0 9px}
 .card{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:16px;margin-top:12px}
 .card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
@@ -199,7 +206,7 @@ th.sortable{cursor:pointer}th.sortable.on{color:var(--teal-dk);font-weight:700}
     <div class="mapbg"></div>
     <div id="mapc"></div>
     <div class="mapnote"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
-      <span><b>지도에 단지 가격 표시 준비 중</b>단지 위치 자료가 승인되면 지도 위에 단지별 실거래가가 표시됩니다.</span></div>
+      <span><b>지도를 불러오는 중</b>잠시만 기다려 주세요.</span></div>
   </main>
 </div>
 <script>
@@ -415,8 +422,49 @@ function initMap() {
     map = new kakao.maps.Map($("#mapc"), { center: new kakao.maps.LatLng(37.42, 127.0), level: 10 });
     map.setMaxLevel(12);
     addEventListener("resize", () => map && map.relayout());
-  }); } catch (e) {} };
+    $(".mapnote").remove();
+    getJSON("data/map.json").then(d => { mapData = d; kakao.maps.event.addListener(map, "idle", drawMap); drawMap(); if (pendingFocus) focusMap(...pendingFocus); }).catch(() => {});
+  }); } catch (e) { mapFail(); } };
+  s.onerror = mapFail;
   document.head.appendChild(s);
+}
+function mapFail() {
+  const n = $(".mapnote"); if (n) n.innerHTML = `<span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.5"/></svg></span><span><b>지도를 불러오지 못했어요</b>잠시 뒤 새로고침해 주세요. 왼쪽 목록은 그대로 쓸 수 있어요.</span>`;
+}
+/* 지도 위 가격: 멀리서는 시·군·구, 가까이서는 동, 더 가까이서는 단지 */
+let mapData = null, mapOv = [], pendingFocus = null, focusSeq = "";
+function mapTag(html, lat, lng, onClick, cls) {
+  const el = document.createElement("div"); el.className = "mk " + (cls || ""); el.innerHTML = html;
+  el.onclick = e => { e.stopPropagation(); onClick(); };
+  const ov = new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(lat, lng), content: el, yAnchor: 1.15, clickable: true, zIndex: cls === "on" ? 10 : 1 });
+  ov.setMap(map); mapOv.push(ov);
+}
+function drawMap() {
+  if (!map || !mapData) return;
+  mapOv.forEach(o => o.setMap(null)); mapOv = [];
+  const lv = map.getLevel(), b = map.getBounds(), sw = b.getSouthWest(), ne = b.getNorthEast();
+  const inB = (la, lo) => la >= sw.getLat() && la <= ne.getLat() && lo >= sw.getLng() && lo <= ne.getLng();
+  const short = v => v >= 10000 ? (v / 10000).toFixed(v >= 100000 ? 0 : 1).replace(/\.0$/, "") + "억" : Math.round(v / 1000) / 10 + "천";
+  if (lv >= 9) {
+    Object.entries(mapData.rg).forEach(([code, [la, lo, n, p]]) => { const r = byCode[code]; if (!r || !inB(la, lo)) return;
+      mapTag(`<b>${esc(r.name)}</b><span>${p ? short(p) : n + "곳"}</span>`, la, lo, () => { location.hash = `#/r/${code}`; map.setLevel(7); map.panTo(new kakao.maps.LatLng(la, lo)); }, "rg"); });
+  } else if (lv >= 7) {
+    mapData.dg.forEach(([code, dong, la, lo, n, p]) => { if (!inB(la, lo)) return;
+      mapTag(`<b>${esc(dong)}</b><span>${p ? short(p) : n + "곳"}</span>`, la, lo, () => { map.setLevel(5); map.panTo(new kakao.maps.LatLng(la, lo)); }, "dg"); });
+  } else {
+    const vis = mapData.cx.filter(c => inB(c[0], c[1]));
+    vis.sort((a, b) => (b[8] || 0) - (a[8] || 0));  // 많으면 세대수 큰 단지부터
+    vis.slice(0, lv >= 5 ? 120 : 300).forEach(c => { const on = c[4] === focusSeq;
+      mapTag(`<span class="a">${c[6]}㎡</span><b>${short(c[5])}</b>${lv <= 4 ? `<span class="n">${esc(c[2])}</span>` : ""}`, c[0], c[1],
+        () => { location.hash = `#/c/${c[3]}/${encodeURIComponent(c[4])}`; }, on ? "on" : ""); });
+  }
+}
+function focusMap(lat, lng, seq) {
+  if (!map || !mapData) { pendingFocus = [lat, lng, seq]; return; }
+  focusSeq = seq || "";
+  if (map.getLevel() > 4) map.setLevel(4);
+  map.panTo(new kakao.maps.LatLng(lat, lng));
+  drawMap();
 }
 
 async function boot() {
@@ -734,6 +782,7 @@ async function viewComplex(code, seq, wantType, kind) {
   const types = c.t.length ? c.t : [...new Set(rows.map(r => typeOf(r[1])))].sort((a, b) => a - b);
   let type = +wantType; if (!types.includes(type)) type = c.p ? c.p.a : types[0];
   let sub = null;  // 같은 평형 안의 타입(전용면적 소수점까지). null = 전체
+  let focused = false;
   const base = isS ? "s" : "c";
   show(`
     <div class="crumb"><a href="#/">수도권</a><span>›</span><a href="#/r/${code}">${esc(reg.name)}</a><span>›</span><span>${esc(c.d)}</span></div>
@@ -799,6 +848,7 @@ async function viewComplex(code, seq, wantType, kind) {
       <div class="pills"><span class="pill">1년 전보다 ${g == null ? "<b>-</b>" : chg(g)}</span><span class="pill">최고가 대비 ${offHigh == null ? "<b>-</b>" : offHigh > -0.05 ? `<b style="color:var(--up)">최고가</b>` : chg(offHigh)}</span>
       ${vsSale != null ? `<span class="pill">${isS ? `최고 분양가 대비 <b class="num">${last[3] - ahE[2] >= 0 ? "+" : "−"}${won(Math.abs(last[3] - ahE[2]))}</b>` : "분양가 대비"} ${chg(vsSale)}</span>` : ""}<span class="pill">평당 <b class="num">${myPPA ? Math.round(myPPA).toLocaleString() + "만" : "-"}</b></span>${jr ? `<span class="pill">전세가율 <b class="num">${jr}%</b></span>` : ""}</div>`
       : `<span class="lbl">이 면적은 최근 3년간 정상 거래가 없습니다.</span>`;
+    if (c.la && !focused) { focused = true; focusMap(c.la, c.lo, seq); }
     shareState = last ? { c, reg, type, sub, last, ahE, vsSale, g, offHigh, jr, ok, js: jsAll, myPPA } : null;
     $("#brief").innerHTML = last ? brief({ type: sub ? sub.toFixed(2) : type, last, ahE, ahDe: c.ah && c.ah.de, vsSale, isS, g, offHigh, maxR, myPPA, vsReg, cmpName, jr, reg, okP, pl,
       excl: tr.filter(r => r[4] === 2).map(r => {
