@@ -127,7 +127,7 @@ def main():
     used = got = err = 0
     limit_hit = False
     today = dt.date.today().isoformat()
-    pool = cf.ThreadPoolExecutor(6)
+    pool = cf.ThreadPoolExecutor(3)
 
     def save():
         with open(OUT, "w", newline="", encoding="utf-8") as f:

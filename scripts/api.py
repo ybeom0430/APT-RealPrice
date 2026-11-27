@@ -8,6 +8,7 @@
 import json
 import os
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import collect_trades as ct  # noqa: E402
@@ -18,12 +19,18 @@ class Limit(Exception):
 
 
 def get_body(url):
-    try:
-        text = ct.fetch(url)
-    except RuntimeError as e:
-        if "429" in str(e):
-            raise Limit()
-        raise
+    for attempt in range(3):  # 가끔 내용 없이 빈 응답이 온다 → 잠시 쉬었다 다시
+        try:
+            text = ct.fetch(url)
+        except RuntimeError as e:
+            if "429" in str(e):
+                raise Limit()
+            raise
+        if text.strip():
+            break
+        time.sleep(3 * (attempt + 1))
+    else:
+        raise RuntimeError("빈 응답(3회)")
     try:
         data = json.loads(text)
     except ValueError:
