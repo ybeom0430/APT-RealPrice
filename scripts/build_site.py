@@ -645,6 +645,13 @@ def main():
     apply = build_apply(regions, dongs, asof_today())
     dump(os.path.join(OUT, "apply.json"), {"asof": asof_today().strftime("%Y%m%d"), "items": apply})
     print(f"분양 목록 {len(apply)}건 (진행 중 {sum(x['st'] != '분양 완료' for x in apply)}건, 지역 못 찾음 {sum(not x['g'] for x in apply)}건)")
+    # 동 범위(scripts/build_bnd.py 결과)를 그대로 화면용으로 복사
+    bsrc, bdst = os.path.join(DATA, "bnd"), os.path.join(OUT, "bnd")
+    if os.path.isdir(bsrc):
+        os.makedirs(bdst, exist_ok=True)
+        for fn in os.listdir(bsrc):
+            with open(os.path.join(bsrc, fn), "rb") as fi, open(os.path.join(bdst, fn), "wb") as fo:
+                fo.write(fi.read())
     dump(os.path.join(OUT, "search.json"), search)
     dump(os.path.join(OUT, "recent.json"), {"mode": mode, "items": recent[:400]})
     dump(os.path.join(OUT, "meta.json"), {"asof": asof_n, "months": months, "vol": total_vol,
