@@ -1071,7 +1071,8 @@ const loadSearch = async () => searchList || (searchList = await getJSON("data/s
     const secCx = cx.length ? `<div class="hd">실거래 단지</div>` + cx.map(([seq, n, d, g]) => `<a href="#/c/${g}/${encodeURIComponent(seq)}"><span>${esc(n)}</span><small>${esc(byCode[g]?.name || "")} ${esc(d)}</small></a>`).join("") : "";
     const secAp = apH.length ? `<div class="hd">분양·입주 예정</div>` + apH.map(x => `<a href="#/a/${x.no}"><span><i class="ic ap">${x.st === "분양 완료" ? "입주 예정" : esc(x.st)}</i>${esc(x.n.replace(/\(.*$/, "").trim())}</span><small>${esc(byCode[x.g]?.name || x.sido)}</small></a>`).join("") : "";
     const secPl = pl.length ? `<div class="hd">장소·주소 — 누르면 주변 단지를 보여줘요</div>` + pl.slice(0, 8).map(p => `<a href="#/p/${p.la.toFixed(6)}/${p.lo.toFixed(6)}/${encodeURIComponent(p.n)}/${mode}"><span><i class="ic ${p.t[0]}">${esc(p.t[1])}</i>${esc(p.n)}</span><small>${esc(p.sub.replace(/^(서울|경기|인천)\S*\s/, ""))}</small></a>`).join("") : "";
-    const body = mode === "bun" ? secAp + secPl + secCx : secCx + secAp + secPl;
+    const placeLike = /(역|초|중|고|학교|대학교|로|길|번길|\d)$/.test(s) || /\d/.test(s);  // 역·학교·주소처럼 보이면 장소부터
+    const body = placeLike ? secPl + (mode === "bun" ? secAp + secCx : secCx + secAp) : mode === "bun" ? secAp + secPl + secCx : secCx + secAp + secPl;
     idx = -1;
     sug.innerHTML = body || `<div class="empty">검색 결과가 없어요. 단지명 일부, 역 이름(예: 지제역), 학교 이름, 주소로 찾아 보세요.</div>`;
     sug.style.display = "block";
