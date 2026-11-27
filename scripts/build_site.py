@@ -14,6 +14,7 @@
 import csv
 import difflib
 import re
+import statistics
 import datetime as dt
 import glob
 import json
@@ -155,6 +156,7 @@ def load_bld():
 
 
 BLD = {}
+COORDS = {}  # aptSeq → (위도, 경도)  — scripts/geocode.py 결과
 CITY = {}  # 지역코드 → 주소에서 찾을 시·구 이름 앞 두 글자 (청약홈 공고 대조용)
 KAPT = {"addr": {}, "name": {}}
 
@@ -287,6 +289,8 @@ def summarize(seq, c, rows, cut3m, asof_n, rents=None, asof=None):
     ah = match_applyhome(c, CITY.get("cur", ""))
     if ah:
         out["ah"] = {"de": ah["de"], "url": ah["url"], "m": ah["m"]}
+    if seq in COORDS:
+        out["la"], out["lo"] = COORDS[seq]
     k = match_kapt(c) if KAPT["addr"] or KAPT["name"] else None
     b = BLD.get(seq)
     if k:  # K-apt는 단지 단위라 우선 사용
@@ -460,6 +464,10 @@ def build_apply(regions, dongs, asof):
 
 def main():
     global BLD
+    cp = os.path.join(DATA, "coords.csv")
+    if os.path.exists(cp):
+        with open(cp, encoding="utf-8") as f:
+            COORDS.update({r["aptSeq"]: (float(r["lat"]), float(r["lng"])) for r in csv.DictReader(f)})
     if os.path.exists(os.path.join(DATA, "status.json")):  # 수집 점검 결과도 사이트 자료에 싣는다
         os.makedirs(os.path.join(OUT), exist_ok=True)
         with open(os.path.join(DATA, "status.json"), encoding="utf-8") as f:
@@ -495,6 +503,7 @@ def main():
 
     region_out = []
     n_rent = 0
+    map_cx = []
     for reg in regions:
         code = reg["code"]
         cx, tr = per_region[code]
@@ -511,6 +520,9 @@ def main():
             search.append([seq, s["n"], s["d"], code])
         items.sort(key=lambda s: (-s["c3"], -s["n36"]))
         dump(os.path.join(OUT, "c", f"{code}.json"), items)
+        for it in items:  # 지도용: 좌표가 있고 최근 거래가 있는 단지
+            if "la" in it and "p" in it:
+                map_cx.append([it["la"], it["lo"], it["n"], code, it["s"], it["p"]["v"], it["p"]["a"], it.get("g"), it.get("hh"), it.get("d", "")])
         dump(os.path.join(OUT, "t", f"{code}.json"), {seq: tr[seq] for seq in tr})
         dump(os.path.join(OUT, "r", f"{code}.json"), {seq: rents[seq] for seq in rents if seq in tr})
         n_rent += sum(len(v) for v in rents.values())
@@ -595,6 +607,20 @@ def main():
                     all84_ago.append(r[3])
     m84_all = median(all84_now)
     dump(os.path.join(OUT, "regions.json"), region_out)
+    # 지도: 단지 + 지역·동 묶음(중심 = 단지 좌표 중간값, 가격 = 84㎡ 대표가 중간값)
+    def agg(rows):
+        p84 = [r[5] for r in rows if 84 <= r[6] < 86]
+        return [round(statistics.median([r[0] for r in rows]), 5), round(statistics.median([r[1] for r in rows]), 5), len(rows),
+                median(p84) if len(p84) >= 3 else None]
+    by_r, by_d = defaultdict(list), defaultdict(list)
+    for r in map_cx:
+        by_r[r[3]].append(r)
+        by_d[(r[3], r[9])].append(r)
+    dump(os.path.join(OUT, "map.json"), {
+        "cols": ["lat", "lng", "name", "region", "seq", "price", "area", "chg1y", "hh", "dong"],
+        "cx": map_cx,
+        "rg": {k: agg(v) for k, v in by_r.items()},
+        "dg": [[k[0], k[1]] + agg(v) for k, v in by_d.items() if len(v) >= 2]})
     dongs = {code: {c.get("umdNm", "").split()[-1] for c in per_region[code][0].values() if c.get("umdNm")} for code in per_region}
     apply = build_apply(regions, dongs, asof_today())
     dump(os.path.join(OUT, "apply.json"), {"asof": asof_today().strftime("%Y%m%d"), "items": apply})
