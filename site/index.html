@@ -1054,7 +1054,7 @@ async function setScope(code, dong, list) {
   const P = (ring, o) => { const g = new kakao.maps.Polygon({ path: ring.map(([la, lo]) => new kakao.maps.LatLng(la, lo)), ...o }); g.setMap(map); shapes.push(g); };
   Object.entries(b).forEach(([k, v]) => v.p.forEach(r => {
     if (dong && k === pick) P(r, { strokeWeight: 3, strokeColor: "#0E7C86", strokeOpacity: .95, fillColor: "#0E7C86", fillOpacity: .08, zIndex: 2 });
-    else if (!dong) P(r, { strokeWeight: 1.5, strokeColor: "#0E7C86", strokeOpacity: .55, strokeStyle: "shortdash", fillOpacity: 0 });
+    else if (!dong) P(r, { strokeWeight: 2, strokeColor: "#0A5E66", strokeOpacity: .85, fillColor: "#0E7C86", fillOpacity: .04 });
   }));
   drawMap();
   return pick ? b[pick].n : null;
