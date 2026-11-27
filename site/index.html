@@ -98,7 +98,7 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .vrow{margin:0 0 8px;gap:6px} @media(min-width:768px){.vrow{flex-wrap:wrap;overflow:visible}} .vrow .chip{padding:5px 11px;font-size:13px}
 .mk.cpx.ntk{background:#F4F5F7;color:var(--ink3)} .mk.cpx.ntk b.nt{font-size:12px;color:var(--ink3);font-weight:700}
 .planbox{margin-top:12px;padding:12px;border-radius:10px;background:var(--bg2,#F4F5F7);display:flex;flex-direction:column;gap:6px;word-break:keep-all} .planbox span{font-size:13px;color:var(--ink2)} .planbox div{display:flex;gap:8px;flex-wrap:wrap} .tomap.ghost{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
-.artb tbody tr{cursor:pointer} .artb tbody tr:hover{background:var(--teal-wk,#EAF5F6)}
+.artb td small{display:block;font-size:11px;color:var(--ink3);font-weight:500} .artb td,.artb th{white-space:nowrap} .artb tbody tr{cursor:pointer} .artb tbody tr:hover{background:var(--teal-wk,#EAF5F6)}
 .mixnote{display:flex;gap:8px;align-items:flex-start;background:#F8F4FD;border-radius:10px;padding:10px 12px;margin:8px 0 4px;font-size:13px;line-height:1.5;color:var(--ink2);word-break:keep-all} .mixnote .bdg{flex:none}
 .mk.rg.rnt{background:#7B4FB5!important;color:#fff} .mk.rg.rnt:after{border-top-color:#7B4FB5}
 .mk.ap{background:#F06A00;color:#FFE9D6} .mk.ap:after{border-top-color:#F06A00} .mk.ap b,.mk.ap .n{color:#fff} .mk.ap .a{color:#FFE2C8;font-weight:700}
@@ -1561,16 +1561,16 @@ let cmpBy = "dong", period = 12, listKind = "sale";
 /* 단지 면적 정보: 타입별 공급·전용·세대수(건축물대장) + 그 평형 최근 실거래 */
 function areaCard(c, rows, code, base) {
   const L = c.ar.map(([ex, sup, n]) => ({ ex, sup, n, t: Math.floor(ex) }));
-  const byT = {}; L.forEach(x => (byT[x.t] = byT[x.t] || []).push(x));
+  const byT = {}; L.forEach(x => { const k = x.sup ? "p" + Math.round(x.sup / 3.3058) : "t" + x.t; (byT[k] = byT[k] || []).push(x); });  // 같은 평형이 여럿이면 A·B
   Object.values(byT).forEach(g => { if (g.length > 1) g.slice().sort((a, b) => (a.sup || 0) - (b.sup || 0)).forEach((x, i) => { x.k = "ABCDEFGH"[i] || ""; }); });
   const last = t => { let r = null; rows.forEach(q => { if (!q[4] && Math.floor(q[1]) === t && (!r || q[0] > r[0])) r = q; }); return r; };
   const tot = L.reduce((a, x) => a + x.n, 0);
   return `<section class="card"><div class="card-h"><h2>면적 정보</h2><span class="sub" style="margin:0">건축물대장 · ${tot.toLocaleString()}세대</span></div>
-    <div class="scroll"><table class="artb"><thead><tr><th>타입</th><th class="r">공급</th><th class="r">전용</th><th class="r">전용률</th><th class="r">세대수</th><th class="r">최근 실거래</th></tr></thead><tbody>
+    <div class="scroll"><table class="artb"><thead><tr><th>타입</th><th class="r">공급 / 전용</th><th class="r">세대</th><th class="r">최근 실거래</th></tr></thead><tbody>
     ${L.map(x => { const r = last(x.t), d = r ? String(r[0]) : "";
-      return `<tr onclick="location.hash='#/${base}/${code}/${encodeURIComponent(c.s)}/${x.t}'"><td><b class="num">${x.sup ? Math.round(x.sup / 3.3058) + "평" : x.t + "㎡"}${x.k ? " " + x.k : ""}</b></td>
-        <td class="r num">${x.sup ? x.sup.toFixed(2) + "㎡" : "-"}</td><td class="r num">${x.ex.toFixed(2)}㎡</td><td class="r num">${x.sup ? Math.round(x.ex / x.sup * 100) + "%" : "-"}</td>
-        <td class="r num">${x.n.toLocaleString()}</td><td class="r num">${r ? `<b>${won(r[3])}</b> <small style="color:var(--ink3)">${d.slice(2, 4)}.${d.slice(4, 6)}</small>` : "-"}</td></tr>`; }).join("")}
+      return `<tr onclick="location.hash='#/${base}/${code}/${encodeURIComponent(c.s)}/${x.t}'"><td><b class="num">${x.sup ? Math.round(x.sup / 3.3058) + "평" : x.t + "㎡"}${x.k ? " " + x.k : ""}</b>${x.sup ? `<small>전용률 ${Math.round(x.ex / x.sup * 100)}%</small>` : ""}</td>
+        <td class="r num">${x.sup ? x.sup.toFixed(2) : "-"} / ${x.ex.toFixed(2)}㎡</td>
+        <td class="r num">${x.n.toLocaleString()}</td><td class="r num">${r ? `<b>${won(r[3])}</b><small>${d.slice(2, 4)}.${d.slice(4, 6)}</small>` : "-"}</td></tr>`; }).join("")}
     </tbody></table></div>
     <p class="sub" style="margin:8px 0 0;font-size:12px">공급면적 = 전용면적 + 주거공용(벽체·계단실·승강기·홀 등), 건축물대장 기준이라 분양 공고와 조금 다를 수 있어요. 옛 대장처럼 주거공용이 적혀 있지 않으면 공급면적은 비워 둬요. 줄을 누르면 그 평형 시세로 바뀌어요.</p></section>`;
 }
