@@ -416,11 +416,12 @@ def load_area():
     raw = defaultdict(list)
     with open(p, encoding="utf-8") as f:
         for r in csv.DictReader(f):
-            raw[r["aptSeq"]].append((float(r["ex"]), float(r["sup"]) if r["sup"] else None, int(r["n"])))
+            raw[r["aptSeq"]].append((float(r["ex"]), float(r["sup"]) if r["sup"] else None, int(r["n"]), r.get("full", "1") != "0"))
     for seq, L in raw.items():
         # 같은 평형(전용 정수부)·공급면적 1㎡ 안쪽은 한 타입으로 묶는다 (84.98/84.99 같은 소수점 차이)
         g = []
-        for ex, sup, n in sorted(L, key=lambda x: (int(x[0]), x[1] or 0)):
+        full = all(x[3] for x in L)  # 일부 동만 받은 큰 단지는 세대수를 쓰지 않는다
+        for ex, sup, n, _ in sorted(L, key=lambda x: (int(x[0]), x[1] or 0)):
             for t in g:
                 if int(t["ex"][0]) == int(ex) and ((sup is None and not t["sup"]) or (sup is not None and t["sup"] and abs(sup - t["sup"][0]) < 1)):
                     t["ex"].append(ex); t["n"] += n
@@ -435,7 +436,7 @@ def load_area():
                 continue
             ex = max(t["ex"], key=t["ex"].count)
             sup = round(statistics.median(t["sup"]), 2) if t["sup"] else None
-            out.append([round(ex, 2), sup, t["n"]])
+            out.append([round(ex, 2), sup, t["n"] if full else None])
         AREA[seq] = sorted(out, key=lambda x: (x[0], x[1] or 0))
 
 

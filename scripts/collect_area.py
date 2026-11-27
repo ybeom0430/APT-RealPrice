@@ -5,10 +5,13 @@
 호출이 많이 드는 자료라(100줄씩, 호마다 7~10줄) 거래가 많은 단지부터 하루 한도 안에서 조금씩 채운다.
 
 사용: python scripts/collect_area.py --budget 9000 --minutes 150
-결과: data/area.csv       aptSeq, ex(전용㎡), sup(공급㎡, 계산 못 하면 빈칸), n(세대수)
+큰 단지(3,000줄 넘음)는 전부 받으면 호출이 수백 번이라, 표제부로 동 목록을 받아 세대가 많은 동부터
+그 단지의 거래 평형이 다 나올 때까지만 받는다(그 경우 세대수는 일부라 full=0).
+결과: data/area.csv       aptSeq, ex(전용㎡), sup(공급㎡, 계산 못 하면 빈칸), n(세대수), full(1=전체 호, 0=일부 동)
       data/area_done.csv  aptSeq, rows(받은 줄 수), units(호 수), at(받은 날)
 """
 import argparse
+import concurrent.futures as cf
 import csv
 import datetime as dt
 import glob
@@ -28,6 +31,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "area.csv")
 DONE = os.path.join(ROOT, "data", "area_done.csv")
 URL = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrExposPubuseAreaInfo"
+TITLE = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo"
+FULL_MAX = 3000  # 이 줄 수 이하면 전체를 받는다(호출 30번)
 ROWS = 100  # 이 서비스는 한 번에 100줄까지만 준다
 
 # 주거공용(공급면적에 들어가는 공용): 벽체·계단실·승강기·홀·복도 등.
@@ -50,13 +55,17 @@ def is_res(purp):
 
 
 def priority():
-    """거래가 많은 단지부터: data/trades 의 거래 줄 수를 단지별로 센다."""
-    cnt = Counter()
+    """거래가 많은 단지부터: data/trades 의 거래 줄 수와 거래된 평형(전용 정수부)을 단지별로 모은다."""
+    cnt, types = Counter(), defaultdict(set)
     for f in glob.glob(os.path.join(ROOT, "data", "trades", "*", "*.csv")):
         with open(f, encoding="utf-8") as fh:
             for r in csv.DictReader(fh):
                 cnt[r["aptSeq"]] += 1
-    return cnt
+                try:
+                    types[r["aptSeq"]].add(int(float(r["excluUseAr"])))
+                except (KeyError, ValueError):
+                    pass
+    return cnt, types
 
 
 def summarize(rows):
@@ -111,26 +120,43 @@ def main():
             for r in csv.DictReader(f):
                 if r.get("bonbun") and r["aptSeq"] not in done:
                     cx[r["aptSeq"]] = r
-    pr = priority()
+    pr, ptypes = priority()
     todo = sorted(cx, key=lambda s: -pr.get(s, 0))
     todo = [s for s in todo if pr.get(s, 0) > 0]
 
     used = got = err = 0
     limit_hit = False
     today = dt.date.today().isoformat()
+    pool = cf.ThreadPoolExecutor(6)
 
     def save():
         with open(OUT, "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
-            w.writerow(["aptSeq", "ex", "sup", "n"])
+            w.writerow(["aptSeq", "ex", "sup", "n", "full"])
             for s in sorted(area):
                 for r in sorted(area[s], key=lambda r: (float(r["ex"]), str(r["sup"]))):
-                    w.writerow([s, r["ex"], r["sup"], r["n"]])
+                    w.writerow([s, r["ex"], r["sup"], r["n"], r.get("full", 1)])
         with open(DONE, "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=["aptSeq", "rows", "units", "at"])
             w.writeheader()
             for s in sorted(done):
                 w.writerow({k: done[s].get(k, "") for k in ["aptSeq", "rows", "units", "at"]})
+
+    def all_pages(q, first=None):
+        """한 조회의 모든 쪽(100줄씩). 첫 쪽을 받은 뒤 나머지는 동시에 받는다."""
+        nonlocal used
+        body = first or api.get_body(URL + "?" + urllib.parse.urlencode({**q, "pageNo": "1"}))
+        if first is None:
+            used += 1
+        total = int(body.get("totalCount") or 0)
+        rows = api.items(body)
+        n = -(-total // ROWS)
+        if n > 1:
+            urls = [URL + "?" + urllib.parse.urlencode({**q, "pageNo": str(p)}) for p in range(2, n + 1)]
+            used += len(urls)
+            for b2 in pool.map(api.get_body, urls):
+                rows += api.items(b2)
+        return rows, total
 
     try:
         for seq in todo:
@@ -139,37 +165,45 @@ def main():
             c = cx[seq]
             base = {"serviceKey": key, "_type": "json", "numOfRows": str(ROWS), "sigunguCd": c["sggCd"], "bjdongCd": c["umdCd"],
                     "platGbCd": "0" if c.get("landCd", "1") == "1" else "1", "bun": c["bonbun"], "ji": c["bubun"]}
-            rows, page, total = [], 1, None
             try:
-                while True:
-                    body = api.get_body(URL + "?" + urllib.parse.urlencode({**base, "pageNo": str(page)}))
+                first = api.get_body(URL + "?" + urllib.parse.urlencode({**base, "pageNo": "1"}))
+                used += 1
+                total = int(first.get("totalCount") or 0)
+                full = total <= FULL_MAX
+                if full:
+                    if -(-total // ROWS) > a.budget - used:
+                        continue
+                    rows, _ = all_pages(base, first)
+                else:
+                    # 큰 단지: 동 목록(표제부) → 세대 많은 동부터, 거래된 평형이 다 나올 때까지
+                    tq = {k: v for k, v in base.items() if k != "numOfRows"}
+                    tb = api.get_body(TITLE + "?" + urllib.parse.urlencode({**tq, "numOfRows": "300", "pageNo": "1"}))
                     used += 1
-                    if total is None:
-                        total = int(body.get("totalCount") or 0)
-                        need = -(-total // ROWS)
-                        if need - 1 > a.budget - used:  # 오늘 남은 한도로 다 못 받는 큰 단지는 내일로
-                            raise StopIteration
-                    rows += api.items(body)
-                    if len(rows) >= total or page * ROWS >= total:
-                        break
-                    page += 1
-            except StopIteration:  # 오늘 한도로 못 받는 큰 단지는 건너뛰고(내일 다시) 작은 단지를 계속
-                continue
+                    dongs = [(int(t.get("hhldCnt") or 0), (t.get("dongNm") or "").strip()) for t in api.items(tb)]
+                    dongs = [d for d in sorted(dongs, reverse=True) if d[0] > 0 and d[1]]
+                    need, have, rows = set(ptypes.get(seq, ())), set(), []
+                    for i, (_, dn) in enumerate(dongs):
+                        if (need and need <= have) or i >= 10 or used >= a.budget:
+                            break
+                        r2, _ = all_pages({**base, "dongNm": dn})
+                        rows += r2
+                        have |= {int(float(r.get("area") or 0)) for r in r2 if r.get("exposPubuseGbCdNm") == "전유"}
             except api.Limit:
                 limit_hit = True
                 break
             except Exception as e:  # 이 단지만 건너뜀
                 err += 1
-                print("오류", seq, str(e)[:120])
+                print("오류", seq, repr(e)[:160])
                 continue
             types, units = summarize(rows)
-            area[seq] = [{"ex": ex, "sup": sup, "n": n} for (ex, sup), n in types.items()]
+            area[seq] = [{"ex": ex, "sup": sup, "n": n, "full": int(full)} for (ex, sup), n in types.items()]
             done[seq] = {"aptSeq": seq, "rows": len(rows), "units": units, "at": today}
             got += 1
             if got % 50 == 0:
                 save()
     finally:
         save()
+        pool.shutdown(wait=False)
     left = len([s for s in todo if s not in done])
     print(f"평형 면적: 이번에 {got}곳, 호출 {used}회, 오류 {err}, 남은 단지 {left}곳" + (" — 오늘 한도 도달" if limit_hit else ""))
     ct.write_status("area", done=got, calls=used, errors=err, limit_hit=limit_hit, remaining=left, total=len(done))

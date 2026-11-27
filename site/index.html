@@ -1564,15 +1564,15 @@ function areaCard(c, rows, code, base) {
   const byT = {}; L.forEach(x => { const k = x.sup ? "p" + Math.round(x.sup / 3.3058) : "t" + x.t; (byT[k] = byT[k] || []).push(x); });  // 같은 평형이 여럿이면 A·B
   Object.values(byT).forEach(g => { if (g.length > 1) g.slice().sort((a, b) => (a.sup || 0) - (b.sup || 0)).forEach((x, i) => { x.k = "ABCDEFGH"[i] || ""; }); });
   const last = t => { let r = null; rows.forEach(q => { if (!q[4] && Math.floor(q[1]) === t && (!r || q[0] > r[0])) r = q; }); return r; };
-  const tot = L.reduce((a, x) => a + x.n, 0);
-  return `<section class="card"><div class="card-h"><h2>면적 정보</h2><span class="sub" style="margin:0">건축물대장 · ${tot.toLocaleString()}세대</span></div>
+  const full = L.every(x => x.n != null), tot = L.reduce((a, x) => a + (x.n || 0), 0);
+  return `<section class="card"><div class="card-h"><h2>면적 정보</h2><span class="sub" style="margin:0">건축물대장${full ? ` · ${tot.toLocaleString()}세대` : ""}</span></div>
     <div class="scroll"><table class="artb"><thead><tr><th>타입</th><th class="r">공급 / 전용</th><th class="r">세대</th><th class="r">최근 실거래</th></tr></thead><tbody>
     ${L.map(x => { const r = last(x.t), d = r ? String(r[0]) : "";
       return `<tr onclick="location.hash='#/${base}/${code}/${encodeURIComponent(c.s)}/${x.t}'"><td><b class="num">${x.sup ? Math.round(x.sup / 3.3058) + "평" : x.t + "㎡"}${x.k ? " " + x.k : ""}</b>${x.sup ? `<small>전용률 ${Math.round(x.ex / x.sup * 100)}%</small>` : ""}</td>
         <td class="r num">${x.sup ? x.sup.toFixed(2) : "-"} / ${x.ex.toFixed(2)}㎡</td>
-        <td class="r num">${x.n.toLocaleString()}</td><td class="r num">${r ? `<b>${won(r[3])}</b><small>${d.slice(2, 4)}.${d.slice(4, 6)}</small>` : "-"}</td></tr>`; }).join("")}
+        <td class="r num">${x.n != null ? x.n.toLocaleString() : "-"}</td><td class="r num">${r ? `<b>${won(r[3])}</b><small>${d.slice(2, 4)}.${d.slice(4, 6)}</small>` : "-"}</td></tr>`; }).join("")}
     </tbody></table></div>
-    <p class="sub" style="margin:8px 0 0;font-size:12px">공급면적 = 전용면적 + 주거공용(벽체·계단실·승강기·홀 등), 건축물대장 기준이라 분양 공고와 조금 다를 수 있어요. 옛 대장처럼 주거공용이 적혀 있지 않으면 공급면적은 비워 둬요. 줄을 누르면 그 평형 시세로 바뀌어요.</p></section>`;
+    <p class="sub" style="margin:8px 0 0;font-size:12px">공급면적 = 전용면적 + 주거공용(벽체·계단실·승강기·홀 등), 건축물대장 기준이라 분양 공고와 조금 다를 수 있어요. 옛 대장처럼 주거공용이 적혀 있지 않으면 공급면적은 비워 둬요.${full ? "" : " 큰 단지라 일부 동만 조회해서 타입별 세대수는 아직 비워 뒀어요."} 줄을 누르면 그 평형 시세로 바뀌어요.</p></section>`;
 }
 async function viewComplex(code, seq, wantType, kind) {
   const reg = byCode[code], isS = kind === "s";
