@@ -8,7 +8,7 @@
     search.json             단지 검색용 목록
     recent.json             첫 화면: 새로 신고된 거래 / 신고가
     meta.json               기준일 등
-    apply.json              분양 중·예정 단지 (청약홈 공고 최근 1년 + 아직 계약이 끝나지 않은 공고)
+    apply.json              분양 중·예정 단지 (청약홈 공고 최근 1년 + 아직 계약이 끝나지 않은 공고 + 아직 입주 전인 단지)
 """
 
 import csv
@@ -453,7 +453,8 @@ def build_apply(regions, dongs, asof):
         for r in csv.DictReader(f):
             g = lambda k: (r.get(k) or "").strip()
             end = g("CNTRCT_CNCLS_ENDDE") or g("RCEPT_ENDDE")
-            if g("RCRIT_PBLANC_DE") < since and not (end and end >= today):
+            mv_future = g("MVN_PREARNGE_YM") >= asof.strftime("%Y%m")  # 아직 입주 전 (공사 중)
+            if g("RCRIT_PBLANC_DE") < since and not (end and end >= today) and not mv_future:
                 continue
             if re.search(r"공가|분양전환|취소분|자격상실|제명|재건축매입|보류지", g("HOUSE_NM")):
                 continue

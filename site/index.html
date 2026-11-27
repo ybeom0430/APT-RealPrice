@@ -91,6 +91,7 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .mk b{display:block;font-size:14px;color:var(--ink);font-weight:800} .mk .a{display:block;font-size:10px;color:var(--ink3)} .mk .n{display:block;font-size:11px;max-width:110px;overflow:hidden;text-overflow:ellipsis}
 .mk.rg,.mk.dg{background:var(--teal);color:#DFF3F4;border-radius:12px;padding:6px 10px} .mk.rg:after,.mk.dg:after{border-top-color:var(--teal)} .mk.rg b,.mk.dg b{color:#fff;font-size:13px} .mk.rg span,.mk.dg span{font-weight:700;font-size:14px;color:#fff}
 .mk.dg{background:#22252A} .mk.dg:after{border-top-color:#22252A}
+.mk.ap{background:#F06A00;color:#FFE9D6} .mk.ap:after{border-top-color:#F06A00} .mk.ap b,.mk.ap .n{color:#fff} .mk.ap .a{color:#FFE2C8;font-weight:700}
 .mk.on{background:var(--up);color:#fff} .mk.on:after{border-top-color:var(--up)} .mk.on b,.mk.on .a,.mk.on .n{color:#fff}
 .mk:hover{transform:translateY(-1px);z-index:5}
 .htabs{display:flex;gap:4px;background:var(--bg);border-radius:12px;padding:4px;margin:0 0 14px;position:sticky;top:0;z-index:3}
@@ -421,7 +422,7 @@ function setSnap(s) { snap = s; panel.style.setProperty("--sheet-y", SNAP[s]() +
 let map = null;
 function initMap() {
   const s = document.createElement("script");
-  s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&autoload=false`;
+  s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&autoload=false&libraries=services`;
   s.onload = () => { try { kakao.maps.load(() => {
     map = new kakao.maps.Map($("#mapc"), { center: new kakao.maps.LatLng(37.42, 127.0), level: 10 });
     map.setMaxLevel(12);
@@ -455,13 +456,45 @@ function drawMap() {
   } else if (lv >= 7) {
     mapData.dg.forEach(([code, dong, la, lo, n, p]) => { if (!inB(la, lo)) return;
       mapTag(`<b>${esc(dong)}</b><span>${p ? short(p) : n + "곳"}</span>`, la, lo, () => { map.setLevel(5); map.panTo(new kakao.maps.LatLng(la, lo)); }, "dg"); });
-  } else {
+  }
+  if (lv <= 8) setTimeout(locateApply, 0);
+  if (lv <= 8) apMarks.forEach(({ x, la, lo }) => { if (!inB(la, lo)) return;
+    mapTag(`<span class="a">${x.st === "분양 완료" ? "입주 예정" : x.st}${x.mv ? ` · ${x.mv.slice(2, 4)}.${+x.mv.slice(4)}` : ""}</span><b>${priceRange(x.m) || "분양"}</b><span class="n">${esc(x.n.replace(/\(.*$/, "").trim())}</span>`, la, lo, () => { location.hash = `#/a/${x.no}`; }, "ap"); });
+  if (lv >= 7) return;
+  {
     const vis = mapData.cx.filter(c => inB(c[0], c[1]));
     vis.sort((a, b) => (b[8] || 0) - (a[8] || 0));  // 많으면 세대수 큰 단지부터
     vis.slice(0, lv >= 5 ? 120 : 300).forEach(c => { const on = c[4] === focusSeq;
       mapTag(`<span class="a">${c[6]}㎡</span><b>${short(c[5])}</b>${lv <= 4 ? `<span class="n">${esc(c[2])}</span>` : ""}`, c[0], c[1],
         () => { location.hash = `#/c/${c[3]}/${encodeURIComponent(c[4])}`; }, on ? "on" : ""); });
   }
+}
+/* 분양 단지 위치: 아직 도로명주소·실거래가 없어서 저장된 좌표가 없다.
+   화면을 열 때마다 카카오 지도 검색으로 위치를 찾아 표시만 한다(좌표를 저장하지 않음).
+   1) 공고 주소에 번지가 있으면 그 지번 주소로 2) 없으면 단지명으로 검색, 해당 시·군·구 중심에서 8km 안의 결과만 인정 */
+let apMarks = [], apTodo = null, apBusy = false;
+async function locateApply() {  // 지도에 보이는 시·군·구의 분양 단지만, 필요할 때 위치를 찾는다
+  if (!(window.kakao && kakao.maps.services && mapData) || apBusy) return;
+  if (!apTodo) { const ap = await loadApply(), ym = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 7).replace("-", "");
+    apTodo = ap.filter(x => x.st !== "분양 완료" || (x.mv && x.mv >= ym)); }  // 분양 진행 중이거나 아직 입주 전
+  if (map.getLevel() > 8) return;
+  const b = map.getBounds(), sw = b.getSouthWest(), ne = b.getNorthEast(), pad = 0.08;
+  const want = apTodo.filter(x => { const c = mapData.rg[x.g]; return c && c[0] > sw.getLat() - pad && c[0] < ne.getLat() + pad && c[1] > sw.getLng() - pad && c[1] < ne.getLng() + pad; });
+  if (!want.length) return;
+  apBusy = true;
+  const geo = new kakao.maps.services.Geocoder(), ps = new kakao.maps.services.Places(), OK = kakao.maps.services.Status.OK;
+  const near = (x, la, lo) => { const c = mapData.rg[x.g]; return !c || Math.hypot((la - c[0]) * 111, (lo - c[1]) * 88) < 8; };
+  const clean = n => n.replace(/\(.*?\)/g, " ").replace(/신혼희망타운|공공분양주택|공공분양|본청약|잔여세대|추가입주자|토지임대부|이익공유형|분양주택|지분적립형|후속사업|사전청약/g, " ").replace(/\s+/g, " ").trim();
+  for (const x of want) {
+    apTodo = apTodo.filter(y => y !== x);
+    let pos = null;
+    const m = (x.a || "").match(/^(.*?(?:동|읍|면|리|가))\s*(산\s*)?(\d+)(?:-(\d+))?(?:\s*번지)?(?!\d)/);
+    if (m) pos = await new Promise(r => geo.addressSearch(`${m[1]} ${m[2] || ""}${m[3]}${m[4] ? "-" + m[4] : ""}`, (res, st) => r(st === OK && res[0] ? [+res[0].y, +res[0].x] : null)));
+    if (!pos) pos = await new Promise(r => ps.keywordSearch(clean(x.n), (res, st) => { const h = st === OK && res.find(p => near(x, +p.y, +p.x)); r(h ? [+h.y, +h.x] : null); }));
+    if (pos && near(x, pos[0], pos[1])) apMarks.push({ x, la: pos[0], lo: pos[1] });
+  }
+  apBusy = false;
+  drawMap();
 }
 function focusMap(lat, lng, seq) {
   if (!map || !mapData) { pendingFocus = [lat, lng, seq]; return; }
@@ -586,13 +619,14 @@ const rv = (r, k) => k === "name" ? r.name : k === "g" ? r.g : k === "m84" ? r.m
 let applyData = null;
 const loadApply = () => applyData ? Promise.resolve(applyData) : getJSON("data/apply.json").then(d => (applyData = d.items || [])).catch(() => (applyData = []));
 const AST = { "청약 중": "b-hi", "청약 예정": "b-new", "당첨 발표 대기": "b-ren", "계약 예정": "b-ren", "계약 중": "b-ren", "분양 완료": "b-cx" };
+const YM = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 7).replace("-", "");
 const md2 = d => d ? `${+d.slice(5, 7)}.${+d.slice(8, 10)}` : "";
 const priceRange = m => { const ps = m.map(x => x.p).filter(Boolean); if (!ps.length) return ""; const a = Math.min(...ps), b = Math.max(...ps); return a === b ? wonS(a) : `${wonS(a)}~${wonS(b)}`; };
 function applyRows(L, showRegion) {
   return L.map(x => { const reg = byCode[x.g], when = x.st === "청약 예정" || x.st === "청약 중" ? `청약 ${md2(x.sp)}~${md2(x.re)}`
       : x.st === "당첨 발표 대기" ? `발표 ${md2(x.pz)}` : x.st === "계약 예정" || x.st === "계약 중" ? `계약 ${md2(x.cb)}~${md2(x.ce)}` : `공고 ${x.pb.slice(2, 4)}.${+x.pb.slice(5, 7)}`;
     return `<a class="li" href="#/a/${x.no}"><span class="nm"><b>${esc(x.n)}</b><span><i class="chb ${(CH[x.ch] || CH["청약홈"])[1]}">${x.ch === "민간참여" ? "공공" : x.ch}</i>${showRegion ? (reg ? esc(reg.name) : esc(x.sido)) + " · " : ""}${x.hh ? x.hh.toLocaleString() + "세대 · " : ""}${when}</span></span>
-      <span class="pr num"><b>${priceRange(x.m)}</b><span class="bdg ${AST[x.st]}">${x.st}</span></span></a>`; }).join("");
+      <span class="pr num"><b>${priceRange(x.m)}</b><span class="bdg ${AST[x.st]}">${x.st === "분양 완료" && x.mv && x.mv >= YM ? `입주 ${x.mv.slice(2, 4)}.${+x.mv.slice(4)} 예정` : x.st}</span></span></a>`; }).join("");
 }
 async function viewApply(no) {
   show(`<div class="msg">불러오는 중…</div>`);
@@ -637,10 +671,10 @@ async function viewBunyang() {
     const cnt = k => ap.filter(x => x.st !== "분양 완료" && (k === "" || (k === "pub" ? !["청약홈", "LH"].includes(x.ch) : x.ch === k))).length;
     show(`${homeTabs("bun")}
       <h1>수도권 분양 일정</h1>
-      <p class="sub">청약홈 공고 기준 · 최근 1년 · 매일 갱신</p>
+      <p class="sub">청약홈 공고 기준 · 최근 1년 공고와 아직 입주 전인 단지 · 매일 갱신</p>
       <div class="chips" style="margin-top:12px" id="bch">${[["", "전체"], ["청약홈", "청약홈"], ["LH", "LH 청약플러스"], ["pub", "SH·GH·iH 등"]].map(([k, l]) => `<button class="chip ${k === bunCh ? "on" : ""}" data-k="${k}">${l} <small>${cnt(k)}</small></button>`).join("")}</div>
       <div class="chips" style="margin-top:6px" id="bsd">${["전체", "서울", "경기", "인천"].map(s => `<button class="chip ${s === bunSido ? "on" : ""}" data-s="${s}">${s}</button>`).join("")}</div>
-      <section class="card"><div class="card-h"><div class="seg" id="btab"><button data-k="on" class="${bunTab === "on" ? "on" : ""}">진행 중 <span class="num">${on.length}</span></button><button data-k="done" class="${bunTab === "done" ? "on" : ""}">최근 분양 <span class="num">${done.length}</span></button></div></div>
+      <section class="card"><div class="card-h"><div class="seg" id="btab"><button data-k="on" class="${bunTab === "on" ? "on" : ""}">진행 중 <span class="num">${on.length}</span></button><button data-k="done" class="${bunTab === "done" ? "on" : ""}">분양 끝남·입주 전 <span class="num">${done.length}</span></button></div></div>
         <div id="bl">${applyRows(L, true) || `<div class="msg">해당하는 분양이 없어요.</div>`}</div></section>
       <p class="foot">신청처: <b>청약홈</b>(applyhome.co.kr) — 민간 아파트 등 / <b>LH 청약플러스</b>(apply.lh.or.kr) — LH 공공분양·신혼희망타운 / <b>SH·GH·iH</b> — 서울·경기·인천 공사 공공분양, 시행사가 민간인 공공분양은 '민간참여'로 표시했어요. 공공분양 신청처는 공사마다 다를 수 있어 공고문에서 꼭 확인하세요. 자료: 한국부동산원 청약홈.</p>`);
     $("#bch").querySelectorAll("button").forEach(b => b.onclick = () => { bunCh = b.dataset.k; draw(); });
