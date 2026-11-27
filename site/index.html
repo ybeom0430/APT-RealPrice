@@ -103,6 +103,8 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .mk.sub .sd{display:inline-block;background:#F06A00;color:#fff;font-size:11.5px;font-weight:800;border-radius:6px;padding:1px 7px}
 .mk.sub .sd.live{background:var(--up)} .mk.sub .sd.past{background:#8B919A}
 .mk.sub .sp{display:block;font-size:11.5px;color:var(--ink2);font-weight:600;white-space:nowrap}
+.mk.sub.pre{border:1.5px solid #E7A86E;padding:3px 8px 4px;min-width:0;max-width:140px} .mk.sub.pre:after{border-top-color:#E7A86E}
+.mk.sub.pre .sd{font-size:10.5px;padding:0 6px} .mk.sub.pre b{font-size:12px;margin-top:2px} .mk.sub.pre .sp{font-size:10.5px}
 .mk.sub.on{background:#fff;border-color:var(--up);box-shadow:0 0 0 3px rgba(229,56,59,.25)} .mk.sub.on b{color:var(--ink)} .mk.sub.on .sp{color:var(--ink2)} .mk.sub.on:after{border-top-color:var(--up)}
 .mk.on{background:var(--up);color:#fff} .mk.on:after{border-top-color:var(--up)} .mk.on b,.mk.on .a,.mk.on .n{color:#fff}
 .mk:hover{transform:translateY(-1px);z-index:5}
@@ -657,7 +659,7 @@ function initMap() {
     map.setMaxLevel(12);
     addEventListener("resize", () => map && map.relayout());
     $(".mapnote").remove();
-    getJSON("data/map.json").then(d => { mapData = d; mapReadyRes(); kakao.maps.event.addListener(map, "idle", drawMap); drawMap(); if (pendingFocus) focusMap(...pendingFocus); else if (pendingApply) focusApply(pendingApply); else if (pendingPan) { panTo(...pendingPan); pendingPan = null; } else if (location.hash.startsWith("#/map/r/")) route(); }).catch(() => {});
+    getJSON("data/map.json").then(d => { mapData = d; mapReadyRes(); kakao.maps.event.addListener(map, "idle", drawMap); kakao.maps.event.addListener(map, "dragend", () => setTimeout(followMap, 50)); drawMap(); if (pendingFocus) focusMap(...pendingFocus); else if (pendingApply) focusApply(pendingApply); else if (pendingPan) { panTo(...pendingPan); pendingPan = null; } else if (location.hash.startsWith("#/map/r/")) route(); }).catch(() => {});
   }); } catch (e) { mapFail(); } };
   s.onerror = mapFail;
   document.head.appendChild(s);
@@ -670,7 +672,7 @@ let mapData = null, mapOv = [], pendingFocus = null, focusSeq = "";
 function mapTag(html, lat, lng, onClick, cls) {
   const el = document.createElement("div"); el.className = "mk " + (cls || ""); el.innerHTML = html;
   el.onclick = e => { e.stopPropagation(); onClick(); };
-  const ov = new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(lat, lng), content: el, yAnchor: 1.15, clickable: true, zIndex: /\bon\b/.test(cls || "") ? 10 : /\bsub\b/.test(cls || "") ? 6 : /\bhi\b/.test(cls || "") ? 4 : /\bap\b/.test(cls || "") ? 1 : /nh/.test(html) ? 3 : 2 });
+  const ov = new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(lat, lng), content: el, yAnchor: 1.15, clickable: true, zIndex: /\bon\b/.test(cls || "") ? 10 : /\bpre\b/.test(cls || "") ? 3 : /\bsub\b/.test(cls || "") ? 6 : /\bhi\b/.test(cls || "") ? 4 : /\bap\b/.test(cls || "") ? 1 : /nh/.test(html) ? 3 : 2 });
   ov.setMap(map); mapOv.push(ov); return el;
 }
 let heat = null;  // 84㎡ 시세 순위 → 색 단계(넓게 볼 때 비싼 곳이 진하게)
@@ -697,27 +699,29 @@ function drawMap() {
       heatTag(r.name, p, n, la, lo, "rg", () => { location.hash = `#/map/r/${code}`; }); });
   } else if (lv >= 7) {
     mapData.dg.forEach(([code, dong, la, lo, n, p]) => { if (!inB(la, lo) || (scope && scope.dong && (code !== scope.code || dong !== scope.dong))) return;
-      heatTag(dong, p, n, la, lo, "dg", () => { location.hash = `#/map/r/${code}/${encodeURIComponent(dong)}`; }, bun ? "dim" : ""); });
+      if (!bun) heatTag(dong, p, n, la, lo, "dg", () => { location.hash = `#/map/r/${code}/${encodeURIComponent(dong)}`; }); });
   }
   if (lv <= 8) setTimeout(locateApply, 0);
-  // 지도에는 청약 예정·청약 중인 단지만(보고 있는 분양 단지는 예외). 입주 예정 단지는 분양 탭 목록에서 본다.
-  if (lv <= 8) apMarks.forEach(({ x, la, lo, approx }) => { if (!inB(la, lo) || (!apSub(x) && x.no !== apFocus)) return;
+  // 청약 예정·청약 중 = 큰 표시(넓게 봐도), 그 밖의 입주 전 단지 = 작은 표시(가까이 볼 때만; 분양 탭에선 조금 더 넓게)
+  if (lv <= 8) apMarks.forEach(({ x, la, lo, approx }) => { if (!inB(la, lo)) return;
+    const sub = apSub(x) || x.no === apFocus; if (!sub && (lv > (bun ? 8 : 6) || !apLive(x))) return;
     const lo1 = (x.m || []).map(m => m.p).filter(Boolean), [tag, cls] = subTag(x);
+    if (!sub) return mapTag(`<span class="sd past">${tag}</span><b>${esc(cleanN(x.n.replace(/\(.*$/, "")))}</b>${lo1.length ? `<span class="sp">분양가 ${short(Math.min(...lo1))}~</span>` : ""}`, la, lo, () => { location.hash = `#/a/${x.no}`; }, "sub pre");
     mapTag(`<span class="sd ${cls}">${tag}</span><b>${esc(cleanN(x.n.replace(/\(.*$/, "")))}</b><span class="sp">${lo1.length ? short(Math.min(...lo1)) + "~ · " : ""}${esc(x.ch === "민간참여" ? "공공" : x.ch || "")}${approx ? " · 대략 위치" : ""}</span>`, la, lo, () => { location.hash = `#/a/${x.no}`; }, `sub ${x.no === apFocus ? "on" : bun ? "hi" : ""}`); });
   if (placePin) mapTag(esc(placePin[2]), placePin[0], placePin[1], () => {}, "pin hi");
-  if (lv < 7) {
+  if (lv < 7 && !bun) {  // 분양 탭에서는 매매 표시를 아예 숨긴다
     const vis = mapData.cx.filter(c => inB(c[0], c[1]) && (!scope || !scope.dong || (c[3] === scope.code && c[9] === scope.dong)) && mfOk(c[6], c[8], c[10]));
     vis.sort((a, b) => (b[8] || 0) - (a[8] || 0));  // 많으면 세대수 큰 단지부터
     vis.slice(0, lv >= 5 ? 120 : 300).forEach(c => { const on = c[4] === focusSeq, g = c[7];
       mapTag(`${c[11] ? `<i class="nh">신고가</i>` : ""}${c[10] ? `<span class="y">${c[10]}년</span>` : ""}<b>${short(c[5])}</b><span class="ar">${c[6]}㎡${g != null && Math.abs(g) >= 0.5 ? `<em class="${g > 0 ? "u" : "d"}">${g > 0 ? "▲" : "▼"}${Math.abs(Math.round(g))}%</em>` : ""}</span>${lv <= 3 ? `<span class="n">${esc(c[2])}</span>` : ""}`, c[0], c[1],
-        () => { location.hash = `#/c/${c[3]}/${encodeURIComponent(c[4])}`; }, `cpx ${on ? "on" : bun ? "dim" : ""}`); });
+        () => { location.hash = `#/c/${c[3]}/${encodeURIComponent(c[4])}`; }, `cpx ${on ? "on" : ""}`); });
   }
   drawPill(lv);
 }
 /* 아래 가운데: 지금 보는 곳(가운데에서 가장 가까운 동/시·군·구)과 그곳 단지 비교로 가기 */
 function drawPill(lv) {
   const el = $("#mpill"); if (!el) return;
-  if (lv >= 9 || document.body.classList.contains("wide")) { el.style.display = "none"; return; }
+  if (lv >= 9 || mode === "bun" || document.body.classList.contains("wide")) { el.style.display = "none"; return; }
   const c = map.getCenter(), la = c.getLat(), lo = c.getLng();
   let txt = "", go = "";
   if (scope && scope.dong) { const n = mapData.cx.filter(x => x[3] === scope.code && x[9] === scope.dong && mfOk(x[6], x[8], x[10])).length;
@@ -770,7 +774,7 @@ async function apLocate(x) {  // 1) 공고 주소의 지번  2) 단지명 검색
 async function locateApply() {  // 지도에 보이는 시·군·구의 분양 단지만, 필요할 때 위치를 찾는다
   if (!(window.kakao && kakao.maps.services && mapData) || apBusy) return;
   if (!apTodo) { const ap = await loadApply();
-    apTodo = ap.filter(apSub); if (mode === "bun") drawMap(); }
+    apTodo = ap.filter(apLive); if (mode === "bun") drawMap(); }
   if (map.getLevel() > 8) return;
   const b = map.getBounds(), sw = b.getSouthWest(), ne = b.getNorthEast(), pad = 0.08;
   const want = apTodo.filter(x => { const c = mapData.rg[x.g]; return c && c[0] > sw.getLat() - pad && c[0] < ne.getLat() + pad && c[1] > sw.getLng() - pad && c[1] < ne.getLng() + pad; });
@@ -860,7 +864,9 @@ function setLayout(tab, wide) {
 }
 function route() {
   clearObs(); listRerender = null;
-  if (navStack.length > 1 && navStack[navStack.length - 2] === location.hash) navStack.pop(); else if (navStack[navStack.length - 1] !== location.hash) navStack.push(location.hash);
+  const fromFollow = followReplace;
+  if (followReplace) { followReplace = false; navStack[Math.max(0, navStack.length - 1)] = location.hash; }  // 지도 따라가기: 뒤로 기록을 늘리지 않음
+  else if (navStack.length > 1 && navStack[navStack.length - 2] === location.hash) navStack.pop(); else if (navStack[navStack.length - 1] !== location.hash) navStack.push(location.hash);
   const h = location.hash.replace(/^#\/?/, "").split("/");
   const H = h[0];
   setLayout(H === "" || H === "m" || H === "hi" ? "home" : H === "bunyang" || H === "a" ? "bun" : "map", H === "" || H === "bunyang" || H === "m" || H === "hi");
@@ -870,7 +876,7 @@ function route() {
   if (H === "m" && h[1] === "s" && SIDO.includes(decodeURIComponent(h[2] || ""))) { viewSido(decodeURIComponent(h[2])); return; }
   if (H === "m" && isLocal(h[1])) { location.replace(`#/map/r/${h[1]}${h[2] ? "/" + h[2] : ""}`); return; }
   if (H === "m" && byCode[h[1]]) { viewScope(h[1], decodeURIComponent(h[2] || "")); return; }
-  if (H === "map") { viewMapHome(h.slice(1).map(decodeURIComponent)); if (mobile()) setSnap("half"); return; }
+  if (H === "map") { viewMapHome(h.slice(1).map(decodeURIComponent)); if (mobile() && !fromFollow) setSnap("half"); return; }
   if (h[0] !== "p" && placePin) { placePin = null; drawMap(); }
   if (scope && !(H === "map" && h[1] === "r")) setScope(null);
   if (H !== "a" && apFocus) { apFocus = ""; drawMap(); }
@@ -1327,6 +1333,33 @@ async function setScope(code, dong, list) {
   drawMap();
   return pick ? b[pick].n : null;
 }
+/* 지도를 끌어 옮기면 왼쪽 목록도 지도 가운데의 시·군·구(가까이 볼 때는 동)로 바꾼다.
+   경계(bnd) 안에 가운데가 들어가는 곳을 찾고, 목록이 바뀌어도 지도는 다시 움직이지 않는다. */
+let followNoPan = false, followReplace = false;
+async function followMap() {
+  const h = location.hash;
+  if (!/^#\/map(\/|$)/.test(h) || mode === "bun") return;  // 분양 탭에서는 목록을 바꾸지 않는다
+  const lv = map.getLevel(); if (lv >= 9) return;
+  const c = map.getCenter(), la = c.getLat(), lo = c.getLng();
+  const near = Object.entries(mapData.rg).map(([k, v]) => [km(la, lo, v[0], v[1]), k]).sort((a, b) => a[0] - b[0]).slice(0, 4);
+  let code = near.length ? near[0][1] : null, bnd = null, hit = null;
+  for (const [, k] of near) {  // 가장 가까운 몇 곳의 동 경계 안에 가운데가 있는지
+    let b; try { b = await getJSON(`data/bnd/${k}.json`); } catch (e) { continue; }
+    const f = Object.values(b).find(v => v.p.some(r => inPoly(la, lo, r)));
+    if (f) { code = k; bnd = b; hit = f.n; break; }
+  }
+  if (!code || !byCode[code]) return;
+  const cur = decodeURIComponent(h).split("/"), curDong = cur[2] === "r" ? cur[4] || "" : "";
+  let dong = "";
+  if (curDong || lv <= 6) {  // 동까지: 경계 이름과 같은 동, 읍·면이면 그 읍·면에 속한 동 중 가운데에서 가장 가까운 것
+    const ds = mapData.dg.filter(v => v[0] === code);
+    const pick = ds.filter(v => hit && (v[1] === hit || v[1].startsWith(hit + " "))).sort((a, b) => km(la, lo, a[2], a[3]) - km(la, lo, b[2], b[3]))[0]
+      || ds.sort((a, b) => km(la, lo, a[2], a[3]) - km(la, lo, b[2], b[3]))[0];
+    dong = pick ? pick[1] : "";
+  }
+  const target = `#/map/r/${code}${dong ? "/" + encodeURIComponent(dong) : ""}`;
+  if (decodeURIComponent(target) !== decodeURIComponent(h)) { followNoPan = true; followReplace = true; location.replace(target); }
+}
 let pendingPan = null, regionSort = "busy", regionTab = "apt";
 const panTo = (la, lo, lv) => { if (!map || !mapData) { pendingPan = [la, lo, lv]; return; } map.setLevel(lv); map.panTo(new kakao.maps.LatLng(la, lo)); };
 const avgLL = rs => { const c = rs.map(r => mapData && mapData.rg[r.code]).filter(Boolean); return c.length ? [c.reduce((a, x) => a + x[0], 0) / c.length, c.reduce((a, x) => a + x[1], 0) / c.length] : null; };
@@ -1357,7 +1390,8 @@ async function viewMapHome(h) {
     const dong = a2 && cl.some(c => c.d === a2) ? a2 : "";
     const L = dong ? cl.filter(c => c.d === dong) : cl;
     const center = X => { const v = X.filter(c => c.la); return v.length ? [md(v.map(c => +c.la)), md(v.map(c => +c.lo))] : null; };
-    const cc = dong ? center(L) : mapData && mapData.rg[a1]; if (cc) panTo(cc[0], cc[1], dong ? 5 : 7);
+    const cc = dong ? center(L) : mapData && mapData.rg[a1]; if (cc && !followNoPan) panTo(cc[0], cc[1], dong ? 5 : 7);
+    followNoPan = false;
     setScope(a1, dong, L).then(nm => { const el = $("#bndn"); if (el && nm && dong && nm !== dong) el.textContent = ` · 지도 범위는 ${nm} 전체`; });
     const dongs = [...new Set(cl.map(c => c.d).filter(Boolean))].sort();
     const p84 = L.filter(c => c.p && c.p.a >= 84 && c.p.a < 86).map(c => c.p.v);
