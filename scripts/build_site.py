@@ -416,7 +416,11 @@ def load_area():
     raw = defaultdict(list)
     with open(p, encoding="utf-8") as f:
         for r in csv.DictReader(f):
-            raw[r["aptSeq"]].append((float(r["ex"]), float(r["sup"]) if r["sup"] else None, int(r["n"]), r.get("full", "1") != "0"))
+            ex = float(r["ex"])
+            sup = float(r["sup"]) if r["sup"] else None
+            if sup and sup < ex * 1.15:  # 주거공용이 너무 작게 잡힌 호(일부 항목 누락) → 공급면적 모름
+                sup = None
+            raw[r["aptSeq"]].append((ex, sup, int(r["n"]), r.get("full", "1") != "0"))
     for seq, L in raw.items():
         # 같은 평형(전용 정수부)·공급면적 1㎡ 안쪽은 한 타입으로 묶는다 (84.98/84.99 같은 소수점 차이)
         g = []
@@ -430,6 +434,14 @@ def load_area():
                     break
             else:
                 g.append({"ex": [ex], "sup": [sup] if sup is not None else [], "n": n})
+        known = {int(t["ex"][0]) for t in g if t["sup"]}
+        if not full:  # 일부 동만 본 단지는 공급면적이 확인된 타입만 남긴다
+            g = [t for t in g if t["sup"] or int(t["ex"][0]) not in known]
+        else:  # 같은 평형에 공급면적 모르는 호가 섞이면 확인된 타입에 세대수를 더한다
+            for t in [t for t in g if not t["sup"] and int(t["ex"][0]) in known]:
+                main = max((u for u in g if u["sup"] and int(u["ex"][0]) == int(t["ex"][0])), key=lambda u: u["n"])
+                main["n"] += t["n"]
+                g.remove(t)
         out = []
         for t in g:
             if t["n"] < 1:

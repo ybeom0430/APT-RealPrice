@@ -84,7 +84,7 @@ def summarize(rows):
     for ex, pub, home in units.values():
         if not home or ex < 10 or ex > 400:  # 아파트 세대가 아닌 전유(상가·관리시설 등)는 뺀다
             continue
-        sup = round(ex + pub, 2) if pub >= ex * 0.08 else ""  # 주거공용이 너무 작으면(옛 대장) 공급면적 계산 안 함
+        sup = round(ex + pub, 2) if pub >= ex * 0.15 else ""  # 주거공용이 너무 작으면(옛 대장) 공급면적 계산 안 함
         out[(round(ex, 2), sup)] += 1
     return out, len(units)
 
