@@ -62,7 +62,9 @@ def main():
     os.makedirs(os.path.join(DATA, "applyhome_stat"), exist_ok=True)
     for op, nm in STAT_OPS.items():
         try:
-            rows = [r for r in fetch_all(op, STAT) if (r.get("SUBSCRPT_AREA_CODE_NM") or "").strip() in AREAS]
+            rows = fetch_all(op, STAT)
+            if any("SUBSCRPT_AREA_CODE_NM" in r for r in rows):  # 지역 칸이 있는 통계만 수도권으로 거른다
+                rows = [r for r in rows if (r.get("SUBSCRPT_AREA_CODE_NM") or "").strip() in AREAS]
         except Exception as e:
             errors += 1
             print("오류", op, str(e)[:120])
