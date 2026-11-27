@@ -690,7 +690,7 @@ function drawMap() {
   if (lv <= 8) setTimeout(locateApply, 0);
   if (lv <= 8) apMarks.forEach(({ x, la, lo }) => { if (!inB(la, lo)) return;
     const lo1 = (x.m || []).map(m => m.p).filter(Boolean);
-    mapTag(`<span class="y">${x.st === "분양 완료" ? "입주 예정" : esc(x.st)}${x.mv ? ` · ${x.mv.slice(2, 4)}.${+x.mv.slice(4)}` : ""}</span><b>${lo1.length ? short(Math.min(...lo1)) + "~" : "분양"}</b><span class="n">${esc(x.n.replace(/\(.*$/, "").trim())}</span>`, la, lo, () => { location.hash = `#/a/${x.no}`; }, `cpx ap ${x.no === apFocus ? "on" : bun ? "hi" : ""}`); });
+    mapTag(`<span class="y">${x.st === "분양 완료" ? "입주 예정" : esc(x.st)}${x.mv ? ` · ${x.mv.slice(2, 4)}.${+x.mv.slice(4)}` : ""}</span><b>${lo1.length ? short(Math.min(...lo1)) + "~" : "분양"}</b><span class="n">${esc(x.n.replace(/\(.*$/, "").trim())}${apMarks.find(m => m.x === x)?.approx ? " · 대략 위치" : ""}</span>`, la, lo, () => { location.hash = `#/a/${x.no}`; }, `cpx ap ${x.no === apFocus ? "on" : bun ? "hi" : ""}`); });
   if (placePin) mapTag(esc(placePin[2]), placePin[0], placePin[1], () => {}, "pin hi");
   if (lv < 7) {
     const vis = mapData.cx.filter(c => inB(c[0], c[1]) && (!scope || !scope.dong || (c[3] === scope.code && c[9] === scope.dong)) && mfOk(c[6], c[8], c[10]));
@@ -733,9 +733,21 @@ async function apLocate(x) {  // 1) 공고 주소의 지번  2) 단지명 검색
   let pos = null;
   const m = (x.a || "").match(/^(.*?(?:동|읍|면|리|가))\s*(산\s*)?(\d+)(?:-(\d+))?(?:\s*번지)?(?!\d)/);
   if (m) pos = await new Promise(r => geo.addressSearch(`${m[1]} ${m[2] || ""}${m[3]}${m[4] ? "-" + m[4] : ""}`, (res, st) => r(st === OK && res[0] ? [+res[0].y, +res[0].x] : null)));
-  if (!pos) pos = await new Promise(r => ps.keywordSearch(clean(x.n), (res, st) => { const h = st === OK && res.find(p => apNear(x, +p.y, +p.x)); r(h ? [+h.y, +h.x] : null); }));
+  const kw = q => new Promise(r => ps.keywordSearch(q, (res, st) => { const h = st === OK && res.find(p => apNear(x, +p.y, +p.x)); r(h ? [+h.y, +h.x] : null); }));
+  if (!pos) pos = await kw(clean(x.n));
+  let approx = false;
+  if (!pos) {  // 3) 지구 이름 + 블록 (예: 안산신길2 B-1블록)
+    const zg = (x.a || "").match(/(\S+?)\s*(?:공공주택지구|택지개발지구|도시개발구역|지구|복합타운)/), bl = (x.a + " " + x.n).match(/([A-Z]{0,2}-?\d+(?:-\d+)?)\s*(?:블록|BL)/i);
+    if (zg && bl) pos = await kw(`${zg[1]} ${bl[1]}블록`);
+  }
+  if (!pos) {  // 4) 마지막 수단: 공고 주소의 동(읍·면·리) 중심 — 대략 위치로 표시
+    const toks = (x.a || "").split(/\s+/), q = [];
+    for (const t of toks) { const w = t.replace(/,$/, ""); q.push(w); if (/(동|읍|면|리|가)$/.test(w) && !/(동|읍|면|리|가)$/.test((toks[q.length] || "").replace(/,$/, "")) || /,$/.test(t)) break; }
+    if (q.length >= 3 && /(동|읍|면|리|가)$/.test(q[q.length - 1])) pos = await new Promise(r => geo.addressSearch(q.join(" "), (res, st) => r(st === OK && res[0] ? [+res[0].y, +res[0].x] : null)));
+    approx = !!pos;
+  }
   if (!pos || !apNear(x, pos[0], pos[1])) return null;
-  const mk = { x, la: pos[0], lo: pos[1] }; apMarks.push(mk); return mk;
+  const mk = { x, la: pos[0], lo: pos[1], approx }; apMarks.push(mk); return mk;
 }
 async function locateApply() {  // 지도에 보이는 시·군·구의 분양 단지만, 필요할 때 위치를 찾는다
   if (!(window.kakao && kakao.maps.services && mapData) || apBusy) return;
@@ -753,8 +765,14 @@ async function locateApply() {  // 지도에 보이는 시·군·구의 분양 �
 let pendingApply = null;
 async function focusApply(x) {
   if (!map || !mapData || !kakao.maps.services) { pendingApply = x; return; }
-  const mk = await apLocate(x); if (!mk) return;
   apFocus = x.no; focusSeq = "";
+  const mk = await apLocate(x);
+  if (location.hash !== `#/a/${x.no}`) return;
+  const note = $("#apx");
+  if (!mk) {  // 위치를 못 찾으면 그 시·군·구로라도 이동
+    const c = mapData.rg[x.g]; if (c) { map.setLevel(8); map.panTo(new kakao.maps.LatLng(c[0], c[1])); }
+    drawMap(); if (note) note.textContent = "지도에서 정확한 위치를 찾지 못해 시·군·구 중심을 보여드려요."; return; }
+  if (note && mk.approx) note.textContent = "공고 주소에 번지가 없어 지도에는 동 중심에 대략 표시했어요.";
   if (map.getLevel() > 5) map.setLevel(5);
   map.panTo(new kakao.maps.LatLng(mk.la, mk.lo)); drawMap();
 }
@@ -836,6 +854,7 @@ function route() {
   if (H === "map") { viewMapHome(h.slice(1).map(decodeURIComponent)); if (mobile()) setSnap("half"); return; }
   if (h[0] !== "p" && placePin) { placePin = null; drawMap(); }
   if (scope && !(H === "map" && h[1] === "r")) setScope(null);
+  if (H !== "a" && apFocus) { apFocus = ""; drawMap(); }
   if (h[0] === "p" && h[1]) { viewPlace(+h[1], +h[2], decodeURIComponent(h[3] || "")); if (mobile()) setSnap("half"); return; }
   if (h[0] === "r" && byCode[h[1]]) { location.replace(`#/map/r/${h[1]}`); return; }  // 예전 지역 주소 → 지도 탭 단지 비교
   if (h[0] === "a" && h[1]) { viewApply(h[1]); if (mobile()) setSnap("full"); return; }
@@ -967,7 +986,7 @@ async function viewApply(no) {
   show(`
     <div class="crumb">${backBtn("#/bunyang")}<a href="#/">수도권</a><span>›</span>${reg ? `<a href="#/m/${reg.code}">${esc(reg.name)}</a>` : `<span>${esc(x.sido)}</span>`}<span>›</span><span>분양</span></div>
     <h1>${esc(x.n)}</h1>
-    <p class="sub">${esc(x.a)}</p>
+    <p class="sub">${esc(x.a)}</p><p class="sub" id="apx" style="color:#B25E00;margin-top:-4px"></p>
     <p class="facts">${[x.hh ? `<b class="num">${x.hh.toLocaleString()}</b>세대 공급` : "", x.mv ? `입주 <b class="num">${x.mv.slice(0, 4)}.${x.mv.slice(4)}</b> 예정` : "", x.kind ? esc(x.kind) : "", x.cap ? "분양가상한제" : ""].filter(Boolean).map(v => `<span>${v}</span>`).join("<i></i>")}</p>
     <p class="facts sm">${[x.bc ? `시공 ${esc(x.bc)}` : "", x.by ? `시행 ${esc(x.by)}` : "", `<a href="${esc(x.url)}" target="_blank" rel="noopener">청약홈 공고 ↗</a>`, x.hp && /^https?:/.test(x.hp) ? `<a href="${esc(x.hp)}" target="_blank" rel="noopener">분양 홈페이지 ↗</a>` : ""].filter(Boolean).map(v => `<span>${v}</span>`).join("<i></i>")}</p>
     <div class="hero"><span class="lbl">지금 단계 · 신청: <b style="color:var(--ink)">${(CH[x.ch] || CH["청약홈"])[0]}</b>${x.ch === "LH" ? ` <a href="https://apply.lh.or.kr" target="_blank" rel="noopener" style="color:var(--teal-dk)">apply.lh.or.kr ↗</a>` : x.ch === "청약홈" ? ` <a href="https://www.applyhome.co.kr" target="_blank" rel="noopener" style="color:var(--teal-dk)">applyhome.co.kr ↗</a>` : " (공고문에서 신청처 확인)"}</span><div class="price" style="font-size:30px">${x.st}</div>
