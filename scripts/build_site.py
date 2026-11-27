@@ -457,6 +457,24 @@ def build_apply(regions, dongs, asof):
     pp, mp = os.path.join(DATA, "applyhome_pblanc.csv"), os.path.join(DATA, "applyhome_mdl.csv")
     if not (os.path.exists(pp) and os.path.exists(mp)):
         return []
+    # 경쟁률: (공고, 주택형) → 일반공급 세대·1/2순위 접수·해당/기타지역 경쟁률, 특별공급 세대·신청
+    cmp, spr = defaultdict(dict), {}
+    cpath, spath = os.path.join(DATA, "applyhome_cmpet.csv"), os.path.join(DATA, "applyhome_spsply.csv")
+    if os.path.exists(cpath):
+        with open(cpath, encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                c = cmp[(r["HOUSE_MANAGE_NO"], r["HOUSE_TY"])]
+                rk, req = r["SUBSCRPT_RANK_CODE"], int(r["REQ_CNT"] or 0) if (r["REQ_CNT"] or "").isdigit() else 0
+                if rk == "1":
+                    c["g"] = int(r["SUPLY_HSHLDCO"] or 0)
+                    c["q1"] = c.get("q1", 0) + req
+                    c["rh" if r["RESIDE_SENM"] == "해당지역" else "ro"] = r["CMPET_RATE"]
+                elif rk == "2":
+                    c["q2"] = c.get("q2", 0) + req
+    if os.path.exists(spath):
+        with open(spath, encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                spr[(r["HOUSE_MANAGE_NO"], r["HOUSE_TY"])] = (int(r["SPSPLY_HSHLDCO"] or 0), int(r["REQ_TOTAL"] or 0))
     mdl = defaultdict(list)
     with open(mp, encoding="utf-8") as f:
         for r in csv.DictReader(f):
@@ -464,9 +482,15 @@ def build_apply(regions, dongs, asof):
             if not m:
                 continue
             num = lambda k: int(r[k]) if (r.get(k) or "").isdigit() else 0
-            mdl[r["HOUSE_MANAGE_NO"]].append({"ty": m.group(1).rstrip("0").rstrip(".") + m.group(2), "ex": round(float(m.group(1)), 2),
-                                              "sup": round(float(r["SUPLY_AR"] or 0), 2), "n": num("SUPLY_HSHLDCO") + num("SPSPLY_HSHLDCO"),
-                                              "p": num("LTTOT_TOP_AMOUNT")})
+            e = {"ty": m.group(1).rstrip("0").rstrip(".") + m.group(2), "ex": round(float(m.group(1)), 2),
+                 "sup": round(float(r["SUPLY_AR"] or 0), 2), "n": num("SUPLY_HSHLDCO") + num("SPSPLY_HSHLDCO"),
+                 "p": num("LTTOT_TOP_AMOUNT")}
+            key = (r["HOUSE_MANAGE_NO"], r["HOUSE_TY"])
+            if key in cmp:
+                e.update({k: v for k, v in cmp[key].items() if v not in (None, "")})
+            if key in spr and spr[key][0]:
+                e["s"], e["sq"] = spr[key]
+            mdl[r["HOUSE_MANAGE_NO"]].append(e)
     today = asof.strftime("%Y-%m-%d")
     since = (asof - dt.timedelta(days=365)).strftime("%Y-%m-%d")
     out = []
@@ -490,6 +514,10 @@ def build_apply(regions, dongs, asof):
                         "kind": g("HOUSE_DTL_SECD_NM"), "cap": g("PARCPRC_ULS_AT") == "Y", "url": g("PBLANC_URL"), "hp": g("HMPG_ADRES"),
                         "ch": channel(g("BSNS_MBY_NM"), g("HMPG_ADRES"), g("HOUSE_DTL_SECD_NM")),
                         "m": mdl.get(g("HOUSE_MANAGE_NO"), [])})
+            ms = out[-1]["m"]
+            gsum, q1sum = sum(x.get("g", 0) for x in ms), sum(x.get("q1", 0) for x in ms)
+            if gsum and any("q1" in x for x in ms):
+                out[-1]["cr"] = round(q1sum / gsum, 2)  # 1순위 평균 경쟁률(일반공급, 해당+기타지역)
     order = {"청약 중": 0, "청약 예정": 1, "청약 마감": 2, "계약 예정": 3, "계약 중": 4, "분양 완료": 5}
     out.sort(key=lambda x: (order[x["st"]], x["sp"] if x["st"] in ("청약 중", "청약 예정") else "", "" if x["st"] in ("청약 중", "청약 예정") else x["pb"]), reverse=False)
     done = [x for x in out if x["st"] == "분양 완료"]

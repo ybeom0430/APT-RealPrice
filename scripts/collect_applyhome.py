@@ -23,6 +23,10 @@ BASE = "https://api.odcloud.kr/api/ApplyhomeInfoDetailSvc/v1/"
 STAT = "https://api.odcloud.kr/api/ApplyhomeStatSvc/v1/"
 STAT_OPS = {"getAPTReqstAreaStat": "신청자_연령", "getAPTReqstAgeStat": "신청자_연령상세", "getAPTPrzwnerAreaStat": "당첨자_연령",
             "getAPTPrzwnerAgeStat": "당첨자_연령상세", "getAPTCmpetrtAreaStat": "경쟁률", "getAPTApsPrzwnerStat": "가점"}
+CMPET = "https://api.odcloud.kr/api/ApplyhomeInfoCmpetRtSvc/v1/"  # 청약접수 경쟁률·특별공급 신청현황
+SP_KIND = {"nwwds": "NWWDS_NMTW", "lfe": "LFE_FRST", "mnych": "MNYCH", "ops": "OPS", "nwbb": "NWBB_NWBBSHR", "ygmn": "YGMN"}  # 신혼·생애최초·다자녀·노부모·신생아·청년
+C_COLS = ["HOUSE_MANAGE_NO", "HOUSE_TY", "SUBSCRPT_RANK_CODE", "RESIDE_SENM", "SUPLY_HSHLDCO", "REQ_CNT", "CMPET_RATE"]
+S_COLS = ["HOUSE_MANAGE_NO", "HOUSE_TY", "SPSPLY_HSHLDCO", "REQ_TOTAL", "SUBSCRPT_RESULT_NM"] + [f"{k}_n" for k in SP_KIND] + [f"{k}_req" for k in SP_KIND]
 AREAS = {"서울", "경기", "인천"}
 P_COLS = ["HOUSE_MANAGE_NO", "HOUSE_NM", "HSSPLY_ADRES", "SUBSCRPT_AREA_CODE_NM", "RCRIT_PBLANC_DE",
           "MVN_PREARNGE_YM", "CNSTRCT_ENTRPS_NM", "TOT_SUPLY_HSHLDCO", "HOUSE_DTL_SECD_NM", "PBLANC_URL",
@@ -59,8 +63,32 @@ def main():
     md.sort(key=lambda r: (r["HOUSE_MANAGE_NO"], r.get("HOUSE_TY") or ""))
     write(os.path.join(DATA, "applyhome_pblanc.csv"), P_COLS, pb)
     write(os.path.join(DATA, "applyhome_mdl.csv"), M_COLS, md)
+    # 단지별 청약 경쟁률(일반공급 순위·거주지역별)과 특별공급 신청현황 — 우리 공고만 남긴다
+    errors = 0
+    try:
+        cm = [r for r in fetch_all("getAPTLttotPblancCmpet", CMPET) if r.get("HOUSE_MANAGE_NO") in keep]
+        cm.sort(key=lambda r: (r["HOUSE_MANAGE_NO"], r.get("HOUSE_TY") or "", str(r.get("SUBSCRPT_RANK_CODE")), r.get("RESIDE_SENM") or ""))
+        write(os.path.join(DATA, "applyhome_cmpet.csv"), C_COLS, cm)
+        sp = []
+        for r in fetch_all("getAPTSpsplyReqstStus", CMPET):
+            if r.get("HOUSE_MANAGE_NO") not in keep:
+                continue
+            o = {k: r.get(k) for k in ("HOUSE_MANAGE_NO", "HOUSE_TY", "SPSPLY_HSHLDCO", "SUBSCRPT_RESULT_NM")}
+            tot = 0
+            for k, f in SP_KIND.items():
+                req = sum(int(r.get(f"{z}_{f}_CNT") or 0) for z in ("CRSPAREA", "CTPRVN", "ETC_AREA"))
+                o[f"{k}_n"], o[f"{k}_req"] = r.get(f"{f}_HSHLDCO") or 0, req
+                tot += req
+            o["REQ_TOTAL"] = tot + int(r.get("INSTT_RECOMEND_DCSN_CNT") or 0) + int(r.get("TRANSR_INSTT_ENFSN_CNT") or 0)
+            sp.append(o)
+        sp.sort(key=lambda r: (r["HOUSE_MANAGE_NO"], r.get("HOUSE_TY") or ""))
+        write(os.path.join(DATA, "applyhome_spsply.csv"), S_COLS, sp)
+        print(f"경쟁률 {len(cm)}줄, 특별공급 신청현황 {len(sp)}줄")
+    except Exception as e:
+        errors += 1
+        print("오류 경쟁률", str(e)[:120])
     # 시도별 월간 청약 통계 (서비스가 다르면 승인이 따로라, 실패해도 공고 자료는 그대로 둔다)
-    errors, stat_n = 0, 0
+    stat_n = 0
     os.makedirs(os.path.join(DATA, "applyhome_stat"), exist_ok=True)
     for op, nm in STAT_OPS.items():
         try:
