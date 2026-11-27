@@ -49,6 +49,11 @@ jobs:
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_kapt.py --budget 4800
+      - name: 청약홈 분양정보 받기
+        if: always()
+        env:
+          MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+        run: python scripts/collect_applyhome.py
       - name: 결과 올리기
         if: always()
         run: |
