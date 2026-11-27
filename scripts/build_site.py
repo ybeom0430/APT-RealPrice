@@ -452,6 +452,53 @@ def channel(by, hp, kind):
     return "청약홈"
 
 
+def build_rent_apply(regions, dongs, today, since, asof):
+    """공공지원민간임대 공고 → 분양 목록과 같은 모양(rent=1). 금액은 청약홈 '공급금액'(만원, 최고값)."""
+    pp, mp, cp = (os.path.join(DATA, f) for f in ("rent_pblanc.csv", "rent_mdl.csv", "rent_cmpet.csv"))
+    if not (os.path.exists(pp) and os.path.exists(mp)):
+        return []
+    d8 = lambda v: f"{v[:4]}-{v[4:6]}-{v[6:8]}" if re.fullmatch(r"\d{8}", v or "") else (v or "")
+    num = lambda v: int(v) if (v or "").isdigit() else 0
+    gen = defaultdict(lambda: [0, 0])  # (공고, 모델) → 일반공급 [세대, 접수]
+    if os.path.exists(cp):
+        with open(cp, encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                if r.get("SPSPLY_KND_CODE") == "00":
+                    gen[(r["HOUSE_MANAGE_NO"], r["MODEL_NO"])] = [num(r.get("SPSPLY_KND_HSHLDCO") or r.get("SUPLY_HSHLDCO")), num(r.get("REQ_CNT"))]
+    mdl = defaultdict(list)
+    with open(mp, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            ex = float(r.get("EXCLUSE_AR") or 0)
+            e = {"ty": r.get("TP") or "", "ex": round(ex, 2), "sup": round(float(r.get("SUPLY_AR") or 0), 2), "n": num(r.get("SUPLY_HSHLDCO")), "p": num(r.get("SUPLY_AMOUNT"))}
+            g_ = gen.get((r["HOUSE_MANAGE_NO"], r.get("MODEL_NO")))
+            if g_ and g_[0]:
+                e["g"], e["q1"] = g_
+            mdl[r["HOUSE_MANAGE_NO"]].append(e)
+    out = []
+    with open(pp, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            g = lambda k: (r.get(k) or "").strip()
+            rb, re_, pz, cb, ce = d8(g("SUBSCRPT_RCEPT_BGNDE")), d8(g("SUBSCRPT_RCEPT_ENDDE")), d8(g("PRZWNER_PRESNATN_DE")), d8(g("CNTRCT_CNCLS_BGNDE")), d8(g("CNTRCT_CNCLS_ENDDE"))
+            pb = d8(g("RCRIT_PBLANC_DE"))
+            mv_future = g("MVN_PREARNGE_YM") >= asof.strftime("%Y%m")
+            if pb < since and not ((ce or re_) >= today) and not mv_future:
+                continue
+            st = ("청약 예정" if rb and today < rb else "청약 중" if re_ and today <= re_ else
+                  "청약 마감" if pz and today < pz else "계약 예정" if cb and today < cb else
+                  "계약 중" if ce and today <= ce else "분양 완료")
+            ms = mdl.get(g("HOUSE_MANAGE_NO"), [])
+            x = {"no": g("HOUSE_MANAGE_NO"), "n": g("HOUSE_NM"), "a": g("HSSPLY_ADRES"),
+                 "g": region_of_address(g("HSSPLY_ADRES"), g("SUBSCRPT_AREA_CODE_NM"), regions, dongs), "sido": g("SUBSCRPT_AREA_CODE_NM"),
+                 "st": st, "pb": pb, "sp": "", "rb": rb, "re": re_, "pz": pz, "cb": cb, "ce": ce, "mv": g("MVN_PREARNGE_YM"),
+                 "hh": num(g("TOT_SUPLY_HSHLDCO")), "bc": "", "by": g("BSNS_MBY_NM"), "kind": g("HOUSE_DETAIL_SECD_NM") or "공공지원민간임대",
+                 "cap": False, "url": g("PBLANC_URL"), "hp": g("HMPG_ADRES"), "ch": "민간임대", "rent": 1, "m": ms}
+            G, Q = sum(m.get("g", 0) for m in ms), sum(m.get("q1", 0) for m in ms)
+            if G and any("q1" in m for m in ms):
+                x["cr"] = round(Q / G, 2)  # 일반공급 경쟁률
+            out.append(x)
+    return out
+
+
 def build_apply(regions, dongs, asof):
     """청약홈 공고 → 분양 중·예정 목록 (화면용). 최근 1년 공고 + 계약이 아직 안 끝난 공고."""
     pp, mp = os.path.join(DATA, "applyhome_pblanc.csv"), os.path.join(DATA, "applyhome_mdl.csv")
@@ -518,6 +565,7 @@ def build_apply(regions, dongs, asof):
             gsum, q1sum = sum(x.get("g", 0) for x in ms), sum(x.get("q1", 0) for x in ms)
             if gsum and any("q1" in x for x in ms):
                 out[-1]["cr"] = round(q1sum / gsum, 2)  # 1순위 평균 경쟁률(일반공급, 해당+기타지역)
+    out += build_rent_apply(regions, dongs, today, since, asof)
     order = {"청약 중": 0, "청약 예정": 1, "청약 마감": 2, "계약 예정": 3, "계약 중": 4, "분양 완료": 5}
     out.sort(key=lambda x: (order[x["st"]], x["sp"] if x["st"] in ("청약 중", "청약 예정") else "", "" if x["st"] in ("청약 중", "청약 예정") else x["pb"]), reverse=False)
     done = [x for x in out if x["st"] == "분양 완료"]
