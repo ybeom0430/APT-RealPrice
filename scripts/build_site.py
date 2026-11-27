@@ -74,7 +74,32 @@ def load_region(code):
                 ])
     for seq in trades:
         trades[seq].sort()
+        flag_outliers(trades[seq])
     return complexes, trades
+
+
+def ymd_days(ymd):
+    return dt.date(ymd // 10000, ymd // 100 % 100, ymd % 100).toordinal()
+
+
+def flag_outliers(rows):
+    """시세에서 크게 벗어난 거래를 '시세 제외'(취소 칸 = 2)로 표시한다.
+    같은 평형·앞뒤 3개월 다른 거래 4건 이상의 중간값과 비교:
+      - 중간값의 70% 미만 또는 145% 초과
+      - 직거래이면서 중간값의 85% 미만 (가족 간 거래 등)"""
+    by_t = defaultdict(list)
+    for r in rows:
+        if not r[4]:
+            by_t[area_type(r[1])].append(r)
+    for grp in by_t.values():
+        days = [ymd_days(r[0]) for r in grp]
+        for i, r in enumerate(grp):
+            nb = [g[3] for j, g in enumerate(grp) if j != i and abs(days[j] - days[i]) <= 92]
+            if len(nb) < 4:
+                continue
+            m = median(nb)
+            if r[3] < m * 0.7 or r[3] > m * 1.45 or (r[5] and r[3] < m * 0.85):
+                r[4] = 2
 
 
 def load_rents(code):
@@ -228,6 +253,7 @@ def load_silv(code):
                                   1 if r["dealingGbn"] == "직거래" else 0, r["ownershipGbn"]])
     for g in groups.values():
         g["rows"].sort()
+        flag_outliers(g["rows"])
     return groups
 
 
@@ -260,6 +286,9 @@ def load_daily(names_by_seq, code_by_seq, trades_by_seq):
                 ymd = int(f"{r['dealYear']}{int(r['dealMonth']):02d}{int(r['dealDay']):02d}")
                 tr = [ymd, area2(r["excluUseAr"]), int(r["floor"] or 0),
                       int(r["dealAmount"]), 1 if r["cdealType"].strip() else 0, 0]
+                same = [x for x in trades_by_seq.get(seq, []) if x[:4] == tr[:4]]
+                if same:
+                    tr[4] = same[0][4]
                 items.append({
                     "k": day, "s": seq, "g": code_by_seq[seq], "n": names_by_seq[seq],
                     "dt": ymd, "a": tr[1], "f": tr[2], "v": tr[3], "x": tr[4],

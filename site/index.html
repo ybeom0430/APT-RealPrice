@@ -64,6 +64,11 @@ h1{font-size:24px;line-height:1.25;font-weight:800;letter-spacing:-.6px;margin:0
 h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .sub{font-size:13px;color:var(--ink3);margin:2px 0 0}
 .findrow{display:flex;gap:8px;align-items:center;margin:8px 0 4px} .findrow .find{flex:1;min-width:0;margin:0} .findrow select{height:40px;flex:none}
+.brief{margin:12px 0 0;padding:14px 16px 14px 18px;background:var(--card);border-radius:14px;box-shadow:var(--sh);border-left:3px solid var(--teal)}
+.brief:empty{display:none} .brief h3{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--teal-dk)}
+.brief ul{margin:0;padding:0;list-style:none} .brief li{position:relative;padding-left:12px;font-size:14px;line-height:1.65;color:var(--ink2);word-break:keep-all}
+.brief li+li{margin-top:4px} .brief li:before{content:"";position:absolute;left:0;top:.72em;width:4px;height:4px;border-radius:50%;background:var(--ink3)}
+.brief b{color:var(--ink);font-weight:700} .brief b.up{color:var(--up)} .brief b.dn{color:var(--down)}
 .facts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:8px 0 0;font-size:13px;color:var(--ink2)} .facts b{color:var(--ink);font-weight:700;margin-right:1px} .facts.sm{margin-top:4px;font-size:12px;color:var(--ink3)} .facts i{width:1px;height:10px;background:var(--line);margin:0 9px}
 .card{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:16px;margin-top:12px}
 .card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
@@ -212,6 +217,30 @@ const wonS = v => !v ? "0" : v < 10000 ? `${(v / 1000).toFixed(1).replace(/\.0$/
 const ymd = n => { const s = String(n); return `${s.slice(0, 4)}.${s.slice(4, 6)}.${s.slice(6)}`; };
 const typeOf = a => Math.floor(a);
 const pyeong = a => Math.round(a / 3.3058 * 1.33);
+/* 숫자를 문장으로: 단지 화면 '한눈에 보기' */
+function brief(o) {
+  const pc = v => `${Math.abs(v).toFixed(1)}%`, L = [];
+  const d = String(o.last[0]), when = `${+d.slice(4, 6)}월 ${+d.slice(6)}일`;
+  const A = String(meta.asof), months = (Number(A.slice(0, 4)) - +d.slice(0, 4)) * 12 + (Number(A.slice(4, 6)) - +d.slice(4, 6));
+  let s1 = `${o.type}㎡는 ${months >= 12 ? d.slice(0, 4) + "년 " : ""}${when}에 <b>${won(o.last[3])}</b>에 거래됐어요.`;
+  const high = o.offHigh != null && o.offHigh > -0.05;
+  if (o.g != null && Math.abs(o.g) >= 0.5) {
+    s1 += ` 1년 전보다 <b class="${o.g > 0 ? "up" : "dn"}">${pc(o.g)} ${o.g > 0 ? "올랐" : "내렸"}</b>${high ? "고, 3년 안에서 가장 높은 가격이에요." : `${o.g > 0 ? "지만" : "고"} 3년 최고가(${won(o.maxR[3])})보다는 ${pc(o.offHigh)} 낮아요.`}`;
+  } else if (high) s1 += " 3년 안에서 가장 높은 가격이에요.";
+  else if (o.offHigh != null) s1 += ` 3년 최고가(${won(o.maxR[3])})보다 ${pc(o.offHigh)} 낮아요.`;
+  L.push(s1);
+  if (months >= 6) L.push(`마지막 거래가 ${months}개월 전이라 지금 시세와는 차이가 있을 수 있어요.`);
+  if (o.vsReg != null && o.myPPA) {
+    const v = o.vsReg, tail = Math.abs(v) < 3 ? "평균과 비슷해요." : `평균보다 <b class="${v > 0 ? "up" : "dn"}">${pc(v)} ${v > 0 ? "높아요" : "낮아요"}</b>.`;
+    L.push(`평당가는 <b>${Math.round(o.myPPA).toLocaleString()}만</b>으로 ${esc(o.cmpName)} 같은 면적대 ${tail}`);
+  }
+  if (o.jr && o.reg.jr) {
+    const v = o.jr - o.reg.jr;
+    L.push(`전세가율은 <b>${o.jr}%</b>로 ${esc(o.reg.name)} 평균(${o.reg.jr}%)${Math.abs(v) < 3 ? "과 비슷해요." : v < 0 ? "보다 낮아 매매가와 전세가 차이가 큰 편이에요." : "보다 높아 매매가와 전세가 차이가 작은 편이에요."}`);
+  }
+  L.push(`${o.pl} 거래는 <b>${o.okP.length}건</b>이에요.${o.excl ? ` 시세에서 크게 벗어난 거래 ${o.excl}건은 계산에서 뺐어요.` : ""}`);
+  return `<h3>한눈에 보기</h3><ul>${L.map(x => `<li>${x}</li>`).join("")}</ul>`;
+}
 const chg = g => g == null ? "" : `<span class="chg ${g > 0.05 ? "u" : g < -0.05 ? "d" : "z"} num">${g > 0.05 ? "▲" : g < -0.05 ? "▼" : ""}${Math.abs(g).toFixed(1)}%</span>`;
 const ymI = n => { const s = String(n); return +s.slice(0, 4) * 12 + (+s.slice(4, 6) - 1) + ((+s.slice(6) || 15) - 1) / 31; };
 const shiftM = (n, k) => { const s = String(n); const d = new Date(+s.slice(0, 4), +s.slice(4, 6) - 1 + k, +s.slice(6)); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
@@ -406,7 +435,7 @@ async function viewHome() {
     $("#rl").innerHTML = items.slice(0, shown).map(x => { const r = byCode[x.g], d = String(x.dt);
       return `<a class="li" href="#/c/${x.g}/${encodeURIComponent(x.s)}/${typeOf(x.a)}"><span class="dt num"><b>${+d.slice(6)}</b>${+d.slice(4, 6)}월</span>
         <span class="nm"><b>${esc(x.n)}</b><span>${esc(r ? r.name : "")} · ${typeOf(x.a)}㎡ · ${x.f}층</span></span>
-        <span class="pr num"><b class="${x.x ? "cx" : ""}">${won(x.v)}</b>${x.x ? `<span class="bdg b-cx">취소</span>` : x.h ? `<span class="bdg b-hi">신고가</span>` : ""}</span></a>`; }).join("") || `<div class="msg">해당 거래가 없습니다.</div>`;
+        <span class="pr num"><b class="${x.x ? "cx" : ""}">${won(x.v)}</b>${x.x ? `<span class="bdg b-cx">${x.x === 2 ? "시세 제외" : "취소"}</span>` : x.h ? `<span class="bdg b-hi">신고가</span>` : ""}</span></a>`; }).join("") || `<div class="msg">해당 거래가 없습니다.</div>`;
     $("#rm").style.display = shown < items.length ? "block" : "none";
   };
   const drawSum = () => {
@@ -512,6 +541,7 @@ async function viewComplex(code, seq, wantType, kind) {
     ${c.bc || c.ht || c.hl ? `<p class="facts sm">${[c.bc ? `시공 ${esc(c.bc)}` : "", c.ht ? esc(c.ht) : "", c.hl ? esc(c.hl) : ""].filter(Boolean).map(x => `<span>${x}</span>`).join('<i></i>')}</p>` : ""}
     <div class="chips" id="tp" style="margin-top:12px"></div>
     <div class="hero" id="hero"></div>
+    <div class="brief" id="brief"></div>
     <div class="ctl"><div class="seg" id="pd"><button data-p="12">최근 1년</button><button data-p="36">3년</button></div>
       <div class="seg" id="cb"><button data-c="dong">같은 동 비교</button><button data-c="sgg">${esc(reg.name)} 비교</button></div></div>
     <div class="st2" id="sts"></div>
@@ -525,7 +555,7 @@ async function viewComplex(code, seq, wantType, kind) {
       <div class="scroll"><table><thead><tr><th>면적</th><th class="r">건수</th><th class="r">평균가</th><th class="r">최고가</th><th class="r">최저가</th><th class="r">최근</th></tr></thead><tbody id="at"></tbody></table></div></div></details>
     <details class="card"><summary><h2>월별 추이</h2></summary><div class="in"><p class="sub" id="mdesc" style="margin:0 0 6px"></p>
       <div class="scroll"><table><thead><tr><th>월</th><th class="r">건수</th><th class="r">평균가</th><th class="r">최고</th><th class="r">최저</th><th class="r">평당가</th><th class="r">지역</th><th class="r">대비</th></tr></thead><tbody id="mt"></tbody></table></div></div></details>
-    <p class="foot">가격 단위 만원. 평당가 = 거래금액 ÷ 전용면적(평). 지역 평균은 같은 면적대(${BAND.join(" / ")})의 아파트 거래끼리 비교합니다. 최고가·최저가에 손을 올리면 계약일이 보입니다.${rents.length ? " 전세가율 = 같은 면적 전세 보증금 중간값 ÷ 매매 중간값(최근 6개월, 거래가 적으면 1년). 갱신 계약 보증금 변화는 신고서의 종전 보증금과 비교한 값입니다." : ""}</p>`);
+    <p class="foot">시세 제외: 같은 평형의 앞뒤 3개월 거래 중간값보다 30% 넘게 싸거나 45% 넘게 비싼 거래, 또는 15% 넘게 싼 직거래는 가족 간 거래 등일 수 있어 평균·최고가·그래프 계산에서 뺍니다. 거래 목록에는 그대로 보입니다.<br>가격 단위 만원. 평당가 = 거래금액 ÷ 전용면적(평). 지역 평균은 같은 면적대(${BAND.join(" / ")})의 아파트 거래끼리 비교합니다. 최고가·최저가에 손을 올리면 계약일이 보입니다.${rents.length ? " 전세가율 = 같은 면적 전세 보증금 중간값 ÷ 매매 중간값(최근 6개월, 거래가 적으면 1년). 갱신 계약 보증금 변화는 신고서의 종전 보증금과 비교한 값입니다." : ""}</p>`);
   const regionPPA = (b, from) => {
     const by = {};
     for (const s in trades) {
@@ -559,11 +589,13 @@ async function viewComplex(code, seq, wantType, kind) {
       <div class="pills"><span class="pill">1년 전보다 ${g == null ? "<b>-</b>" : chg(g)}</span><span class="pill">최고가 대비 ${offHigh == null ? "<b>-</b>" : offHigh > -0.05 ? `<b style="color:var(--up)">최고가</b>` : chg(offHigh)}</span>
       <span class="pill">평당 <b class="num">${myPPA ? Math.round(myPPA).toLocaleString() + "만" : "-"}</b></span>${jr ? `<span class="pill">전세가율 <b class="num">${jr}%</b></span>` : ""}</div>`
       : `<span class="lbl">이 면적은 최근 3년간 정상 거래가 없습니다.</span>`;
+    $("#brief").innerHTML = last ? brief({ type, last, g, offHigh, maxR, myPPA, vsReg, cmpName, jr, reg, okP, pl,
+      excl: tr.filter(r => r[4] === 2 && r[0] >= from).length }) : "";
     const prices = okP.map(r => r[3]);
     $("#sts").innerHTML = okP.length ? `
       <div class="st"><span>평균 거래가 · ${pl}</span><b class="num">${won(Math.round(avg(prices)))}</b><small>${wonS(Math.min(...prices))} ~ ${wonS(Math.max(...prices))}</small></div>
       <div class="st"><span>평당가 · ${esc(cmpName)} 대비</span><b class="num ${vsReg > 0.05 ? "up" : vsReg < -0.05 ? "dn" : ""}">${vsReg == null ? "-" : (vsReg > 0 ? "+" : "") + vsReg.toFixed(1) + "%"}</b><small>지역 평균 ${regPPA ? Math.round(regPPA).toLocaleString() + "만" : "-"}</small></div>
-      <div class="st"><span>거래 · ${pl}</span><b class="num">${okP.length}건</b><small>취소 ${tr.filter(r => r[4] && r[0] >= from).length}건 별도</small></div>
+      <div class="st"><span>거래 · ${pl}</span><b class="num">${okP.length}건</b><small>${(() => { const a = tr.filter(r => r[4] === 1 && r[0] >= from).length, b = tr.filter(r => r[4] === 2 && r[0] >= from).length; return `취소 ${a}건${b ? ` · 시세 제외 ${b}건` : ""} 별도`; })()}</small></div>
       <div class="st"><span>3년 최고가</span><b class="num">${won(maxR[3])}</b><small>${ymd(maxR[0])} · ${maxR[2]}층</small></div>`
       : `<div class="st" style="grid-column:1/-1"><span>${pl} 동안 이 면적의 정상 거래가 없습니다. 3년으로 바꿔 보세요.</span></div>`;
     if (ok.length || jsAll.length) tradeFig($("#cf"), ok, hiSet, jsAll); else $("#cf svg").innerHTML = "";
@@ -606,7 +638,7 @@ async function viewComplex(code, seq, wantType, kind) {
     const renderT = () => {
       $("#tb").innerHTML = desc.slice(0, shown).map(r => isRent ? rentLi(r) : (() => { const d = String(r[0]); return `<div class="li"><span class="dt num"><b>${+d.slice(6)}</b>${d.slice(2, 4)}.${+d.slice(4, 6)}월</span>
         <span class="nm"><b class="num" style="font-weight:600">${r[2]}층${isS ? "" : r[6] ? ` · ${esc(r[6])}${/동$/.test(r[6]) ? "" : "동"}` : ""}</b><span class="num">${r[1]}㎡${isS ? ` · ${r[6] === "입" ? "입주권" : "분양권"}` : ""}</span></span>
-        <span class="pr num"><b class="${r[4] ? "cx" : ""}">${won(r[3])}</b>${r[4] ? '<span class="bdg b-cx">취소</span>' : hiSet.has(r) ? '<span class="bdg b-hi">신고가</span>' : ""}${r[5] ? '<span class="bdg b-dr">직거래</span>' : ""}</span></div>`; })()).join("") || `<div class="msg">거래가 없습니다.</div>`;
+        <span class="pr num"><b class="${r[4] ? "cx" : ""}">${won(r[3])}</b>${r[4] ? `<span class="bdg b-cx" ${r[4] === 2 ? 'title="같은 평형 앞뒤 3개월 시세에서 크게 벗어나 시세 계산에서 뺀 거래"' : ""}>${r[4] === 2 ? "시세 제외" : "취소"}</span>` : hiSet.has(r) ? '<span class="bdg b-hi">신고가</span>' : ""}${r[5] ? '<span class="bdg b-dr">직거래</span>' : ""}</span></div>`; })()).join("") || `<div class="msg">거래가 없습니다.</div>`;
       $("#tm").style.display = shown < desc.length ? "block" : "none";
     };
     $("#tm").onclick = () => { shown += 20; renderT(); };
