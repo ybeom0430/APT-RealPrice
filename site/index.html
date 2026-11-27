@@ -1314,7 +1314,7 @@ function cityGroups(sd) {  // 경기의 구가 있는 시(고양덕양·고양�
   return [...out.entries()].map(([k, rs]) => ({ k, rs, multi: rs.length > 1 })).sort((a, b) => gName(a).localeCompare(gName(b)));
 }
 const gName = g => g.multi ? g.k + "시" : rName(g.rs[0]);
-const rName = r => r.lc ? r.name.replace(new RegExp(`^${r.sido}\\s*`), "") || r.name : r.sido === "경기" ? (r.name.length > 2 && regions.filter(x => x.sido === "경기" && x.name.slice(0, 2) === r.name.slice(0, 2)).length > 1 ? r.name.slice(2) + "구" : r.name + (GUN.has(r.name) ? "군" : "시")) : r.sido === "인천" ? r.name.replace(/^인천/, "") : r.name;
+const rName = r => r.lc ? r.name.replace(new RegExp(`^${r.sido}\\s+`), "") || r.name : r.sido === "경기" ? (r.name.length > 2 && regions.filter(x => x.sido === "경기" && x.name.slice(0, 2) === r.name.slice(0, 2)).length > 1 ? r.name.slice(2) + "구" : r.name + (GUN.has(r.name) ? "군" : "시")) : r.sido === "인천" ? r.name.replace(/^인천/, "") : r.name;
 /* 지도 범위 표시: 시·군·구를 고르면 동 경계를 가는 선으로, 동을 고르면 그 동만 칠하고 그 동 단지만 보인다 */
 let scope = null, shapes = [];
 const inPoly = (la, lo, ring) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [y1, x1] = ring[i], [y2, x2] = ring[j]; if ((y1 > la) !== (y2 > la) && lo < (x2 - x1) * (la - y1) / (y2 - y1) + x1) c = !c; } return c; };
