@@ -122,6 +122,9 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .trow small{display:block;font-size:12px;color:var(--ink3)} .trow .rt{text-align:right;white-space:nowrap} .trow .rt b{font-size:15px}
 .hbar{display:grid;grid-template-columns:72px minmax(0,1fr) 44px;gap:8px;align-items:center;padding:8px 0;font-size:14px} .hbar span{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hbar i{height:10px;background:var(--bg);border-radius:5px;overflow:hidden} .hbar em{display:block;height:100%;background:var(--up);opacity:.75;border-radius:5px} .hbar b{text-align:right;font-size:13px}
+.crb{font-weight:700;color:var(--ink2);display:inline} .crb.hi{color:var(--up)} .crb.lo{color:var(--down)}
+.crsum{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 12px} .crsum>div{flex:1;min-width:150px;background:var(--bg);border-radius:12px;padding:12px 14px}
+.crsum span{display:block;font-size:12px;color:var(--ink3)} .crsum b{font-size:22px} .crsum small{display:block;font-size:12px;color:var(--ink3);margin-top:2px}
 .hiall{display:block;margin-top:10px;text-align:center;padding:10px;border-radius:10px;background:var(--up-wk);color:var(--up);font-weight:700;font-size:14px}
 .hig{margin-top:14px} .hig h3{display:flex;justify-content:space-between;align-items:baseline;font-size:16px;margin:0 0 4px;padding:10px 2px 6px;border-bottom:2px solid var(--ink)}
 .hig h3 a{color:var(--ink)} .hig h3 small{font-size:13px;color:var(--up);font-weight:700}
@@ -956,10 +959,13 @@ const AST = { "청약 중": "b-hi", "청약 예정": "b-new", "청약 마감": "
 const YM = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 7).replace("-", "");
 const md2 = d => d ? `${+d.slice(5, 7)}.${+d.slice(8, 10)}` : "";
 const priceRange = m => { const ps = m.map(x => x.p).filter(Boolean); if (!ps.length) return ""; const a = Math.min(...ps), b = Math.max(...ps); return a === b ? wonS(a) : `${wonS(a)}~${wonS(b)}`; };
+/* 청약 경쟁률 표기: 1순위 평균(일반공급), 미달이면 '1순위 미달' */
+const crText = (c, lo = "1순위 미달") => c == null ? "" : c < 1 ? lo : `${c >= 100 ? Math.round(c) : c.toFixed(c >= 10 ? 1 : 2)} : 1`;
+const rateTxt = r => !r || r === "-" ? "-" : /△/.test(r) ? `미달 ${r.replace(/[^\d]/g, "")}` : `${(+r) >= 100 ? Math.round(+r) : (+r).toFixed(2)} : 1`;
 function applyRows(L, showRegion) {
   return L.map(x => { const reg = byCode[x.g], when = x.st === "청약 예정" || x.st === "청약 중" ? `청약 ${md2(x.sp)}~${md2(x.re)}`
       : x.st === "청약 마감" ? `청약 마감 · 계약 ${md2(x.cb)}~` : x.st === "계약 예정" || x.st === "계약 중" ? `계약 ${md2(x.cb)}~${md2(x.ce)}` : `공고 ${x.pb.slice(2, 4)}.${+x.pb.slice(5, 7)}`;
-    return `<a class="li" href="#/a/${x.no}"><span class="nm"><b>${esc(x.n)}</b><span><i class="chb ${(CH[x.ch] || CH["청약홈"])[1]}">${x.ch === "민간참여" ? "공공" : x.ch}</i>${showRegion ? (reg ? esc(reg.name) : esc(x.sido)) + " · " : ""}${x.hh ? x.hh.toLocaleString() + "세대 · " : ""}${when}</span></span>
+    return `<a class="li" href="#/a/${x.no}"><span class="nm"><b>${esc(x.n)}</b><span><i class="chb ${(CH[x.ch] || CH["청약홈"])[1]}">${x.ch === "민간참여" ? "공공" : x.ch}</i>${showRegion ? (reg ? esc(reg.name) : esc(x.sido)) + " · " : ""}${x.hh ? x.hh.toLocaleString() + "세대 · " : ""}${when}${x.cr != null ? ` · <b class="crb ${x.cr < 1 ? "lo" : x.cr >= 10 ? "hi" : ""}">${x.cr < 1 ? "1순위 미달" : "경쟁률 " + crText(x.cr)}</b>` : ""}</span></span>
       <span class="pr num"><b>${priceRange(x.m)}</b><span class="bdg ${AST[x.st]}">${x.st === "분양 완료" && x.mv && x.mv >= YM ? `입주 ${x.mv.slice(2, 4)}.${+x.mv.slice(4)} 예정` : x.st}</span></span></a>`; }).join("");
 }
 async function viewApply(no) {
@@ -986,6 +992,19 @@ async function viewApply(no) {
     <div class="hero"><span class="lbl">지금 단계 · 신청: <b style="color:var(--ink)">${(CH[x.ch] || CH["청약홈"])[0]}</b>${x.ch === "LH" ? ` <a href="https://apply.lh.or.kr" target="_blank" rel="noopener" style="color:var(--teal-dk)">apply.lh.or.kr ↗</a>` : x.ch === "청약홈" ? ` <a href="https://www.applyhome.co.kr" target="_blank" rel="noopener" style="color:var(--teal-dk)">applyhome.co.kr ↗</a>` : " (공고문에서 신청처 확인)"}</span><div class="price" style="font-size:30px">${x.st}</div>
       <div class="tl">${steps.map(([k, v]) => { const d = v.slice(0, 10), past = d < today; return `<div class="${past ? "past" : ""}"><span>${k}</span><b class="num">${v.replace(/-/g, ".")}</b></div>`; }).join("")}</div></div>
     ${p84 && near ? `<div class="brief"><h3>주변 새 아파트와 비교</h3><ul><li>이 단지 84㎡ 최고 분양가는 <b>${won(p84)}</b>이에요. ${esc(reg.name)}에서 ${near.y0}년 이후 준공한 아파트 ${near.n}곳의 84㎡ 최근 거래가 중간값은 <b>${won(Math.round(near.v))}</b>로, 분양가가 <b class="${p84 > near.v ? "up" : "dn"}">${Math.abs((p84 / near.v - 1) * 100).toFixed(0)}% ${p84 > near.v ? "높아요" : "낮아요"}</b>.</li><li>입지·브랜드·입주 시기가 달라 단순 비교는 참고용이에요. 단지별 시세는 <a href="#/r/${reg.code}">${esc(reg.name)} 단지 목록</a>에서 볼 수 있어요.</li></ul></div>` : ""}
+    ${(() => { const ms = x.m.filter(m => m.g || m.s), G = ms.reduce((a, m) => a + (m.g || 0), 0), Q1 = ms.reduce((a, m) => a + (m.q1 || 0), 0), Q2 = ms.reduce((a, m) => a + (m.q2 || 0), 0),
+        S = ms.reduce((a, m) => a + (m.s || 0), 0), SQ = ms.reduce((a, m) => a + (m.sq || 0), 0), hasG = ms.some(m => m.q1 != null);
+      if (!ms.length) return `<section class="card"><div class="card-h"><h2>청약 경쟁률</h2></div><p class="sub" style="margin:0">${x.st === "청약 예정" ? "청약 접수가 끝나면 경쟁률이 나와요." : "청약홈 경쟁률 자료에 이 공고가 아직 없어요."}</p></section>`;
+      return `<section class="card"><div class="card-h"><h2>청약 경쟁률</h2><span class="sub" style="margin:0">청약홈 접수 결과</span></div>
+        <div class="crsum">
+          ${hasG ? `<div><span>일반공급 1순위</span><b class="num" style="color:${x.cr < 1 ? "var(--down)" : "var(--up)"}">${crText(x.cr)}</b><small>${G.toLocaleString()}세대에 ${Q1.toLocaleString()}건${Q2 ? ` · 2순위 ${Q2.toLocaleString()}건` : ""}</small></div>` : `<div><span>일반공급</span><b style="font-size:16px">접수 전·집계 중</b><small>1순위 접수가 끝나면 나와요</small></div>`}
+          ${S ? `<div><span>특별공급 신청</span><b class="num" style="color:${SQ < S ? "var(--down)" : "var(--ink)"}">${crText(SQ / S, "미달")}</b><small>${S.toLocaleString()}세대에 ${SQ.toLocaleString()}건</small></div>` : ""}
+        </div>
+        <div class="scroll"><table><thead><tr><th>타입(전용)</th><th class="r">일반공급</th><th class="r">1순위 접수</th><th class="r">해당지역</th><th class="r">기타지역</th><th class="r">특별공급 신청</th></tr></thead><tbody>
+        ${ms.map(m => `<tr><td><b>${esc(m.ty)}</b></td><td class="r num">${m.g ? m.g.toLocaleString() : "-"}</td><td class="r num">${m.q1 != null ? m.q1.toLocaleString() : "-"}</td>
+          <td class="r num ${/△/.test(m.rh || "") ? "dn" : ""}">${rateTxt(m.rh)}</td><td class="r num ${/△/.test(m.ro || "") ? "dn" : ""}">${rateTxt(m.ro)}</td><td class="r num">${m.s ? `${(m.sq || 0).toLocaleString()} / ${m.s}` : "-"}</td></tr>`).join("")}
+        </tbody></table></div>
+        <p class="sub" style="margin:8px 0 0;font-size:12px">1순위 경쟁률 = 1순위 접수(해당+기타지역) ÷ 일반공급 세대. 해당지역에서 미달이면 남은 세대를 기타지역에 배정해 따로 셉니다. 은행 전산 사정으로 청약홈 최종 정보와 조금 다를 수 있어요.</p></section>`; })()}
     <section class="card"><div class="card-h"><h2>주택형별 분양가</h2><span class="sub" style="margin:0">최고 분양가 · 만원</span></div>
       <div class="scroll"><table><thead><tr><th>타입(전용)</th><th class="r">공급(평)</th><th class="r">공급세대</th><th class="r">최고 분양가</th><th class="r">평당</th></tr></thead><tbody>
       ${x.m.map(m => `<tr><td class="num"><b>${Math.floor(m.ex)}${esc(m.ty.replace(/^[\d.]+/, ""))}</b> <span style="color:var(--ink3);font-size:12px">${m.ex.toFixed(2)}㎡</span></td><td class="r num">${m.sup ? `${m.sup.toFixed(2)}㎡(${Math.round(m.sup / 3.3058)})` : "-"}</td><td class="r num">${m.n ? m.n.toLocaleString() : "-"}</td><td class="r num"><b>${m.p ? won(m.p) : "-"}</b></td><td class="r num">${m.p && m.sup ? Math.round(m.p / (m.sup / 3.3058)).toLocaleString() + "만" : "-"}</td></tr>`).join("")}
