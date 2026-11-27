@@ -106,7 +106,7 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .back svg{width:16px;height:16px;stroke:var(--ink)}
 .crumb{min-height:32px}
 .mk.pin{background:var(--char);color:#fff;font-weight:700;font-size:13px;padding:6px 10px} .mk.pin:after{border-top-color:var(--char)}
-.hin{display:block;font-size:11.5px;color:var(--up);font-weight:600;margin-top:2px} .hin s{color:var(--ink3);text-decoration:none;font-weight:500}
+.li .nm .hin{display:block;font-size:12px} .hin s{white-space:nowrap} .hin{display:block;font-size:11.5px;color:var(--up);font-weight:600;margin-top:2px} .hin s{color:var(--ink3);text-decoration:none;font-weight:500}
 .few{display:inline-block;font-size:10px;font-weight:700;color:#8B6B00;background:#FFF4D6;border-radius:5px;padding:1px 5px;margin-left:4px;vertical-align:1px;white-space:nowrap}
 .tsum{margin:0 0 12px;font-size:15px;color:var(--ink2)} .tsum b{color:var(--ink)}
 .today3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px} .today3 h3{font-size:14px;margin:0 0 6px;color:var(--ink2)}
@@ -346,6 +346,7 @@ const wonS = v => !v ? "0" : v < 10000 ? `${(v / 1000).toFixed(1).replace(/\.0$/
 const ymd = n => { const s = String(n); return `${s.slice(0, 4)}.${s.slice(4, 6)}.${s.slice(6)}`; };
 const typeOf = a => Math.floor(a);
 const pyeong = a => Math.round(a / 3.3058 * 1.33);
+const sqp = t => `${t}\u2060㎡\u2060(\u2060${pyeong(t)}\u2060평)`;  // 목록용: 전용면적 + 어림 평형
 /* 공유 카드: 단지 요약을 이미지(1080×1350)로 만들어 카톡 등으로 보낸다 */
 let shareState = null;
 function wrapText(ctx, text, maxW) {
@@ -518,7 +519,7 @@ function mountToday(items, scopeName) {
   const S = daySummary(items, todayDay); if (!S.ok.length) { box.remove(); return; }
   const hiScope = SIDO.includes(scopeName) ? `/s/${scopeName}` : "";
   const md_ = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
-  const lnk = x => `#/c/${x.g}/${encodeURIComponent(x.s)}/${typeOf(x.a)}`, where = x => `${esc(byCode[x.g]?.name || "")} · ${typeOf(x.a)}㎡ · ${x.f}층`;
+  const lnk = x => `#/c/${x.g}/${encodeURIComponent(x.s)}/${typeOf(x.a)}`, where = x => `${esc(byCode[x.g]?.name || "")} · ${sqp(typeOf(x.a))} · ${x.f}층`;
   const row = (x, i, right) => `<a class="trow" href="${lnk(x)}"><span class="rk">${i + 1}</span><span class="nm"><b title="${esc(x.n)}">${esc(cleanN(x.n))}</b><small>${where(x)}</small></span><span class="rt num">${right}</span></a>`;
   const mx = S.hot.length ? S.hot[0][1] : 1;
   box.innerHTML = `<div class="card-h"><h2>${esc(scopeName)} · 새로 신고된 거래</h2>
@@ -551,7 +552,7 @@ async function viewHighs(day, code, sd) {
   const groups = {}; L.forEach(x => (groups[x.g] = groups[x.g] || []).push(x));
   const order = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length || byCode[a].name.localeCompare(byCode[b].name));
   const row = x => { const d = String(x.dt), p = pct(x);
-    return `<a class="hirow" href="#/c/${x.g}/${encodeURIComponent(x.s)}/${typeOf(x.a)}"><span><b title="${esc(x.n)}">${esc(cleanN(x.n))}</b><small>${typeOf(x.a)}㎡ · ${x.f}층 · ${+d.slice(4, 6)}월 ${+d.slice(6)}일 계약${x.pd ? ` · 이전 기록 ${String(x.pd).slice(2, 4)}.${String(x.pd).slice(4, 6)}` : ""}</small></span>
+    return `<a class="hirow" href="#/c/${x.g}/${encodeURIComponent(x.s)}/${typeOf(x.a)}"><span><b title="${esc(x.n)}">${esc(cleanN(x.n))}</b><small>${sqp(typeOf(x.a))} · ${x.f}층 · ${+d.slice(4, 6)}월 ${+d.slice(6)}일 계약${x.pd ? ` · 이전 기록 ${String(x.pd).slice(2, 4)}.${String(x.pd).slice(4, 6)}` : ""}</small></span>
       <span class="r"><b class="num">${won(x.v)}</b>${p != null ? `<small><span class="p">+${p.toFixed(1)}%</span> · 이전 ${won(x.pv)}</small>` : `<small>첫 기록 대비 비교 없음</small>`}</span></a>`; };
   const grp = g => `<div class="hig"><h3><a href="#/m/${g}">${esc(byCode[g].name)} ›</a><small>신고가 ${groups[g].length}건</small></h3>${groups[g].slice().sort(sorter).map(row).join("")}</div>`;
   const bySd = SIDO.map(k => [k, order.filter(g => byCode[g].sido === k)]).filter(([, gs]) => gs.length);
@@ -594,7 +595,7 @@ async function makeDayCard(S, scopeName) {
     font(500, 24); x.fillStyle = "#8B919A"; x.fillText(fit(sub, 520), P + 44, yy + 36);
     x.textAlign = "right"; font(800, 36); x.fillStyle = col || "#22252A"; x.fillText(right, W - P, yy + 2);
     font(500, 24); x.fillStyle = "#8B919A"; x.fillText(rsub, W - P, yy + 36); x.textAlign = "left"; };
-  const where = t => `${byCode[t.g]?.name || ""} · ${typeOf(t.a)}㎡ · ${t.f}층`;
+  const where = t => `${byCode[t.g]?.name || ""} · ${sqp(typeOf(t.a))} · ${t.f}층`;
   y = 400; sec("가장 크게 뛴 신고가", y); y += 80;
   if (S.jump.length) S.jump.forEach((t, i) => { line(i, cleanN(t.n), where(t), `+${((t.v / t.pv - 1) * 100).toFixed(1)}%`, `${won(t.pv)} → ${won(t.v)}`, y, "#E5383B"); y += 96; });
   else { font(500, 26); x.fillStyle = "#8B919A"; x.fillText("신고가가 없어요", P, y); y += 96; }
@@ -802,7 +803,7 @@ async function viewPlace(la, lo, name) {
   const dist = d => d < 1 ? Math.round(d * 100) * 10 + "m" : d.toFixed(1) + "km";
   const short = v => v >= 10000 ? (v / 10000).toFixed(1).replace(/\.0$/, "") + "억" : Math.round(v / 1000) / 10 + "천";
   const secA = `<section class="card"><div class="card-h"><h2>실거래 단지</h2><span class="sub" style="margin:0">반경 1km · ${cx.length}곳</span></div>
-    <div class="plist">${cx.length ? cx.slice(0, 60).map(([d, c]) => `<a href="#/c/${c[3]}/${encodeURIComponent(c[4])}"><span><b>${esc(c[2])}</b><small>${esc(byCode[c[3]]?.name || "")} ${esc(c[9] || "")}${c[8] ? ` · ${c[8].toLocaleString()}세대` : ""} · ${dist(d)}</small></span><span class="r num"><b>${short(c[5])}</b><small>최근 ${c[6]}㎡</small></span></a>`).join("") : `<div class="msg">1km 안에 거래된 아파트가 없어요.</div>`}</div></section>`;
+    <div class="plist">${cx.length ? cx.slice(0, 60).map(([d, c]) => `<a href="#/c/${c[3]}/${encodeURIComponent(c[4])}"><span><b>${esc(c[2])}</b><small>${esc(byCode[c[3]]?.name || "")} ${esc(c[9] || "")}${c[8] ? ` · ${c[8].toLocaleString()}세대` : ""} · ${dist(d)}</small></span><span class="r num"><b>${short(c[5])}</b><small>최근 ${sqp(c[6])}</small></span></a>`).join("") : `<div class="msg">1km 안에 거래된 아파트가 없어요.</div>`}</div></section>`;
   const secB = `<section class="card"><div class="card-h"><h2>분양·입주 예정</h2><span class="sub" style="margin:0">반경 2km · ${locs.length}곳</span></div>
     ${locs.length ? applyRows(locs.map(([, x]) => x), true) : `<div class="msg">2km 안에 분양 중이거나 입주 예정인 단지가 없어요.</div>`}</section>`;
   show(`<div class="crumb">${backBtn(up)}<a href="${up}">수도권</a><span>›</span><span>검색</span></div>
@@ -872,28 +873,6 @@ function tipAt(fig, x, y, html) { const t = $(".tip", fig); t.innerHTML = html; 
 const hideTip = fig => { $(".tip", fig).style.display = "none"; };
 const figHTML = (id, h) => `<div class="fig" id="${id}" style="--h:${h}px"><svg></svg><div class="tip"></div></div>`;
 
-function volFig(el, vol, med) {
-  mountFig(el, (W, H) => {
-    const L = 6, R = med ? 42 : 6, T = 8, B = 22;
-    const n = vol.length, bw = (W - L - R) / n, vmax = Math.max(...vol) * 1.1 || 1;
-    const yV = v => T + (1 - v / vmax) * (H - T - B);
-    const meds = (med || []).filter(Boolean);
-    let lo = 0, hi = 1, st = 1;
-    if (meds.length) { st = niceStep((Math.max(...meds) - Math.min(...meds)) / 3 || 1000); lo = Math.max(0, Math.floor(Math.min(...meds) / st) * st - st); hi = Math.ceil(Math.max(...meds) / st) * st + st; }
-    const yM = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
-    let s = "";
-    if (meds.length) for (let v = lo; v <= hi + 1; v += st) s += `<line x1="${L}" x2="${W - R}" y1="${yM(v)}" y2="${yM(v)}" stroke="#EEF0F2"/><text x="${W - R + 5}" y="${yM(v) + 4}" font-size="11" fill="#8B919A">${wonS(v)}</text>`;
-    vol.forEach((v, i) => { s += `<rect x="${(L + i * bw + bw * .15).toFixed(1)}" y="${yV(v).toFixed(1)}" width="${(bw * .7).toFixed(1)}" height="${Math.max(0, H - B - yV(v)).toFixed(1)}" rx="2" fill="${med ? "#BFE3E6" : "#0E7C86"}" fill-opacity="${i === n - 1 ? .4 : med ? 1 : .85}"/>`; });
-    meta.months.forEach((m, i) => { if (m % 100 === 1) s += `<text x="${L + i * bw + bw / 2}" y="${H - 5}" font-size="11" text-anchor="middle" fill="#8B919A">${Math.floor(m / 100)}</text>`; });
-    if (med) s += `<polyline points="${med.map((v, i) => v ? `${(L + i * bw + bw / 2).toFixed(1)},${yM(v).toFixed(1)}` : null).filter(Boolean).join(" ")}" fill="none" stroke="#0A6A73" stroke-width="2.2" stroke-linejoin="round"/>`;
-    s += `<rect x="${L}" y="${T}" width="${Math.max(0, W - L - R)}" height="${H - T - B}" fill="transparent" class="hit"/>`;
-    $("svg", el).innerHTML = s;
-    const hit = $(".hit", el);
-    hit.onmousemove = e => { const r = el.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left - L) / bw))), m = meta.months[i];
-      tipAt(el, L + i * bw + bw / 2, yV(vol[i]), `${Math.floor(m / 100)}년 ${m % 100}월<br>거래 <b>${vol[i].toLocaleString()}건</b>${med && med[i] ? `<br>84㎡ 중간값 <b>${won(med[i])}</b>` : ""}${i === n - 1 ? "<br>신고 진행 중" : ""}`); };
-    hit.onmouseleave = () => hideTip(el);
-  });
-}
 const JC = "#D08A1E";
 function tradeFig(el, ok, hiSet, js = [], ex = []) {
   mountFig(el, (W, H) => {
@@ -1050,23 +1029,6 @@ function trendFig(el, series, colors) {  // series: {이름: [36개월 값|null]
     hit.onmouseleave = () => hideTip(el);
   });
 }
-function stackFig(el, series) {  // 시·도별 월 거래량 쌓은 막대
-  mountFig(el, (W, H) => {
-    const L = 6, R = 6, T = 8, B = 22, n = meta.months.length, bw = (W - L - R) / n, keys = ["경기", "서울", "인천"].filter(k => series[k]);
-    const tot = meta.months.map((_, i) => keys.reduce((a, k) => a + series[k][i], 0)), vmax = Math.max(...tot) * 1.08 || 1;
-    const y = v => (H - T - B) * v / vmax;
-    let s = "";
-    meta.months.forEach((m, i) => { let base = H - B;
-      keys.forEach(k => { const h = y(series[k][i]); base -= h; s += `<rect x="${(L + i * bw + bw * .15).toFixed(1)}" y="${base.toFixed(1)}" width="${(bw * .7).toFixed(1)}" height="${h.toFixed(1)}" fill="${SC[k]}" fill-opacity="${i === n - 1 ? .35 : .85}"/>`; });
-      if (m % 100 === 1) s += `<text x="${L + i * bw + bw / 2}" y="${H - 5}" font-size="11" text-anchor="middle" fill="#8B919A">${Math.floor(m / 100)}</text>`; });
-    s += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" class="hit"/>`;
-    $("svg", el).innerHTML = s;
-    const hit = $(".hit", el);
-    hit.onmousemove = e => { const r = el.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left - L) / bw))), m = meta.months[i];
-      tipAt(el, L + i * bw + bw / 2, H - B - y(tot[i]), `${Math.floor(m / 100)}년 ${m % 100}월 · <b>${tot[i].toLocaleString()}건</b><br>${keys.map(k => `${k} ${series[k][i].toLocaleString()}`).join(" · ")}${i === n - 1 ? "<br>신고 진행 중" : ""}`); };
-    hit.onmouseleave = () => hideTip(el);
-  });
-}
 async function viewHome() {
   document.title = "집도장 · 수도권 아파트 실거래가";
   let recent; try { recent = await getJSON("data/recent.json"); } catch (e) { return fail(); }
@@ -1093,10 +1055,8 @@ async function viewHome() {
     </div>
     <div class="hgrid">
       ${isNew ? `<section class="card s12" id="today"></section>` : ""}
-      <section class="card s7"><div class="card-h"><h2>84㎡ 거래가 흐름</h2><div class="lg">${Object.keys(SC).filter(k => sp[k]).map(k => `<span><i style="background:${SC[k]}"></i>${k}</span>`).join("")}</div></div>
+      <section class="card s12"><div class="card-h"><h2>84㎡ 거래가 흐름</h2><div class="lg">${Object.keys(SC).filter(k => sp[k]).map(k => `<span><i style="background:${SC[k]}"></i>${k}</span>`).join("")}</div></div>
         ${figHTML("hp", 230)}<p class="sub" style="margin:6px 0 0;font-size:12px">달마다 거래된 전용 84㎡의 중간 가격 · 그달 어떤 단지가 거래됐는지에 따라 흔들릴 수 있어요 · 신고 중인 이번 달은 빼고 그렸어요</p></section>
-      <section class="card s5"><div class="card-h"><h2>월별 거래량</h2><div class="lg">${["경기", "서울", "인천"].filter(k => sv[k]).map(k => `<span><i class="sq" style="background:${SC[k]}"></i>${k}</span>`).join("")}</div></div>
-        ${figHTML("hv", 230)}<p class="sub" style="margin:6px 0 0;font-size:12px">3년 · 흐린 막대는 아직 신고 중인 이번 달</p></section>
       <section class="card s12"><div class="card-h"><h2>지역 순위</h2><select id="rks" aria-label="순위 기준">${RANK.map(([k, l]) => `<option value="${k}" ${k === rankKey ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div class="cols3">${["서울", "경기", "인천"].map(k => `<div><h3>${k}</h3><div id="rk-${k}"></div></div>`).join("")}</div></section>
       <section class="card s7">
@@ -1111,7 +1071,6 @@ async function viewHome() {
     </div>
     <p class="foot">자료: 국토교통부 아파트 매매·전월세·분양권 실거래가, 한국부동산원 청약홈(공공데이터포털). 계약일 기준이며 신고 기한이 30일이라 최근 거래는 더 늘어납니다. 취소된 거래와 시세와 크게 다른 거래는 가격 계산에서 뺐습니다. 신고가는 최근 3년 자료 안에서 같은 평형의 이전 최고가를 넘은 거래, 지역 1년 변동은 같은 단지끼리 비교한 변동률의 중간값이며, 비교할 수 있는 단지가 적은 곳은 <span class="few">거래 적음</span>으로 표시했습니다(몇 건에 크게 흔들릴 수 있음).</p>`);
   if (Object.keys(sp).length) trendFig($("#hp"), Object.fromEntries(Object.keys(SC).filter(k => sp[k]).map(k => [k, sp[k]])));
-  if (Object.keys(sv).length) stackFig($("#hv"), sv); else volFig($("#hv"), meta.vol, null);
   const drawRank = () => ["서울", "경기", "인천"].forEach(sd => {
     const list = regions.filter(r => r.sido === sd && rv(r, rankKey) != null).sort((a, b) => rv(b, rankKey) - rv(a, rankKey));
     const mx = Math.max(...list.map(r => Math.abs(rv(r, rankKey))), 1);
@@ -1126,8 +1085,8 @@ async function viewHome() {
     const items = recent.items.filter(x => !recentHi || x.h);
     $("#rl").innerHTML = items.slice(0, shown).map(x => { const r = byCode[x.g], d = String(x.dt);
       return `<a class="li" href="#/c/${x.g}/${encodeURIComponent(x.s)}/${typeOf(x.a)}"><span class="dt num"><b>${+d.slice(6)}</b>${+d.slice(4, 6)}월</span>
-        <span class="nm"><b>${esc(x.n)}</b><span>${esc(r ? r.name : "")} · ${typeOf(x.a)}㎡ · ${x.f}층</span></span>
-        <span class="pr num"><b class="${x.x ? "cx" : ""}">${won(x.v)}</b>${x.x ? `<span class="bdg b-cx">${x.x === 2 ? "시세 제외" : "취소"}</span>` : x.h ? `<span class="bdg b-hi">신고가</span>${hiNote(x.pv, x.pd, x.v)}` : ""}</span></a>`; }).join("") || `<div class="msg">해당 거래가 없습니다.</div>`;
+        <span class="nm"><b>${esc(x.n)}</b><span>${esc(r ? r.name : "")} · ${sqp(typeOf(x.a))} · ${x.f}층</span>${x.h && !x.x ? hiNote(x.pv, x.pd, x.v) : ""}</span>
+        <span class="pr num"><b class="${x.x ? "cx" : ""}">${won(x.v)}</b>${x.x ? `<span class="bdg b-cx">${x.x === 2 ? "시세 제외" : "취소"}</span>` : x.h ? `<span class="bdg b-hi">신고가</span>` : ""}</span></a>`; }).join("") || `<div class="msg">해당 거래가 없습니다.</div>`;
     $("#rm").style.display = shown < items.length ? "block" : "none";
   };
   const drawSum = () => {
@@ -1201,9 +1160,8 @@ async function viewSido(sd) {
     </div>
     <div class="hgrid">
       ${recent.mode === "new" ? `<section class="card s12" id="today"></section>` : ""}
-      <section class="card s7"><div class="card-h"><h2>84㎡ 거래가 흐름</h2><div class="lg">${SIDO.filter(k => (meta.sp || {})[k]).map(k => `<span><i style="background:${k === sd ? SC[k] : "#B9BFC7"}"></i>${k}</span>`).join("")}</div></div>
+      <section class="card s12"><div class="card-h"><h2>84㎡ 거래가 흐름</h2><div class="lg">${SIDO.filter(k => (meta.sp || {})[k]).map(k => `<span><i style="background:${k === sd ? SC[k] : "#B9BFC7"}"></i>${k}</span>`).join("")}</div></div>
         ${figHTML("sp3", 230)}<p class="sub" style="margin:6px 0 0;font-size:12px">회색 점선은 다른 시·도 · 신고 중인 이번 달은 빼고 그렸어요</p></section>
-      <section class="card s5"><div class="card-h"><h2>월별 거래량</h2><span class="sub" style="margin:0">3년 · 이번 달은 신고 중</span></div>${figHTML("sv3", 230)}</section>
       <section class="card s7"><div class="card-h"><h2>시·군·구 비교</h2><span class="sub" style="margin:0">누르면 그 지역 시장 흐름 · 제목을 누르면 정렬</span></div>
         <div class="dl" id="sdt"></div></section>
       <section class="card s5"><div class="card-h"><h2>청약 일정</h2><a href="#/bunyang" class="sub" style="margin:0;color:var(--teal-dk);font-weight:700">전체 보기 ›</a></div>${applyRows(soon.slice(0, 8), true) || `<div class="msg">예정된 청약이 없어요.</div>`}</section>
@@ -1213,7 +1171,6 @@ async function viewSido(sd) {
   mountScope(); mountToday(items, sd);
   const ser = {}, col = {}; SIDO.forEach(k => { if ((meta.sp || {})[k]) { ser[k] = meta.sp[k]; col[k] = k === sd ? SC[k] : "#B9BFC7"; } });
   if (sp) trendFig($("#sp3"), ser, col);
-  if (sv) volFig($("#sv3"), sv, null);
   const drawT = () => {
     const v = (r, k) => k === "name" ? r.name : k === "v3" ? r.v3 : r[k];
     const L = rs.slice().sort((a, b) => sdSort === "name" ? a.name.localeCompare(b.name) : (v(b, sdSort) ?? -1e9) - (v(a, sdSort) ?? -1e9));
@@ -1224,7 +1181,7 @@ async function viewSido(sd) {
   drawT();
   let shown = 10;
   const drawR = () => { $("#srl").innerHTML = items.slice(0, shown).map(x => { const r = byCode[x.g], d = String(x.dt);
-      return `<a class="li" href="#/c/${x.g}/${encodeURIComponent(x.s)}/${typeOf(x.a)}"><span class="dt num"><b>${+d.slice(6)}</b>${+d.slice(4, 6)}월</span><span class="nm"><b>${esc(x.n)}</b><span>${esc(r.name)} · ${typeOf(x.a)}㎡ · ${x.f}층</span></span><span class="pr num"><b class="${x.x ? "cx" : ""}">${won(x.v)}</b>${x.x ? `<span class="bdg b-cx">${x.x === 2 ? "시세 제외" : "취소"}</span>` : x.h ? `<span class="bdg b-hi">신고가</span>${hiNote(x.pv, x.pd, x.v)}` : ""}</span></a>`; }).join("") || `<div class="msg">새로 신고된 거래가 없어요.</div>`;
+      return `<a class="li" href="#/c/${x.g}/${encodeURIComponent(x.s)}/${typeOf(x.a)}"><span class="dt num"><b>${+d.slice(6)}</b>${+d.slice(4, 6)}월</span><span class="nm"><b>${esc(x.n)}</b><span>${esc(r.name)} · ${sqp(typeOf(x.a))} · ${x.f}층</span>${x.h && !x.x ? hiNote(x.pv, x.pd, x.v) : ""}</span><span class="pr num"><b class="${x.x ? "cx" : ""}">${won(x.v)}</b>${x.x ? `<span class="bdg b-cx">${x.x === 2 ? "시세 제외" : "취소"}</span>` : x.h ? `<span class="bdg b-hi">신고가</span>` : ""}</span></a>`; }).join("") || `<div class="msg">새로 신고된 거래가 없어요.</div>`;
     $("#srm").style.display = shown < items.length ? "block" : "none"; };
   $("#srm").onclick = () => { shown += 20; drawR(); }; drawR();
 }
@@ -1277,23 +1234,21 @@ async function viewScope(code, dong) {
       </div>
     </div>
     <div class="hgrid">
-      <section class="card s7"><div class="card-h"><h2>84㎡ 거래가 흐름</h2><div class="lg"><span><i style="background:${SC[reg.sido] === "#22252A" ? "#0E7C86" : SC[reg.sido] || "#0E7C86"}"></i>${esc(dong || reg.name)}</span>${sdS ? `<span><i style="background:#B9BFC7"></i>${reg.sido} 전체</span>` : ""}</div></div>
+      <section class="card s12"><div class="card-h"><h2>84㎡ 거래가 흐름</h2><div class="lg"><span><i style="background:${SC[reg.sido] === "#22252A" ? "#0E7C86" : SC[reg.sido] || "#0E7C86"}"></i>${esc(dong || reg.name)}</span>${sdS ? `<span><i style="background:#B9BFC7"></i>${reg.sido} 전체</span>` : ""}</div></div>
         ${figHTML("sp2", 230)}<p class="sub" style="margin:6px 0 0;font-size:12px">달마다 거래된 전용 84㎡의 중간 가격 · 거래가 ${dong ? 3 : 5}건 미만인 달은 비워 뒀어요</p></section>
-      <section class="card s5"><div class="card-h"><h2>월별 거래량</h2><span class="sub" style="margin:0">3년 · 이번 달은 신고 중</span></div>${figHTML("sv2", 230)}</section>
       ${dong ? "" : `<section class="card s7"><div class="card-h"><h2>동별 비교</h2><span class="sub" style="margin:0">동을 누르면 그 동 시장 흐름 · 거래 많은 순 · 84㎡ 시세는 최근 3개월 거래가 중간값</span></div>
         <div class="dl"><div class="h"><span>동</span><span class="r">거래</span><span class="r">84㎡ 시세</span><span class="r">1년</span></div>${dongRows.map(x => `<a href="#/m/${code}/${encodeURIComponent(x.d)}"><b>${esc(x.d)}</b><span class="r num">${x.n3.toLocaleString()}</span><span class="r num">${x.p ? wonS(x.p) : "-"}</span><span class="r num">${pct(x.g)}${x.g != null && (x.ng < 5 || x.n3 < 10) ? `<span class="few" title="${FEW_TIP}">적음</span>` : ""}</span></a>`).join("")}</div></section>`}
       <section class="card ${dong ? "s7" : "s5"}"><div class="card-h"><h2>${dong ? "단지" : "거래 많은 단지"}</h2><span class="sub" style="margin:0">최근 3개월</span></div>
-        <div class="plist">${top.slice(0, dong ? 30 : 10).map(c => `<a href="#/c/${code}/${encodeURIComponent(c.s)}"><span><b>${esc(c.n)}</b><small>${esc(c.d || "")}${c.hh ? ` · ${(+c.hh).toLocaleString()}세대` : ""}${c.y ? ` · ${c.y}년` : ""} · 3개월 ${c.c3 || 0}건</small></span><span class="r num">${c.p ? `<b>${wonS(c.p.v)}</b><small>최근 ${c.p.a}㎡</small>` : ""}</span></a>`).join("") || `<div class="msg">거래된 단지가 없어요.</div>`}</div></section>
+        <div class="plist">${top.slice(0, dong ? 30 : 10).map(c => `<a href="#/c/${code}/${encodeURIComponent(c.s)}"><span><b>${esc(c.n)}</b><small>${esc(c.d || "")}${c.hh ? ` · ${(+c.hh).toLocaleString()}세대` : ""}${c.y ? ` · ${c.y}년` : ""} · 3개월 ${c.c3 || 0}건</small></span><span class="r num">${c.p ? `<b>${wonS(c.p.v)}</b><small>최근 ${sqp(c.p.a)}</small>` : ""}</span></a>`).join("") || `<div class="msg">거래된 단지가 없어요.</div>`}</div></section>
       <section class="card ${dong ? "s5" : "s7"}"><div class="card-h"><h2>최근 거래</h2><span class="sub" style="margin:0">계약일 순 · 60일</span></div><div id="srl"></div><button class="more" id="srm">더 보기</button></section>
       <section class="card ${dong ? "s12" : "s5"}"><div class="card-h"><h2>분양·입주 예정</h2></div>${applyRows(apL.slice(0, 10), false) || `<div class="msg">분양 중이거나 입주 예정인 단지가 없어요.</div>`}</section>
     </div>
     <p class="foot">자료: 국토교통부 실거래가, 한국부동산원 청약홈. 취소된 거래와 시세와 크게 다른 거래는 가격 계산에서 뺐습니다. 1년 변동은 같은 단지끼리 비교한 변동률의 중간값입니다.</p>`);
   mountScope();
   trendFig($("#sp2"), sdS ? { [dong || reg.name]: med84, [reg.sido + " 전체"]: sdS } : { [dong || reg.name]: med84 }, { [dong || reg.name]: SC[reg.sido] === "#22252A" ? "#0E7C86" : SC[reg.sido] || "#0E7C86", [reg.sido + " 전체"]: "#B9BFC7" });
-  volFig($("#sv2"), vol, null);
   let shown = 10;
   const drawR = () => { $("#srl").innerHTML = recentRows.slice(0, shown).map(([c, r]) => { const d = String(r[0]);
-      return `<a class="li" href="#/c/${code}/${encodeURIComponent(c.s)}/${typeOf(r[1])}"><span class="dt num"><b>${+d.slice(6)}</b>${+d.slice(4, 6)}월</span><span class="nm"><b>${esc(c.n)}</b><span>${esc(c.d || "")} · ${typeOf(r[1])}㎡ · ${r[2]}층</span></span><span class="pr num"><b class="${r[4] ? "cx" : ""}">${won(r[3])}</b>${r[4] ? `<span class="bdg b-cx">${r[4] === 2 ? "시세 제외" : "취소"}</span>` : (ph => ph ? `<span class="bdg b-hi">신고가</span>${hiNote(ph[3], ph[0], r[3])}` : "")(prevHi(c, r))}</span></a>`; }).join("") || `<div class="msg">최근 60일 거래가 없어요.</div>`;
+      return `<a class="li" href="#/c/${code}/${encodeURIComponent(c.s)}/${typeOf(r[1])}"><span class="dt num"><b>${+d.slice(6)}</b>${+d.slice(4, 6)}월</span><span class="nm"><b>${esc(c.n)}</b><span>${esc(c.d || "")} · ${sqp(typeOf(r[1]))} · ${r[2]}층</span>${(ph => ph ? hiNote(ph[3], ph[0], r[3]) : "")(r[4] ? null : prevHi(c, r))}</span><span class="pr num"><b class="${r[4] ? "cx" : ""}">${won(r[3])}</b>${r[4] ? `<span class="bdg b-cx">${r[4] === 2 ? "시세 제외" : "취소"}</span>` : prevHi(c, r) ? `<span class="bdg b-hi">신고가</span>` : ""}</span></a>`; }).join("") || `<div class="msg">최근 60일 거래가 없어요.</div>`;
     $("#srm").style.display = shown < recentRows.length ? "block" : "none"; };
   $("#srm").onclick = () => { shown += 20; drawR(); }; drawR();
 }
@@ -1396,7 +1351,7 @@ async function viewMapHome(h) {
       const pre = regionTab === "apt" ? "c" : "s";
       $("#cl").innerHTML = rows.slice(0, shown).map(c => { const d = String(c.p.dt); return `<a class="li" href="#/${pre}/${a1}/${encodeURIComponent(c.s)}">
         <span class="nm"><b>${esc(c.n)}</b><span>${dong ? "" : esc(c.d) + " · "}${c.y ? `${c.y}년 · ` : ""}${c.hh ? `${c.hh.toLocaleString()}세대 · ` : ""}3개월 ${c.c3}건</span></span>
-        <span class="pr num"><b>${won(c.p.v)}</b><span class="sub2">${c.p.a}㎡ · ${d.slice(2, 4)}.${d.slice(4, 6)}.${d.slice(6)} ${chg(c.g)}</span></span></a>`; }).join("") || `<div class="msg">조건에 맞는 단지가 없습니다.</div>`;
+        <span class="pr num"><b>${won(c.p.v)}</b><span class="sub2">${sqp(c.p.a)} · ${d.slice(2, 4)}.${d.slice(4, 6)}.${d.slice(6)} ${chg(c.g)}</span></span></a>`; }).join("") || `<div class="msg">조건에 맞는 단지가 없습니다.</div>`;
       $("#more").style.display = shown < rows.length ? "block" : "none";
       pv.querySelectorAll("#rtab button").forEach(b => b.classList.toggle("on", b.dataset.k === regionTab));
     };
