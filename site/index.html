@@ -81,7 +81,7 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .modal .acts .pri{grid-column:1/-1;background:var(--teal);border-color:var(--teal);color:#fff}
 .modal .acts .tl{background:var(--teal);border-color:var(--teal);color:#fff}
 .modal .note{font-size:12px;color:var(--ink3);margin:10px 4px 0;line-height:1.5}
-#tp,#sp{flex-wrap:wrap;overflow:visible;row-gap:6px}
+#tp,#sp,#bch,#bsd{flex-wrap:wrap;overflow:visible;row-gap:6px}
 .subt{margin-top:8px;align-items:center} .subt:empty{display:none} .subt .lbl{font-size:12px;color:var(--ink3);margin-right:2px;flex:none}
 .subt .chip{min-height:30px;padding:4px 11px;font-size:13px} .subt .chip small{color:var(--ink3);font-size:11px;margin-left:2px} .subt .chip.on{background:var(--teal-wk);border-color:var(--teal);color:var(--teal-dk)} .subt .chip.on small{color:inherit;opacity:.8}
 .tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px} .tl div{background:var(--bg);border-radius:10px;padding:8px 10px;border-left:3px solid var(--teal)}
@@ -93,6 +93,10 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .mk.dg{background:#22252A} .mk.dg:after{border-top-color:#22252A}
 .mk.on{background:var(--up);color:#fff} .mk.on:after{border-top-color:var(--up)} .mk.on b,.mk.on .a,.mk.on .n{color:#fff}
 .mk:hover{transform:translateY(-1px);z-index:5}
+.htabs{display:flex;gap:4px;background:var(--bg);border-radius:12px;padding:4px;margin:0 0 14px;position:sticky;top:0;z-index:3}
+.htabs a{flex:1;text-align:center;padding:9px 0;border-radius:9px;font-weight:700;font-size:15px;color:var(--ink3);text-decoration:none}
+.htabs a.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(34,37,42,.12)}
+.chb{font-style:normal;font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;margin-right:5px;vertical-align:1px} .c-ah{background:#EEF1F4;color:#4A5160} .c-lh{background:#E6F4EA;color:#1F7A3A} .c-pub{background:#F1ECFB;color:#6B48B5}
 .facts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:8px 0 0;font-size:13px;color:var(--ink2)} .facts b{color:var(--ink);font-weight:700;margin-right:1px} .facts.sm a{color:var(--teal-dk);text-decoration:none;font-weight:600} .facts.sm{margin-top:4px;font-size:12px;color:var(--ink3)} .facts i{width:1px;height:10px;background:var(--line);margin:0 9px}
 .card{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:16px;margin-top:12px}
 .card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
@@ -481,6 +485,7 @@ function route() {
   const h = location.hash.replace(/^#\/?/, "").split("/");
   if (h[0] === "r" && byCode[h[1]]) { viewRegion(h[1]); if (mobile()) setSnap("half"); return; }
   if (h[0] === "a" && h[1]) { viewApply(h[1]); if (mobile()) setSnap("full"); return; }
+  if (h[0] === "bunyang") { viewBunyang(); if (mobile()) setSnap("half"); return; }
   if ((h[0] === "c" || h[0] === "s") && byCode[h[1]]) { viewComplex(h[1], decodeURIComponent(h[2] || ""), h[3], h[0]); if (mobile()) setSnap("full"); return; }
   viewHome(); if (mobile()) setSnap("half");
 }
@@ -586,7 +591,7 @@ const priceRange = m => { const ps = m.map(x => x.p).filter(Boolean); if (!ps.le
 function applyRows(L, showRegion) {
   return L.map(x => { const reg = byCode[x.g], when = x.st === "청약 예정" || x.st === "청약 중" ? `청약 ${md2(x.sp)}~${md2(x.re)}`
       : x.st === "당첨 발표 대기" ? `발표 ${md2(x.pz)}` : x.st === "계약 예정" || x.st === "계약 중" ? `계약 ${md2(x.cb)}~${md2(x.ce)}` : `공고 ${x.pb.slice(2, 4)}.${+x.pb.slice(5, 7)}`;
-    return `<a class="li" href="#/a/${x.no}"><span class="nm"><b>${esc(x.n)}</b><span>${showRegion ? (reg ? esc(reg.name) : esc(x.sido)) + " · " : ""}${x.hh ? x.hh.toLocaleString() + "세대 · " : ""}${when}</span></span>
+    return `<a class="li" href="#/a/${x.no}"><span class="nm"><b>${esc(x.n)}</b><span><i class="chb ${(CH[x.ch] || CH["청약홈"])[1]}">${x.ch === "민간참여" ? "공공" : x.ch}</i>${showRegion ? (reg ? esc(reg.name) : esc(x.sido)) + " · " : ""}${x.hh ? x.hh.toLocaleString() + "세대 · " : ""}${when}</span></span>
       <span class="pr num"><b>${priceRange(x.m)}</b><span class="bdg ${AST[x.st]}">${x.st}</span></span></a>`; }).join("");
 }
 async function viewApply(no) {
@@ -609,7 +614,7 @@ async function viewApply(no) {
     <p class="sub">${esc(x.a)}</p>
     <p class="facts">${[x.hh ? `<b class="num">${x.hh.toLocaleString()}</b>세대 공급` : "", x.mv ? `입주 <b class="num">${x.mv.slice(0, 4)}.${x.mv.slice(4)}</b> 예정` : "", x.kind ? esc(x.kind) : "", x.cap ? "분양가상한제" : ""].filter(Boolean).map(v => `<span>${v}</span>`).join("<i></i>")}</p>
     <p class="facts sm">${[x.bc ? `시공 ${esc(x.bc)}` : "", x.by ? `시행 ${esc(x.by)}` : "", `<a href="${esc(x.url)}" target="_blank" rel="noopener">청약홈 공고 ↗</a>`, x.hp && /^https?:/.test(x.hp) ? `<a href="${esc(x.hp)}" target="_blank" rel="noopener">분양 홈페이지 ↗</a>` : ""].filter(Boolean).map(v => `<span>${v}</span>`).join("<i></i>")}</p>
-    <div class="hero"><span class="lbl">지금 단계</span><div class="price" style="font-size:30px">${x.st}</div>
+    <div class="hero"><span class="lbl">지금 단계 · 신청: <b style="color:var(--ink)">${(CH[x.ch] || CH["청약홈"])[0]}</b>${x.ch === "LH" ? ` <a href="https://apply.lh.or.kr" target="_blank" rel="noopener" style="color:var(--teal-dk)">apply.lh.or.kr ↗</a>` : x.ch === "청약홈" ? ` <a href="https://www.applyhome.co.kr" target="_blank" rel="noopener" style="color:var(--teal-dk)">applyhome.co.kr ↗</a>` : " (공고문에서 신청처 확인)"}</span><div class="price" style="font-size:30px">${x.st}</div>
       <div class="tl">${steps.map(([k, v]) => { const d = v.slice(0, 10), past = d < today; return `<div class="${past ? "past" : ""}"><span>${k}</span><b class="num">${v.replace(/-/g, ".")}</b></div>`; }).join("")}</div></div>
     ${p84 && near ? `<div class="brief"><h3>주변 새 아파트와 비교</h3><ul><li>이 단지 84㎡ 최고 분양가는 <b>${won(p84)}</b>이에요. ${esc(reg.name)}에서 ${near.y0}년 이후 준공한 아파트 ${near.n}곳의 84㎡ 최근 거래가 중간값은 <b>${won(Math.round(near.v))}</b>로, 분양가가 <b class="${p84 > near.v ? "up" : "dn"}">${Math.abs((p84 / near.v - 1) * 100).toFixed(0)}% ${p84 > near.v ? "높아요" : "낮아요"}</b>.</li><li>입지·브랜드·입주 시기가 달라 단순 비교는 참고용이에요. 단지별 시세는 <a href="#/r/${reg.code}">${esc(reg.name)} 단지 목록</a>에서 볼 수 있어요.</li></ul></div>` : ""}
     <section class="card"><div class="card-h"><h2>주택형별 분양가</h2><span class="sub" style="margin:0">최고 분양가 · 만원</span></div>
@@ -619,11 +624,37 @@ async function viewApply(no) {
     <p class="foot">자료: 한국부동산원 청약홈 분양정보. 분양가는 주택형별 최고 금액(보통 고층)이며 층·향에 따라 낮을 수 있습니다. 평당 분양가는 공급면적 기준입니다. 공급세대는 일반공급과 특별공급을 더한 수로, 조합원 몫은 빠져 있습니다. 정확한 내용은 청약홈 공고문을 확인하세요.</p>`);
 }
 
+const homeTabs = k => `<nav class="htabs"><a href="#/" class="${k === "deal" ? "on" : ""}">실거래</a><a href="#/bunyang" class="${k === "bun" ? "on" : ""}">분양</a></nav>`;
+const CH = { "청약홈": ["청약홈", "c-ah"], LH: ["LH 청약플러스", "c-lh"], SH: ["SH 공공분양", "c-pub"], GH: ["GH 공공분양", "c-pub"], iH: ["iH 공공분양", "c-pub"], "민간참여": ["공공분양(민간참여)", "c-pub"] };
+let bunCh = "", bunTab = "on", bunSido = "전체";
+async function viewBunyang() {
+  document.title = "분양 일정 · 집도장";
+  show(`${homeTabs("bun")}<div class="msg">불러오는 중…</div>`);
+  const ap = await loadApply();
+  const draw = () => {
+    const base = ap.filter(x => (!bunCh || (bunCh === "pub" ? !["청약홈", "LH"].includes(x.ch) : x.ch === bunCh)) && (bunSido === "전체" || x.sido === bunSido));
+    const on = base.filter(x => x.st !== "분양 완료"), done = base.filter(x => x.st === "분양 완료"), L = bunTab === "on" ? on : done;
+    const cnt = k => ap.filter(x => x.st !== "분양 완료" && (k === "" || (k === "pub" ? !["청약홈", "LH"].includes(x.ch) : x.ch === k))).length;
+    show(`${homeTabs("bun")}
+      <h1>수도권 분양 일정</h1>
+      <p class="sub">청약홈 공고 기준 · 최근 1년 · 매일 갱신</p>
+      <div class="chips" style="margin-top:12px" id="bch">${[["", "전체"], ["청약홈", "청약홈"], ["LH", "LH 청약플러스"], ["pub", "SH·GH·iH 등"]].map(([k, l]) => `<button class="chip ${k === bunCh ? "on" : ""}" data-k="${k}">${l} <small>${cnt(k)}</small></button>`).join("")}</div>
+      <div class="chips" style="margin-top:6px" id="bsd">${["전체", "서울", "경기", "인천"].map(s => `<button class="chip ${s === bunSido ? "on" : ""}" data-s="${s}">${s}</button>`).join("")}</div>
+      <section class="card"><div class="card-h"><div class="seg" id="btab"><button data-k="on" class="${bunTab === "on" ? "on" : ""}">진행 중 <span class="num">${on.length}</span></button><button data-k="done" class="${bunTab === "done" ? "on" : ""}">최근 분양 <span class="num">${done.length}</span></button></div></div>
+        <div id="bl">${applyRows(L, true) || `<div class="msg">해당하는 분양이 없어요.</div>`}</div></section>
+      <p class="foot">신청처: <b>청약홈</b>(applyhome.co.kr) — 민간 아파트 등 / <b>LH 청약플러스</b>(apply.lh.or.kr) — LH 공공분양·신혼희망타운 / <b>SH·GH·iH</b> — 서울·경기·인천 공사 공공분양, 시행사가 민간인 공공분양은 '민간참여'로 표시했어요. 공공분양 신청처는 공사마다 다를 수 있어 공고문에서 꼭 확인하세요. 자료: 한국부동산원 청약홈.</p>`);
+    $("#bch").querySelectorAll("button").forEach(b => b.onclick = () => { bunCh = b.dataset.k; draw(); });
+    $("#bsd").querySelectorAll("button").forEach(b => b.onclick = () => { bunSido = b.dataset.s; draw(); });
+    $("#btab").querySelectorAll("button").forEach(b => b.onclick = () => { bunTab = b.dataset.k; draw(); });
+  };
+  draw();
+}
+
 async function viewHome() {
   document.title = "집도장 · 수도권 아파트 실거래가";
   let recent; try { recent = await getJSON("data/recent.json"); } catch (e) { return fail(); }
   const isNew = recent.mode === "new";
-  show(`
+  show(`${homeTabs("deal")}
     <p class="sub" style="color:var(--teal-dk);font-weight:700;margin:0 0 4px">계약서에 도장 찍힌 진짜 거래값</p>
     <h1>지난 7일, 수도권 아파트 <span class="num" style="color:var(--teal)">${meta.n7.toLocaleString()}건</span>이 거래됐어요</h1>
     <p class="sub">${ymd(meta.asof)} 계약분까지 · 국토교통부 신고 자료 · 매일 새벽 갱신</p>
@@ -632,8 +663,6 @@ async function viewHome() {
       <div class="kpi"><span>84㎡ 중간값</span><b class="num">${wonS(meta.m84)}</b></div>
       <div class="kpi"><span>단지</span><b class="num">${(meta.complexes / 10000).toFixed(1)}만</b><small>곳</small></div>
     </div>
-    <section class="card" id="apSec" style="display:none"><div class="card-h"><h2>분양 일정</h2><div class="seg" id="apTab"><button data-k="on" class="on">진행 중 <span class="num" id="apN"></span></button><button data-k="done">최근 분양</button></div></div>
-      <div id="apL"></div><button class="more" id="apM">더 보기</button></section>
     <section class="card"><div class="card-h"><h2>월별 거래량</h2><span class="sub" style="margin:0">3년 · 이번 달은 신고 중</span></div>${figHTML("hv", 140)}</section>
     <section class="card">
       <div class="card-h"><h2>지역 순위</h2><select id="rks" aria-label="순위 기준">${RANK.map(([k, l]) => `<option value="${k}" ${k === rankKey ? "selected" : ""}>${l}</option>`).join("")}</select></div>
@@ -650,19 +679,6 @@ async function viewHome() {
       <div class="scroll"><table><thead><tr>${SUMCOLS.map(([k, l]) => `<th class="${k === "name" ? "" : "r "}sortable" data-k="${k}">${l}</th>`).join("")}</tr></thead><tbody id="sumt"></tbody></table></div></div></details>
     <p class="foot">자료: 국토교통부 아파트 매매·전월세·분양권 실거래가(공공데이터포털). 계약일 기준이며 신고 기한이 30일이라 최근 거래는 더 늘어납니다. 취소된 거래는 시세 계산에서 뺐습니다. 신고가는 최근 3년 자료 안에서 같은 평형의 이전 최고가를 넘은 거래, 지역 1년 변동은 같은 단지끼리 비교한 변동률의 중간값입니다.</p>`);
   volFig($("#hv"), meta.vol, null);
-  loadApply().then(ap => {
-    if (!ap.length || !$("#apSec")) return;
-    const on = ap.filter(x => x.st !== "분양 완료"), done = ap.filter(x => x.st === "분양 완료");
-    let tab = on.length ? "on" : "done", n = 6;
-    $("#apSec").style.display = ""; $("#apN").textContent = on.length;
-    const draw = () => { const L = tab === "on" ? on : done;
-      $("#apL").innerHTML = applyRows(L.slice(0, n), true) || `<div class="msg">진행 중인 분양이 없어요.</div>`;
-      $("#apM").style.display = n < L.length ? "block" : "none";
-      $("#apTab").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.k === tab)); };
-    $("#apTab").querySelectorAll("button").forEach(b => b.onclick = () => { tab = b.dataset.k; n = 6; draw(); });
-    $("#apM").onclick = () => { n += 10; draw(); };
-    draw();
-  });
   let rkAll = false;
   const drawRank = () => {
     const list = regions.filter(r => r.sido === homeSido && rv(r, rankKey) != null).sort((a, b) => rv(b, rankKey) - rv(a, rankKey));

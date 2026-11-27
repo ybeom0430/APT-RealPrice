@@ -419,6 +419,18 @@ def region_of_address(addr, sido, regions, dongs):
     return by_dong[0]["code"] if len(by_dong) == 1 else None
 
 
+def channel(by, hp, kind):
+    """청약 신청처 구분: LH(LH청약플러스) / SH·GH·iH(지방공사 공공분양) / 민간참여(공공분양, 공고문 확인) / 청약홈(민영)"""
+    if "apply.lh.or.kr" in hp or "한국토지주택공사" in by:
+        return "LH"
+    if kind == "국민":
+        for key, name in (("서울주택도시", "SH"), ("경기주택도시", "GH"), ("인천도시공사", "iH")):
+            if key in by:
+                return name
+        return "민간참여"  # 공공분양(국민주택)인데 시행사가 민간 — 신청처는 공고문 확인
+    return "청약홈"
+
+
 def build_apply(regions, dongs, asof):
     """청약홈 공고 → 분양 중·예정 목록 (화면용). 최근 1년 공고 + 계약이 아직 안 끝난 공고."""
     pp, mp = os.path.join(DATA, "applyhome_pblanc.csv"), os.path.join(DATA, "applyhome_mdl.csv")
@@ -454,6 +466,7 @@ def build_apply(regions, dongs, asof):
                         "sido": g("SUBSCRPT_AREA_CODE_NM"), "st": st, "pb": g("RCRIT_PBLANC_DE"), "sp": sp, "rb": rb, "re": re_, "pz": pz, "cb": cb, "ce": ce,
                         "mv": g("MVN_PREARNGE_YM"), "hh": int(g("TOT_SUPLY_HSHLDCO") or 0), "bc": g("CNSTRCT_ENTRPS_NM"), "by": g("BSNS_MBY_NM"),
                         "kind": g("HOUSE_DTL_SECD_NM"), "cap": g("PARCPRC_ULS_AT") == "Y", "url": g("PBLANC_URL"), "hp": g("HMPG_ADRES"),
+                        "ch": channel(g("BSNS_MBY_NM"), g("HMPG_ADRES"), g("HOUSE_DTL_SECD_NM")),
                         "m": mdl.get(g("HOUSE_MANAGE_NO"), [])})
     order = {"청약 중": 0, "청약 예정": 1, "당첨 발표 대기": 2, "계약 예정": 3, "계약 중": 4, "분양 완료": 5}
     out.sort(key=lambda x: (order[x["st"]], x["sp"] if x["st"] in ("청약 중", "청약 예정") else "", "" if x["st"] in ("청약 중", "청약 예정") else x["pb"]), reverse=False)
