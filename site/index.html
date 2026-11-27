@@ -95,6 +95,7 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .mk b{display:block;font-size:14px;color:var(--ink);font-weight:800} .mk .a{display:block;font-size:10px;color:var(--ink3)} .mk .n{display:block;font-size:11px;max-width:110px;overflow:hidden;text-overflow:ellipsis}
 .mk.rg,.mk.dg{background:var(--teal);color:#DFF3F4;border-radius:12px;padding:6px 10px} .mk.rg:after,.mk.dg:after{border-top-color:var(--teal)} .mk.rg b,.mk.dg b{color:#fff;font-size:13px} .mk.rg span,.mk.dg span{font-weight:700;font-size:14px;color:#fff}
 .mk.dg{background:#22252A} .mk.dg:after{border-top-color:#22252A}
+.vrow{margin:0 0 8px;gap:6px} @media(min-width:768px){.vrow{flex-wrap:wrap;overflow:visible}} .vrow .chip{padding:5px 11px;font-size:13px}
 .mixnote{display:flex;gap:8px;align-items:flex-start;background:#F8F4FD;border-radius:10px;padding:10px 12px;margin:8px 0 4px;font-size:13px;line-height:1.5;color:var(--ink2);word-break:keep-all} .mixnote .bdg{flex:none}
 .mk.rg.rnt{background:#7B4FB5!important;color:#fff} .mk.rg.rnt:after{border-top-color:#7B4FB5}
 .mk.ap{background:#F06A00;color:#FFE9D6} .mk.ap:after{border-top-color:#F06A00} .mk.ap b,.mk.ap .n{color:#fff} .mk.ap .a{color:#FFE2C8;font-weight:700}
@@ -1090,28 +1091,77 @@ async function viewBunyang() {
 }
 
 const SC = { 서울: "#0E7C86", 경기: "#22252A", 인천: "#D08A1E" };
-function trendFig(el, series, colors) {  // series: {이름: [36개월 값|null]}
+function trendFig(el, series, colors, opt = {}) {  // series: {이름: [36개월 값|null]} · opt: 거래량처럼 다른 단위일 때
+  const fmtA = opt.axis || wonS, fmtT = opt.tip || won, what = opt.what || "84㎡ 중간값", ok = p => opt.zero ? p != null : !!p;
   mountFig(el, (W, H) => {
     const L = 8, R = 46, T = 10, B = 22, n = meta.months.length, bw = (W - L - R) / n;
-    const all = Object.values(series).flat().filter(Boolean);
-    const st = niceStep((Math.max(...all) - Math.min(...all)) / 4 || 1000), lo = Math.max(0, Math.floor(Math.min(...all) / st) * st), hi = Math.ceil(Math.max(...all) / st) * st;
+    const all = Object.values(series).map(v => v.slice(0, -1)).flat().filter(ok); if (!all.length) all.push(0, 1);
+    const st = opt.zero ? Math.max(1, Math.ceil(niceStep(Math.max(...all) / 4 || 1))) : niceStep((Math.max(...all) - Math.min(...all)) / 4 || 1000), lo = opt.zero ? 0 : Math.max(0, Math.floor(Math.min(...all) / st) * st), hi = Math.ceil(Math.max(...all) / st) * st;
     const x = i => L + i * bw + bw / 2, y = v => T + (1 - (v - lo) / (hi - lo || 1)) * (H - T - B);
     let s = "";
-    for (let v = lo; v <= hi + 1; v += st) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#EEF0F2"/><text x="${W - R + 6}" y="${y(v) + 4}" font-size="11" fill="#8B919A">${wonS(v)}</text>`;
+    for (let v = lo; v <= hi + 1; v += st) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#EEF0F2"/><text x="${W - R + 6}" y="${y(v) + 4}" font-size="11" fill="#8B919A">${fmtA(v)}</text>`;
     meta.months.forEach((m, i) => { if (m % 100 === 1) s += `<text x="${x(i)}" y="${H - 5}" font-size="11" text-anchor="middle" fill="#8B919A">${Math.floor(m / 100)}</text>`; });
     Object.entries(series).forEach(([k, v]) => {
       const col = (colors || SC)[k], dash = col === "#B9BFC7" ? ` stroke-dasharray="5 4"` : "";
-      s += `<polyline points="${v.map((p, i) => p && i < n - 1 ? `${x(i).toFixed(1)},${y(p).toFixed(1)}` : null).filter(Boolean).join(" ")}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"${dash}/>`;
-      const li = v.slice(0, n - 1).map((p, i) => p ? i : -1).filter(i => i >= 0).pop();
+      s += `<polyline points="${v.map((p, i) => ok(p) && i < n - 1 ? `${x(i).toFixed(1)},${y(p).toFixed(1)}` : null).filter(Boolean).join(" ")}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"${dash}/>`;
+      const li = v.slice(0, n - 1).map((p, i) => ok(p) ? i : -1).filter(i => i >= 0).pop();
       if (li != null && !dash) s += `<circle cx="${x(li)}" cy="${y(v[li])}" r="3.5" fill="${col}"/>`;
     });
     s += `<rect x="${L}" y="${T}" width="${Math.max(0, W - L - R)}" height="${H - T - B}" fill="transparent" class="hit"/>`;
     $("svg", el).innerHTML = s;
     const hit = $(".hit", el);
     hit.onmousemove = e => { const r = el.getBoundingClientRect(), i = Math.max(0, Math.min(n - 2, Math.floor((e.clientX - r.left - L) / bw))), m = meta.months[i];
-      tipAt(el, x(i), T + 10, `${Math.floor(m / 100)}년 ${m % 100}월 · 84㎡ 중간값<br>${Object.entries(series).map(([k, v]) => `${k} <b>${v[i] ? won(v[i]) : "-"}</b>`).join("<br>")}`); };
+      tipAt(el, x(i), T + 10, `${Math.floor(m / 100)}년 ${m % 100}월 · ${what}<br>${Object.entries(series).map(([k, v]) => `${esc(k)} <b>${ok(v[i]) ? fmtT(v[i]) : "-"}</b>`).join("<br>")}`); };
     hit.onmouseleave = () => hideTip(el);
   });
+}
+/* 시장 흐름: 월별 거래량 — 수도권 → 시·도 → 시·군·구 → 동 */
+const volSel = { sd: "", g: "", code: "", dong: "" }, dongVolCache = {};
+async function dongVols(code) {  // 동별 월 거래량(취소 제외) — 단지 목록 + 거래 파일에서 계산
+  if (dongVolCache[code]) return dongVolCache[code];
+  const [cl, tr] = await Promise.all([getJSON(`data/c/${code}.json`), getJSON(`data/t/${code}.json`)]);
+  const dOf = {}; cl.forEach(c => { dOf[c.s] = c.d || "기타"; });
+  const mi = {}; meta.months.forEach((m, i) => { mi[m] = i; });
+  const out = {};
+  Object.entries(tr).forEach(([seq, rows]) => { const d = dOf[seq]; if (!d) return;
+    const v = out[d] = out[d] || meta.months.map(() => 0);
+    rows.forEach(r => { const i = mi[Math.floor(r[0] / 100)]; if (!r[4] && i != null) v[i]++; }); });
+  return dongVolCache[code] = out;
+}
+async function mountVol() {
+  const nav = $("#vnav"), fig = $("#hv"); if (!nav || !fig) return;
+  const S = volSel, sv = meta.sv || {}, chips = (L, on, key) => `<div class="chips vrow">${L.map(([v, t]) => `<button class="chip ${v === on ? "on" : ""}" data-${key}="${esc(v)}">${esc(t)}</button>`).join("")}</div>`;
+  const sum = rs => meta.months.map((_, i) => rs.reduce((a, r) => a + ((r.vol || [])[i] || 0), 0));
+  let rows = chips([["", "수도권"], ...["서울", "경기", "인천"].map(k => [k, k])], S.sd, "sd");
+  let series, colors = SC, name = "";
+  const gs = S.sd ? cityGroups(S.sd) : [], g = gs.find(x => x.k === S.g), reg = S.code && byCode[S.code];
+  if (!S.sd) series = Object.fromEntries(["서울", "경기", "인천"].filter(k => sv[k]).map(k => [k, sv[k]]));
+  else {
+    rows += chips([["", `${S.sd} 전체`], ...gs.map(x => [x.k, x.multi ? gName(x) + " ›" : rName(x.rs[0])])], S.g, "g");
+    if (g && g.multi) rows += chips([["", `${gName(g)} 전체`], ...g.rs.map(r => [r.code, r.name])], S.code, "code");
+    if (reg) {
+      let dv = null; try { dv = await dongVols(reg.code); } catch (e) {}
+      if (S.code !== reg.code || !$("#vnav")) return;
+      const ds = dv ? Object.keys(dv).filter(d => d !== "기타").sort((a, b) => dv[b].reduce((x, y) => x + y, 0) - dv[a].reduce((x, y) => x + y, 0)) : [];
+      if (ds.length) rows += chips([["", `${rName(reg)} 전체`], ...ds.map(d => [d, d])], S.dong, "dong");
+      name = S.dong && dv && dv[S.dong] ? S.dong : rName(reg);
+      series = { [name]: name === S.dong ? dv[S.dong] : reg.vol };
+    } else if (g) { name = gName(g); series = { [name]: g.multi ? sum(g.rs) : g.rs[0].vol }; }
+    else { name = S.sd; series = { [name]: sv[S.sd] || sum(regions.filter(r => r.sido === S.sd)) }; }
+    colors = { [name]: SC[S.sd] || "#0E7C86" };
+  }
+  nav.innerHTML = rows;
+  $("#vlg").innerHTML = Object.keys(series).map(k => `<span><i style="background:${colors[k]}"></i>${esc(k)}</span>`).join("");
+  nav.querySelectorAll("button").forEach(b => b.onclick = () => {
+    const d = b.dataset;
+    if ("sd" in d) Object.assign(S, { sd: d.sd, g: "", code: "", dong: "" });
+    else if ("g" in d) { const x = gs.find(y => y.k === d.g); Object.assign(S, { g: d.g, code: x && !x.multi ? x.rs[0].code : "", dong: "" }); }
+    else if ("code" in d) Object.assign(S, { code: d.code, dong: "" });
+    else if ("dong" in d) S.dong = d.dong;
+    mountVol();
+  });
+  fig.outerHTML = figHTML("hv", 210);  // 새 그림판(이전 그래프의 크기 감시를 끊음)
+  trendFig($("#hv"), series, colors, { zero: true, axis: v => v.toLocaleString(), tip: v => v.toLocaleString() + "건", what: "매매 거래량" });
 }
 async function viewHome() {
   document.title = "집도장 · 수도권 아파트 실거래가";
@@ -1141,6 +1191,8 @@ async function viewHome() {
       ${isNew ? `<section class="card s12" id="today"></section>` : ""}
       <section class="card s12"><div class="card-h"><h2>84㎡ 거래가 흐름</h2><div class="lg">${Object.keys(SC).filter(k => sp[k]).map(k => `<span><i style="background:${SC[k]}"></i>${k}</span>`).join("")}</div></div>
         ${figHTML("hp", 230)}<p class="sub" style="margin:6px 0 0;font-size:12px">달마다 거래된 전용 84㎡의 중간 가격 · 그달 어떤 단지가 거래됐는지에 따라 흔들릴 수 있어요 · 신고 중인 이번 달은 빼고 그렸어요</p></section>
+      <section class="card s12"><div class="card-h"><h2>월별 거래량 흐름</h2><div class="lg" id="vlg"></div></div>
+        <div id="vnav"></div>${figHTML("hv", 210)}<p class="sub" style="margin:6px 0 0;font-size:12px">달마다 계약된 아파트 매매 건수(취소 제외) · 신고 기한이 30일이라 지난달도 조금 더 늘어날 수 있어요 · 신고 중인 이번 달은 빼고 그렸어요</p></section>
       <section class="card s12"><div class="card-h"><h2>지역 순위</h2><select id="rks" aria-label="순위 기준">${RANK.map(([k, l]) => `<option value="${k}" ${k === rankKey ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div class="cols3">${["서울", "경기", "인천"].map(k => `<div><h3>${k}</h3><div id="rk-${k}"></div></div>`).join("")}</div></section>
       <section class="card s7">
@@ -1155,6 +1207,7 @@ async function viewHome() {
     </div>
     <p class="foot">자료: 국토교통부 아파트 매매·전월세·분양권 실거래가, 한국부동산원 청약홈(공공데이터포털). 계약일 기준이며 신고 기한이 30일이라 최근 거래는 더 늘어납니다. 취소된 거래와 시세와 크게 다른 거래는 가격 계산에서 뺐습니다. 신고가는 최근 3년 자료 안에서 같은 평형의 이전 최고가를 넘은 거래, 지역 1년 변동은 같은 단지끼리 비교한 변동률의 중간값이며, 비교할 수 있는 단지가 적은 곳은 <span class="few">거래 적음</span>으로 표시했습니다(몇 건에 크게 흔들릴 수 있음).</p>`);
   if (Object.keys(sp).length) trendFig($("#hp"), Object.fromEntries(Object.keys(SC).filter(k => sp[k]).map(k => [k, sp[k]])));
+  mountVol();
   const drawRank = () => ["서울", "경기", "인천"].forEach(sd => {
     const list = regions.filter(r => r.sido === sd && rv(r, rankKey) != null).sort((a, b) => rv(b, rankKey) - rv(a, rankKey));
     const mx = Math.max(...list.map(r => Math.abs(rv(r, rankKey))), 1);
