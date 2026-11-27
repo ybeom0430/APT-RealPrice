@@ -1,0 +1,51 @@
+{
+ "path": "odcloud:ApplyhomeInfoCmpetRtSvc/v1/getUrbtyOfctlLttotPblancCmpet",
+ "query": "perPage=3",
+ "total": 2826,
+ "fields": [
+  "CMPET_RATE",
+  "HOUSE_MANAGE_NO",
+  "HOUSE_TY",
+  "MODEL_NO",
+  "PBLANC_NO",
+  "REQ_CNT",
+  "RESIDNT_PRIOR_AT",
+  "RESIDNT_PRIOR_SENM",
+  "SUPLY_HSHLDCO"
+ ],
+ "sample": [
+  {
+   "CMPET_RATE": "1.26",
+   "HOUSE_MANAGE_NO": "2026950098",
+   "HOUSE_TY": "NEO84A",
+   "MODEL_NO": "01",
+   "PBLANC_NO": "2026950098",
+   "REQ_CNT": "187",
+   "RESIDNT_PRIOR_AT": "N",
+   "RESIDNT_PRIOR_SENM": "전체",
+   "SUPLY_HSHLDCO": 148
+  },
+  {
+   "CMPET_RATE": "1.39",
+   "HOUSE_MANAGE_NO": "2026950098",
+   "HOUSE_TY": "NEO84B",
+   "MODEL_NO": "02",
+   "PBLANC_NO": "2026950098",
+   "REQ_CNT": "103",
+   "RESIDNT_PRIOR_AT": "N",
+   "RESIDNT_PRIOR_SENM": "전체",
+   "SUPLY_HSHLDCO": 74
+  },
+  {
+   "CMPET_RATE": "(△50)",
+   "HOUSE_MANAGE_NO": "2026950098",
+   "HOUSE_TY": "NEO84C",
+   "MODEL_NO": "03",
+   "PBLANC_NO": "2026950098",
+   "REQ_CNT": "98",
+   "RESIDNT_PRIOR_AT": "N",
+   "RESIDNT_PRIOR_SENM": "전체",
+   "SUPLY_HSHLDCO": 148
+  }
+ ]
+}

@@ -1,0 +1,79 @@
+{
+ "path": "odcloud:ApplyhomeInfoCmpetRtSvc/v1/getAPTLttotPblancCmpet",
+ "query": "perPage=5",
+ "total": 56352,
+ "fields": [
+  "CMPET_RATE",
+  "HOUSE_MANAGE_NO",
+  "HOUSE_TY",
+  "MODEL_NO",
+  "PBLANC_NO",
+  "REQ_CNT",
+  "RESIDE_SECD",
+  "RESIDE_SENM",
+  "SUBSCRPT_RANK_CODE",
+  "SUPLY_HSHLDCO"
+ ],
+ "sample": [
+  {
+   "CMPET_RATE": "(△1)",
+   "HOUSE_MANAGE_NO": "2026000576",
+   "HOUSE_TY": "084.8861A",
+   "MODEL_NO": "01",
+   "PBLANC_NO": "2026000576",
+   "REQ_CNT": "145",
+   "RESIDE_SECD": "01",
+   "RESIDE_SENM": "해당지역",
+   "SUBSCRPT_RANK_CODE": 1,
+   "SUPLY_HSHLDCO": 146
+  },
+  {
+   "CMPET_RATE": "27.00",
+   "HOUSE_MANAGE_NO": "2026000576",
+   "HOUSE_TY": "084.8861A",
+   "MODEL_NO": "01",
+   "PBLANC_NO": "2026000576",
+   "REQ_CNT": "27",
+   "RESIDE_SECD": "02",
+   "RESIDE_SENM": "기타지역",
+   "SUBSCRPT_RANK_CODE": 1,
+   "SUPLY_HSHLDCO": 146
+  },
+  {
+   "CMPET_RATE": "-",
+   "HOUSE_MANAGE_NO": "2026000576",
+   "HOUSE_TY": "084.8861A",
+   "MODEL_NO": "01",
+   "PBLANC_NO": "2026000576",
+   "REQ_CNT": "18",
+   "RESIDE_SECD": "01",
+   "RESIDE_SENM": "해당지역",
+   "SUBSCRPT_RANK_CODE": 2,
+   "SUPLY_HSHLDCO": 146
+  },
+  {
+   "CMPET_RATE": "-",
+   "HOUSE_MANAGE_NO": "2026000576",
+   "HOUSE_TY": "084.8861A",
+   "MODEL_NO": "01",
+   "PBLANC_NO": "2026000576",
+   "REQ_CNT": "17",
+   "RESIDE_SECD": "02",
+   "RESIDE_SENM": "기타지역",
+   "SUBSCRPT_RANK_CODE": 2,
+   "SUPLY_HSHLDCO": 146
+  },
+  {
+   "CMPET_RATE": "(△43)",
+   "HOUSE_MANAGE_NO": "2026000576",
+   "HOUSE_TY": "084.9580B",
+   "MODEL_NO": "02",
+   "PBLANC_NO": "2026000576",
+   "REQ_CNT": "39",
+   "RESIDE_SECD": "01",
+   "RESIDE_SENM": "해당지역",
+   "SUBSCRPT_RANK_CODE": 1,
+   "SUPLY_HSHLDCO": 82
+  }
+ ]
+}
