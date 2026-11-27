@@ -207,7 +207,7 @@ def main():
     key = ct.load_key()
     budget = Budget(args.budget)
 
-    done, skipped, stopped, new_count = 0, 0, False, 0
+    done, skipped, stopped, new_count, errors = 0, 0, False, 0, 0
     kst_today = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9)).date()
     day_path = os.path.join(ROOT, "data", "daily", f"{kst_today}.csv")
     # 최신 달부터 모든 지역을 돌고, 그다음 과거 달로 간다 → 한도에 걸려도 최근 자료가 먼저 채워진다.
@@ -218,7 +218,12 @@ def main():
             if os.path.exists(path) and ym not in recent:
                 skipped += 1
                 continue
-            rows = fetch_month(key, lawd, ym, budget, svc)
+            try:
+                rows = fetch_month(key, lawd, ym, budget, svc)
+            except Exception as e:  # 한 지역·월 실패는 건너뛰고 계속 (다음 실행 때 다시)
+                errors += 1
+                print("오류", lawd, ym, str(e)[:150])
+                continue
             if rows is None:
                 stopped = True
                 break
@@ -241,7 +246,9 @@ def main():
         if stopped:
             break
 
-    msg = f"받은 지역·월 {done}개, 건너뜀 {skipped}개, 호출 {budget.used}회, 새로 신고된 거래 {new_count}건"
+    ct.write_status(args.kind, done=done, skipped=skipped, calls=budget.used, errors=errors,
+                    limit_hit=stopped, new=new_count, months=len(months), regions=len(codes))
+    msg = f"받은 지역·월 {done}개, 건너뜀 {skipped}개, 오류 {errors}개, 호출 {budget.used}회, 새로 신고된 거래 {new_count}건"
     if stopped:
         msg += " — 오늘 호출 한도에 도달해 멈춤. 다음 실행 때 이어서 받습니다."
     print(msg)

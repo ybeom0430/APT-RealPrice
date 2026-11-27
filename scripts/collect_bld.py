@@ -101,7 +101,7 @@ def main():
     from concurrent.futures import ThreadPoolExecutor
     lock, stop = threading.Lock(), threading.Event()
     deadline = time.time() + a.minutes * 60
-    stats = {"used": 0, "got": 0, "miss": 0, "err": 0}
+    stats = {"used": 0, "got": 0, "miss": 0, "err": 0, "limit": False}
 
     def work(c):
         if stop.is_set():
@@ -115,12 +115,14 @@ def main():
             n, rec = lookup(key, c)
         except Limit:
             print("오늘 호출 한도에 도달 — 다음 실행 때 이어서 받습니다")
+            stats["limit"] = True
             stop.set()
             return
         except Exception as e:  # 한 단지 오류는 건너뛰고 다음 실행 때 다시
             if "429" in str(e):  # 호출이 너무 많음(한도 초과) → 오늘은 그만
                 if not stop.is_set():
                     print("호출 한도 초과(429) — 다음 실행 때 이어서 받습니다")
+                stats["limit"] = True
                 stop.set()
                 with lock:
                     stats["used"] -= 2
@@ -144,6 +146,8 @@ def main():
         with lock:
             save()
     used, got, miss, err = stats["used"], stats["got"], stats["miss"], stats["err"]
+    ct.write_status("bld", done=got + miss, found=got, missing=miss, errors=err, calls=used,
+                    limit_hit=stats["limit"], remaining=len(todo) - got - miss, total=len(done))
     print(f"대상 {len(todo)}개 중 조회 {got + miss}개 (찾음 {got}, 못 찾음 {miss}, 오류 {err}), 호출 {used}회, 남은 단지 {len(todo) - got - miss}개")
 
 

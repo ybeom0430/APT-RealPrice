@@ -384,6 +384,10 @@ def load_daily(names_by_seq, code_by_seq, trades_by_seq):
 
 def main():
     global BLD
+    if os.path.exists(os.path.join(DATA, "status.json")):  # 수집 점검 결과도 사이트 자료에 싣는다
+        os.makedirs(os.path.join(OUT), exist_ok=True)
+        with open(os.path.join(DATA, "status.json"), encoding="utf-8") as f:
+            dump(os.path.join(OUT, "status.json"), json.load(f))
     BLD = load_bld()
     load_kapt()
     load_applyhome()

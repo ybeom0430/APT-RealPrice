@@ -53,6 +53,7 @@ def main():
     md.sort(key=lambda r: (r["HOUSE_MANAGE_NO"], r.get("HOUSE_TY") or ""))
     write(os.path.join(DATA, "applyhome_pblanc.csv"), P_COLS, pb)
     write(os.path.join(DATA, "applyhome_mdl.csv"), M_COLS, md)
+    ct.write_status("applyhome", pblanc=len(pb), models=len(md), errors=0)
     print(f"수도권 분양 공고 {len(pb)}건, 주택형 {len(md)}건")
 
 

@@ -129,6 +129,7 @@ def main():
             done = {r["kaptCode"]: r for r in csv.DictReader(f)}
     todo = [k for k in sorted(lst) if k not in done]
     got = err = 0
+    limit_hit = False
 
     def save():
         with open(OUT, "w", newline="", encoding="utf-8") as f:
@@ -145,6 +146,7 @@ def main():
                 body = get("AptBasisInfoServiceV5/getAphusBassInfoV5", {"kaptCode": code})
             except Limit:
                 print("기본정보를 받다가 호출 한도에 도달 — 다음 실행 때 이어서 받습니다")
+                limit_hit = True
                 break
             except Exception as e:
                 used += 1
@@ -159,6 +161,8 @@ def main():
                 save()
     finally:
         save()
+    ct.write_status("kapt", listed=len(lst), done=got, errors=err, calls=used, limit_hit=limit_hit,
+                    remaining=len(todo) - got, total=len(done))
     print(f"단지 목록 {len(lst)}개, 기본정보 새로 {got}개 (오류 {err}), 누적 {len(done)}개, 남은 {len(todo) - got}개, 호출 {used}회")
 
 

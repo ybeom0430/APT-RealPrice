@@ -111,3 +111,14 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def write_status(name, **info):
+    """수집 결과를 data/status/{name}.json 에 남긴다 (check_data.py가 모아서 점검)."""
+    import datetime as _dt
+    root = os.environ.get("APT_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    d = os.path.join(root, "data", "status")
+    os.makedirs(d, exist_ok=True)
+    now = _dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(hours=9)
+    with open(os.path.join(d, f"{name}.json"), "w", encoding="utf-8") as f:
+        json.dump({"name": name, "at": now.strftime("%Y-%m-%d %H:%M"), **info}, f, ensure_ascii=False, indent=1)
