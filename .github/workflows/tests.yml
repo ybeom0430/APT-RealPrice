@@ -1,0 +1,28 @@
+name: 자동 시험
+
+on:
+  push:
+    paths:
+      - "scripts/**"
+      - "tests/**"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 수집 도구 시험
+        run: |
+          python tests/test_collect.py
+          python tests/test_collect_all.py
+      - name: 점검표 시험
+        run: python tests/test_check.py
+      - name: 단지 연결 정답지 시험
+        run: python tests/test_match.py
+      - name: 사이트 자료 만들기 시험
+        run: python scripts/build_site.py
