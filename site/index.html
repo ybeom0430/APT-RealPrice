@@ -93,7 +93,7 @@ select{height:34px;border:1px solid var(--line);border-radius:10px;padding:0 8px
 .chg{display:inline-block!important;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;white-space:nowrap}
 .chg.u{color:var(--up);background:var(--up-wk)} .chg.d{color:var(--down);background:var(--down-wk)} .chg.z{color:var(--ink3);background:#EDEFF2}
 .bdg{display:inline-block!important;font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;margin-left:4px;vertical-align:2px;white-space:nowrap}
-.b-hi{background:var(--up-wk);color:var(--up)} .b-cx{background:#EDEFF2;color:var(--ink3)} .b-dr{background:#FFF3E3;color:#B25E00} .b-own{background:var(--teal-wk);color:var(--teal-dk)} .b-new{background:#EEF4FF;color:#2B6BE6} .b-ren{background:#FFF4E0;color:#A86400}
+.b-hi{background:var(--up-wk);color:var(--up)} .b-was{background:#fff;color:#C2474A;box-shadow:inset 0 0 0 1px #F2B8B9} .b-cx{background:#EDEFF2;color:var(--ink3)} .b-dr{background:#FFF3E3;color:#B25E00} .b-own{background:var(--teal-wk);color:var(--teal-dk)} .b-new{background:#EEF4FF;color:#2B6BE6} .b-ren{background:#FFF4E0;color:#A86400}
 .cx{text-decoration:line-through;color:var(--ink3)!important}
 .li{display:flex;align-items:center;gap:12px;padding:12px 4px;border-top:1px solid var(--line)}
 .li:first-child{border-top:0}
@@ -351,7 +351,9 @@ function tradeFig(el, ok, hiSet, js = [], ex = []) {
     const byJ = {}; js.forEach(r => { const k = Math.floor(r[0] / 100); (byJ[k] = byJ[k] || []).push(r[3]); });
     js.forEach(r => { s += `<circle cx="${toX(r[0]).toFixed(1)}" cy="${toY(r[3]).toFixed(1)}" r="2.6" fill="${JC}" fill-opacity=".28"/>`; });
     if (js.length) s += `<polyline points="${Object.keys(byJ).sort().map(k => `${toX(+k * 100 + 15).toFixed(1)},${toY(md(byJ[k])).toFixed(1)}`).join(" ")}" fill="none" stroke="${JC}" stroke-width="2" stroke-linejoin="round"/>`;
-    ok.forEach(r => { const h = hiSet.has(r); s += `<circle cx="${toX(r[0]).toFixed(1)}" cy="${toY(r[3]).toFixed(1)}" r="${h ? 4 : 3}" fill="${h ? "#E5383B" : "#0E7C86"}" fill-opacity="${h ? .95 : .3}"/>`; });
+    ok.forEach(r => { const h = hiSet.has(r), t = r === hiSet.top; s += t ? `<circle cx="${toX(r[0]).toFixed(1)}" cy="${toY(r[3]).toFixed(1)}" r="5" fill="#E5383B" stroke="#fff" stroke-width="1.5"/>`
+      : h ? `<circle cx="${toX(r[0]).toFixed(1)}" cy="${toY(r[3]).toFixed(1)}" r="3.6" fill="#fff" stroke="#E5383B" stroke-width="1.5" stroke-opacity=".7"/>`
+      : `<circle cx="${toX(r[0]).toFixed(1)}" cy="${toY(r[3]).toFixed(1)}" r="3" fill="#0E7C86" fill-opacity=".3"/>`; });
     s += `<polyline points="${line}" fill="none" stroke="#0A6A73" stroke-width="2.2" stroke-linejoin="round"/>`;
     ex.forEach(r => { s += `<circle cx="${toX(r[0]).toFixed(1)}" cy="${toY(r[3]).toFixed(1)}" r="4.5" fill="#fff" stroke="#4B5563" stroke-width="1.8" stroke-dasharray="2 1.5"/>`; });
     s += `<rect x="${L}" y="${T}" width="${Math.max(0, W - L - R)}" height="${H - T - B}" fill="transparent" class="hit"/>`;
@@ -360,7 +362,7 @@ function tradeFig(el, ok, hiSet, js = [], ex = []) {
     hit.onmousemove = e => { const b = el.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top;
       let best = null, bd = 1e9; for (const p of pts) { const d = (p[0] - mx) ** 2 + (p[1] - my) ** 2; if (d < bd) { bd = d; best = p; } }
       if (!best || bd > 900) return hideTip(el);
-      const r = best[2]; tipAt(el, best[0], best[1] - 6, `${ymd(r[0])} · ${r[2]}층<br>${best[3] === 1 ? "전세 " : ""}<b>${won(r[3])}</b>${hiSet.has(r) ? " · 신고가" : best[3] === 2 ? ` · 시세 제외${r[5] ? "(직거래)" : ""}` : ""}`); };
+      const r = best[2]; tipAt(el, best[0], best[1] - 6, `${ymd(r[0])} · ${r[2]}층<br>${best[3] === 1 ? "전세 " : ""}<b>${won(r[3])}</b>${r === hiSet.top ? " · 신고가(3년 최고)" : hiSet.has(r) ? " · 당시 최고가(이후 경신)" : best[3] === 2 ? ` · 시세 제외${r[5] ? "(직거래)" : ""}` : ""}`); };
     hit.onmouseleave = () => hideTip(el);
   });
 }
@@ -552,7 +554,7 @@ async function viewComplex(code, seq, wantType, kind) {
       <div class="seg" id="cb"><button data-c="dong">같은 동 비교</button><button data-c="sgg">${esc(reg.name)} 비교</button></div></div>
     <div class="st2" id="sts"></div>
     <section class="card"><div class="card-h"><h2>시세 흐름</h2><span class="sub" style="margin:0">3년 · 점에 손을 올리면 상세</span></div>${figHTML("cf", 210)}
-      <div class="legend"><span><i style="background:#0E7C86;opacity:.4"></i>매매</span><span><i style="background:#0A6A73;height:3px;vertical-align:3px"></i>매매 월 중간값</span><span><i style="background:#E5383B"></i>신고가</span>${rows.some(r => r[4] === 2) ? `<span><i style="background:#fff;border:1.5px dashed #6B7280;box-sizing:border-box"></i>시세 제외</span>` : ""}${rents.length ? `<span><i style="background:${JC};height:3px;vertical-align:3px"></i>전세 월 중간값</span>` : ""}</div></section>
+      <div class="legend"><span><i style="background:#0E7C86;opacity:.4"></i>매매</span><span><i style="background:#0A6A73;height:3px;vertical-align:3px"></i>매매 월 중간값</span><span><i style="background:#E5383B"></i>신고가(3년 최고)</span><span><i style="background:#fff;border:1.5px solid #E5383B;box-sizing:border-box;opacity:.8"></i>당시 최고(이후 경신)</span>${rows.some(r => r[4] === 2) ? `<span><i style="background:#fff;border:1.5px dashed #6B7280;box-sizing:border-box"></i>시세 제외</span>` : ""}${rents.length ? `<span><i style="background:${JC};height:3px;vertical-align:3px"></i>전세 월 중간값</span>` : ""}</div></section>
     ${rents.length ? `<section class="card"><div class="card-h"><h2>전월세</h2><span class="sub" style="margin:0" id="rpl"></span></div><div class="st2" id="rst" style="margin:0"></div></section>` : ""}
     <section class="card"><div class="card-h"><h2>평당가 지역 비교</h2></div><p class="sub" id="cmpdesc" style="margin:-6px 0 6px"></p>${figHTML("pf", 190)}
       <div class="legend"><span><i style="background:#E8590C;height:3px;vertical-align:3px"></i>이 단지</span><span><i style="background:#8B919A;height:3px;vertical-align:3px"></i>지역 평균</span></div></section>
@@ -575,6 +577,7 @@ async function viewComplex(code, seq, wantType, kind) {
     const from = shiftM(meta.asof, -period), pl = period === 12 ? "최근 1년" : "3년";
     const tr = rows.filter(r => typeOf(r[1]) === type), ok = tr.filter(r => !r[4]), okP = ok.filter(r => r[0] >= from);
     const hiSet = new Set(); let mx = -1; ok.forEach((r, i) => { if (i > 0 && r[3] > mx) hiSet.add(r); mx = Math.max(mx, r[3]); });
+    hiSet.top = [...hiSet].pop();  // 지금까지 깨지지 않은 신고가 1건. 나머지는 '당시 최고'(그 뒤에 다시 경신됨)
     const last = ok[ok.length - 1], c3 = shiftM(meta.asof, -3);
     const now = ok.filter(r => r[0] >= c3).map(r => r[3]), ago = ok.filter(r => r[0] >= shiftM(c3, -12) && r[0] < shiftM(meta.asof, -12)).map(r => r[3]);
     const g = now.length && ago.length ? (md(now) / md(ago) - 1) * 100 : null;
@@ -647,7 +650,7 @@ async function viewComplex(code, seq, wantType, kind) {
     const renderT = () => {
       $("#tb").innerHTML = desc.slice(0, shown).map(r => isRent ? rentLi(r) : (() => { const d = String(r[0]); return `<div class="li"><span class="dt num"><b>${+d.slice(6)}</b>${d.slice(2, 4)}.${+d.slice(4, 6)}월</span>
         <span class="nm"><b class="num" style="font-weight:600">${r[2]}층${isS ? "" : r[6] ? ` · ${esc(r[6])}${/동$/.test(r[6]) ? "" : "동"}` : ""}</b><span class="num">${r[1]}㎡${isS ? ` · ${r[6] === "입" ? "입주권" : "분양권"}` : ""}</span></span>
-        <span class="pr num"><b class="${r[4] ? "cx" : ""}">${won(r[3])}</b>${r[4] ? `<span class="bdg b-cx" ${r[4] === 2 ? 'title="같은 평형 앞뒤 3개월 시세에서 크게 벗어나 시세 계산에서 뺀 거래"' : ""}>${r[4] === 2 ? "시세 제외" : "취소"}</span>` : hiSet.has(r) ? '<span class="bdg b-hi">신고가</span>' : ""}${r[5] ? '<span class="bdg b-dr">직거래</span>' : ""}</span></div>`; })()).join("") || `<div class="msg">거래가 없습니다.</div>`;
+        <span class="pr num"><b class="${r[4] ? "cx" : ""}">${won(r[3])}</b>${r[4] ? `<span class="bdg b-cx" ${r[4] === 2 ? 'title="같은 평형 앞뒤 3개월 시세에서 크게 벗어나 시세 계산에서 뺀 거래"' : ""}>${r[4] === 2 ? "시세 제외" : "취소"}</span>` : r === hiSet.top ? '<span class="bdg b-hi" title="최근 3년 중 가장 높은 거래">신고가</span>' : hiSet.has(r) ? '<span class="bdg b-was" title="당시에는 최고가였지만 이후 더 높은 거래가 나옴">당시 최고</span>' : ""}${r[5] ? '<span class="bdg b-dr">직거래</span>' : ""}</span></div>`; })()).join("") || `<div class="msg">거래가 없습니다.</div>`;
       $("#tm").style.display = shown < desc.length ? "block" : "none";
     };
     $("#tm").onclick = () => { shown += 20; renderT(); };
