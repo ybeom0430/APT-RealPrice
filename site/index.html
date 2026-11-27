@@ -96,7 +96,7 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .mk.rg,.mk.dg{background:var(--teal);color:#DFF3F4;border-radius:12px;padding:6px 10px} .mk.rg:after,.mk.dg:after{border-top-color:var(--teal)} .mk.rg b,.mk.dg b{color:#fff;font-size:13px} .mk.rg span,.mk.dg span{font-weight:700;font-size:14px;color:#fff}
 .mk.dg{background:#22252A} .mk.dg:after{border-top-color:#22252A}
 .vrow{margin:0 0 8px;gap:6px} @media(min-width:768px){.vrow{flex-wrap:wrap;overflow:visible}} .vrow .chip{padding:5px 11px;font-size:13px}
-.mk.cpx.ntk{background:#F4F5F7;color:var(--ink3)} .mk.cpx.ntk b.nt{font-size:12px;color:var(--ink3);font-weight:700}
+.mk.cpx.ntk{background:#F4F5F7;color:var(--ink3)} .mk.cpx.ntk b.nt.rt{color:#7B4FB5} .mk.cpx.ntk b.nt{font-size:12px;color:var(--ink3);font-weight:700}
 .planbox{margin-top:12px;padding:12px;border-radius:10px;background:var(--bg2,#F4F5F7);display:flex;flex-direction:column;gap:6px;word-break:keep-all} .planbox span{font-size:13px;color:var(--ink2)} .planbox div{display:flex;gap:8px;flex-wrap:wrap} .tomap.ghost{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .artb td small{display:block;font-size:11px;color:var(--ink3);font-weight:500} .artb td,.artb th{white-space:nowrap} .artb tbody tr{cursor:pointer} .artb tbody tr:hover{background:var(--teal-wk,#EAF5F6)}
 .mixnote{display:flex;gap:8px;align-items:flex-start;background:#F8F4FD;border-radius:10px;padding:10px 12px;margin:8px 0 4px;font-size:13px;line-height:1.5;color:var(--ink2);word-break:keep-all} .mixnote .bdg{flex:none}
@@ -724,8 +724,8 @@ function drawMap() {
     if (!sub) return mapTag(`<span class="sd past">${tag}</span><b>${esc(cleanN(x.n.replace(/\(.*$/, "")))}</b>${lo1.length ? `<span class="sp">분양가 ${short(Math.min(...lo1))}~</span>` : ""}`, la, lo, () => { location.hash = `#/a/${x.no}`; }, "sub pre");
     mapTag(`<span class="sd ${cls}">${tag}</span><b>${esc(cleanN(x.n.replace(/\(.*$/, "")))}</b><span class="sp">${lo1.length ? short(Math.min(...lo1)) + "~ · " : ""}${esc(x.ch === "민간참여" ? "공공" : x.ch || "")}${approx ? " · 대략 위치" : ""}</span>`, la, lo, () => { location.hash = `#/a/${x.no}`; }, `sub ${x.no === apFocus ? "on" : bun ? "hi" : ""}`); });
   if (placePin) mapTag(esc(placePin[2]), placePin[0], placePin[1], () => {}, "pin hi");
-  if ((rentM && lv <= 8) || k0focus()) rentals.forEach(k => {  // 임대 단지: 임대 탭에서만(보고 있는 단지는 예외)
-    if ((!rentM || !isRentK(k)) && k[0] !== rentFocus) return;  // 임대 단지: 매매가 없으니 가격 대신 '임대'와 세대수·준공
+  if (rentM && lv <= 8) rentals.forEach(k => {  // 임대 탭: 임대·혼합 단지
+    if (!isRentK(k) && k[0] !== rentFocus) return;  // 임대 단지: 매매가 없으니 가격 대신 '임대'와 세대수·준공
     if (!inB(k[3], k[4]) && k[0] !== rentFocus) return;
     if (scope && scope.dong && k[2] !== scope.code) return;
     const y = +k[8].slice(0, 4) || null; if (!mfOk(84, k[5], y) && k[0] !== rentFocus) return;
@@ -743,9 +743,9 @@ function drawMap() {
       mapTag(`${c[13] ? `<i class="dj" title="${esc(c[9])} 대장 단지">${CROWN}</i>` : ""}${c[11] ? `<i class="nh">신고가</i>` : ""}${c[10] ? `<span class="y">${c[10]}년</span>` : ""}<b>${short(c[5])}</b><span class="ar">${c[6]}㎡${g != null && Math.abs(g) >= 0.5 ? `<em class="${g > 0 ? "u" : "d"}">${g > 0 ? "▲" : "▼"}${Math.abs(Math.round(g))}%</em>` : ""}</span>${lv <= 3 ? `<span class="n">${esc(c[2])}</span>` : ""}`, c[0], c[1],
         () => { location.hash = `#/c/${c[3]}/${encodeURIComponent(c[4])}`; }, `cpx ${on ? "on" : ""}`); });
     rentals.forEach(k => {  // 최근 3년 매매 신고가 없는 단지: 가격 대신 '거래 없음'과 세대수
-      if (isRentK(k) || !inB(k[3], k[4]) || (scope && scope.dong && k[2] !== scope.code)) return;
-      const y = +k[8].slice(0, 4) || null; if (!mfOk(84, k[5], y) && k[0] !== rentFocus) return;
-      mapTag(`${y ? `<span class="y">${y}년</span>` : ""}<b class="nt">거래 없음</b><span class="ar">${k[5] ? k[5].toLocaleString() + "세대" : "&nbsp;"}</span>${lv <= 3 ? `<span class="n">${esc(k[1])}</span>` : ""}`, k[3], k[4],
+      if (!inB(k[3], k[4]) || (scope && scope.dong && k[2] !== scope.code)) return;  // 임대 단지도 '임대'로 함께 보인다
+      const y = +k[8].slice(0, 4) || null, rk = isRentK(k); if (!mfOk(84, k[5], y) && k[0] !== rentFocus) return;
+      mapTag(`${y ? `<span class="y">${y}년</span>` : ""}<b class="nt${rk ? " rt" : ""}">${rk ? (k[12] === "혼합" ? "임대·분양" : "임대") : "거래 없음"}</b><span class="ar">${k[5] ? k[5].toLocaleString() + "세대" : "&nbsp;"}</span>${lv <= 3 ? `<span class="n">${esc(k[1])}</span>` : ""}`, k[3], k[4],
         () => { location.hash = `#/k/${k[0]}`; }, `cpx ntk ${k[0] === rentFocus ? "on" : ""}`); });
   }
   drawPill(lv);
@@ -846,7 +846,7 @@ async function viewRental(code) {
   const k = rentals.find(r => r[0] === code);
   if (!k) { show(`<div class="msg">단지 정보를 찾을 수 없어요. <a href="#/map">지도로</a></div>`); return; }
   const reg = byCode[k[2]], ym = k[8], rk = isRentK(k), soon = ym && +ym > +String(meta.asof).slice(0, 6);
-  setMode(rk ? "rent" : "deal");
+  if (mode === "bun" || (!rk && mode === "rent")) setMode("deal");  // 보던 탭(실거래/임대)은 그대로
   document.title = `${k[1]} · ${rk ? "임대 단지" : "단지 정보"} · 집도장`;
   rentFocus = code; focusSeq = "";
   mapReady.then(() => { map.setLevel(4); map.panTo(new kakao.maps.LatLng(k[3], k[4])); drawMap(); });
@@ -1451,7 +1451,7 @@ async function setScope(code, dong, list) {
 /* 지도를 끌어 옮기면 왼쪽 목록도 지도 가운데의 시·군·구(가까이 볼 때는 동)로 바꾼다.
    경계(bnd) 안에 가운데가 들어가는 곳을 찾고, 목록이 바뀌어도 지도는 다시 움직이지 않는다. */
 let followNoPan = false, followReplace = false;
-let rentals = [], rentFocus = "", keepRent = false; const isRentK = k => k[12] === "임대" || k[12] === "혼합"; const k0focus = () => !!rentFocus;  // 매매 거래가 없는 임대 단지(K-apt) — [kaptCode, 이름, 지역, 위도, 경도, 세대, 동, 최고층, 준공년월, 시공사, 난방, 복도, 임대/혼합, 도로명]
+let rentals = [], rentFocus = "", keepRent = false; const isRentK = k => k[12] === "임대" || k[12] === "혼합";  // 매매 거래가 없는 임대 단지(K-apt) — [kaptCode, 이름, 지역, 위도, 경도, 세대, 동, 최고층, 준공년월, 시공사, 난방, 복도, 임대/혼합, 도로명]
 async function followMap() {
   const h = location.hash;
   if (!/^#\/map(\/|$)/.test(h) || mode !== "deal") return;  // 분양 탭에서는 목록을 바꾸지 않는다
