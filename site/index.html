@@ -111,6 +111,13 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .trow small{display:block;font-size:12px;color:var(--ink3)} .trow .rt{text-align:right;white-space:nowrap} .trow .rt b{font-size:15px}
 .hbar{display:grid;grid-template-columns:72px minmax(0,1fr) 44px;gap:8px;align-items:center;padding:8px 0;font-size:14px} .hbar span{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hbar i{height:10px;background:var(--bg);border-radius:5px;overflow:hidden} .hbar em{display:block;height:100%;background:var(--up);opacity:.75;border-radius:5px} .hbar b{text-align:right;font-size:13px}
+.hiall{display:block;margin-top:10px;text-align:center;padding:10px;border-radius:10px;background:var(--up-wk);color:var(--up);font-weight:700;font-size:14px}
+.hig{margin-top:14px} .hig h3{display:flex;justify-content:space-between;align-items:baseline;font-size:16px;margin:0 0 4px;padding:10px 2px 6px;border-bottom:2px solid var(--ink)}
+.hig h3 a{color:var(--ink)} .hig h3 small{font-size:13px;color:var(--up);font-weight:700}
+.hirow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
+.hirow b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .hirow small{display:block;font-size:12px;color:var(--ink3)}
+.hirow .r{text-align:right;white-space:nowrap} .hirow .r b{font-size:16px} .hirow .r .p{color:var(--up);font-weight:800;font-size:15px}
+.sdhead{font-size:13px;font-weight:800;color:var(--teal-dk);margin:22px 0 0;letter-spacing:.5px}
 .tshare{border:1px solid var(--line);background:#fff;border-radius:16px;padding:5px 12px;font-size:13px;font-weight:700;color:var(--teal-dk);cursor:pointer}
 @media (max-width:1023px){.today3{grid-template-columns:minmax(0,1fr);gap:12px}}
 .mk.dim{opacity:.55} .mk.dim:hover{opacity:1}
@@ -504,6 +511,7 @@ function mountToday(items, scopeName) {
   if (!days.length) { box.remove(); return; }
   if (!days.includes(todayDay)) todayDay = days[0];
   const S = daySummary(items, todayDay); if (!S.ok.length) { box.remove(); return; }
+  const hiScope = SIDO.includes(scopeName) ? `/s/${scopeName}` : "";
   const md_ = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
   const lnk = x => `#/c/${x.g}/${encodeURIComponent(x.s)}/${typeOf(x.a)}`, where = x => `${esc(byCode[x.g]?.name || "")} · ${typeOf(x.a)}㎡ · ${x.f}층`;
   const row = (x, i, right) => `<a class="trow" href="${lnk(x)}"><span class="rk">${i + 1}</span><span class="nm"><b title="${esc(x.n)}">${esc(cleanN(x.n))}</b><small>${where(x)}</small></span><span class="rt num">${right}</span></a>`;
@@ -511,15 +519,52 @@ function mountToday(items, scopeName) {
   box.innerHTML = `<div class="card-h"><h2>${esc(scopeName)} · 새로 신고된 거래</h2>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${days.length > 1 ? `<div class="seg" id="tdays">${days.map(d => `<button data-d="${d}" class="${d === todayDay ? "on" : ""}">${md_(d)}</button>`).join("")}</div>` : `<span class="sub" style="margin:0">${md_(todayDay)} 공개분</span>`}
         <button class="tshare" id="tshare">공유 이미지</button></div></div>
-    <p class="tsum">새로 신고 <b class="num">${S.ok.length.toLocaleString()}건</b> · 신고가 <b class="num" style="color:var(--up)">${S.H.length}건</b>(${Math.round(S.H.length / S.ok.length * 100)}%)${S.cx ? ` · 취소 ${S.cx}건` : ""}${Object.keys(S.sd).length > 1 ? ` <span class="sub" style="display:inline;margin:0">— ${SIDO.filter(k => S.sd[k]).map(k => `${k} ${S.sd[k]}`).join(" · ")}</span>` : ""}</p>
+    <p class="tsum">새로 신고 <b class="num">${S.ok.length.toLocaleString()}건</b> · <a href="#/hi/${todayDay}${hiScope}" style="text-decoration:underline;text-underline-offset:3px">신고가 <b class="num" style="color:var(--up)">${S.H.length}건</b></a>(${Math.round(S.H.length / S.ok.length * 100)}%)${S.cx ? ` · 취소 ${S.cx}건` : ""}${Object.keys(S.sd).length > 1 ? ` <span class="sub" style="display:inline;margin:0">— ${SIDO.filter(k => S.sd[k]).map(k => `${k} ${S.sd[k]}`).join(" · ")}</span>` : ""}</p>
     <div class="today3">
       <div><h3>가장 크게 뛴 신고가</h3>${S.jump.map((x, i) => row(x, i, `<b style="color:var(--up)">+${((x.v / x.pv - 1) * 100).toFixed(1)}%</b><small>${won(x.pv)} → ${won(x.v)}</small>`)).join("") || `<div class="msg" style="padding:16px 0">신고가가 없어요</div>`}</div>
       <div><h3>가장 비싼 거래</h3>${S.top.map((x, i) => row(x, i, `<b>${won(x.v)}</b>${x.h ? `<small style="color:var(--up)">신고가</small>` : ""}`)).join("")}</div>
-      <div><h3>신고가 많이 나온 곳</h3>${S.hot.map(([g, n]) => `<a class="hbar" href="#/m/${g}"><span>${esc(byCode[g]?.name || g)}</span><i><em style="width:${(n / mx * 100).toFixed(0)}%"></em></i><b class="num">${n}건</b></a>`).join("") || `<div class="msg" style="padding:16px 0">신고가가 없어요</div>`}</div>
+      <div><h3>신고가 많이 나온 곳</h3>${S.hot.map(([g, n]) => `<a class="hbar" href="#/hi/${todayDay}/${g}"><span>${esc(byCode[g]?.name || g)}</span><i><em style="width:${(n / mx * 100).toFixed(0)}%"></em></i><b class="num">${n}건</b></a>`).join("") || `<div class="msg" style="padding:16px 0">신고가가 없어요</div>`}
+        ${S.H.length ? `<a class="hiall" href="#/hi/${todayDay}${hiScope}">신고가 ${S.H.length}건 지역별로 전체 보기 ›</a>` : ""}</div>
     </div>
     <p class="sub" style="margin:10px 0 0;font-size:12px">국토교통부에 그날 새로 올라온 신고 기준이라 계약일은 그보다 앞서요. 신고가 % = 같은 평형 이전 최고가 대비.${days.length < 7 ? " 날짜별 기록은 매일 쌓여 최근 7일까지 고를 수 있어요." : ""}</p>`;
   box.querySelectorAll("#tdays button").forEach(b => b.onclick = () => { todayDay = b.dataset.d; mountToday(items, scopeName); });
   $("#tshare").onclick = () => shareImage(() => makeDayCard(S, scopeName), `집도장_${scopeName}_${todayDay}_새로신고.png`, `${scopeName} ${md_(todayDay)} 새로 신고된 아파트 거래`, `${scopeName} ${md_(todayDay)} 새로 신고된 아파트 거래 · 집도장\n${location.href}`);
+}
+/* 신고가 전체: 시·도 → 시·군·구로 묶어, 신고가 많은 지역부터. 주소: #/hi/날짜[/시군구코드 | /s/시도] */
+let hiSort = "pct";
+async function viewHighs(day, code, sd) {
+  let recent; try { recent = await getJSON("data/recent.json"); } catch (e) { return fail(); }
+  const days = [...new Set(recent.items.map(x => x.k))].sort().reverse();
+  if (!days.includes(day)) day = days[0] || "";
+  const md_ = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`, reg = byCode[code];
+  const all = recent.items.filter(x => x.k === day && x.h && !x.x && byCode[x.g]);
+  const L = all.filter(x => (!code || x.g === code) && (!sd || byCode[x.g].sido === sd));
+  const title = reg ? reg.name : sd || "수도권";
+  document.title = `${title} 신고가 ${md_(day)} · 집도장`;
+  const pct = x => x.pv ? (x.v / x.pv - 1) * 100 : null;
+  const sorter = hiSort === "price" ? (a, b) => b.v - a.v : hiSort === "date" ? (a, b) => b.dt - a.dt : (a, b) => (pct(b) ?? -1) - (pct(a) ?? -1);
+  const groups = {}; L.forEach(x => (groups[x.g] = groups[x.g] || []).push(x));
+  const order = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length || byCode[a].name.localeCompare(byCode[b].name));
+  const row = x => { const d = String(x.dt), p = pct(x);
+    return `<a class="hirow" href="#/c/${x.g}/${encodeURIComponent(x.s)}/${typeOf(x.a)}"><span><b title="${esc(x.n)}">${esc(cleanN(x.n))}</b><small>${typeOf(x.a)}㎡ · ${x.f}층 · ${+d.slice(4, 6)}월 ${+d.slice(6)}일 계약${x.pd ? ` · 이전 기록 ${String(x.pd).slice(2, 4)}.${String(x.pd).slice(4, 6)}` : ""}</small></span>
+      <span class="r"><b class="num">${won(x.v)}</b>${p != null ? `<small><span class="p">+${p.toFixed(1)}%</span> · 이전 ${won(x.pv)}</small>` : `<small>첫 기록 대비 비교 없음</small>`}</span></a>`; };
+  const grp = g => `<div class="hig"><h3><a href="#/m/${g}">${esc(byCode[g].name)} ›</a><small>신고가 ${groups[g].length}건</small></h3>${groups[g].slice().sort(sorter).map(row).join("")}</div>`;
+  const bySd = SIDO.map(k => [k, order.filter(g => byCode[g].sido === k)]).filter(([, gs]) => gs.length);
+  show(`<div class="crumb">${backBtn(reg ? `#/m/${code}` : sd ? `#/m/s/${sd}` : "#/")}<a href="#/">시장 흐름</a><span>›</span>${reg ? `<a href="#/hi/${day}/s/${reg.sido}">${reg.sido}</a><span>›</span>` : ""}<span>신고가 전체</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap">
+      <div><h1 style="margin:0">${esc(title)} 신고가 <span class="num" style="color:var(--up)">${L.length}건</span></h1>
+        <p class="sub">${md_(day)} 새로 신고된 거래 중 같은 평형 이전 최고가를 넘은 거래 · ${order.length}개 시·군·구</p></div>
+      ${days.length > 1 ? `<div class="seg" id="hdays">${days.map(d => `<button data-d="${d}" class="${d === day ? "on" : ""}">${md_(d)}</button>`).join("")}</div>` : ""}
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px">
+      <div class="chips" style="margin:0">${[["", "수도권"], ...SIDO.map(k => [k, k])].map(([k, l]) => `<a class="chip ${!code && sd === k ? "on" : ""}" href="#/hi/${day}${k ? "/s/" + k : ""}">${l} <small>${k ? all.filter(x => byCode[x.g].sido === k).length : all.length}</small></a>`).join("")}${reg ? `<span class="chip on">${esc(reg.name)}</span>` : ""}</div>
+      <select id="hsort" aria-label="정렬"><option value="pct">상승률 높은 순</option><option value="price">가격 높은 순</option><option value="date">계약일 최근 순</option></select>
+    </div>
+    ${!code && order.length > 1 ? `<div class="gochips" style="margin-top:12px">${order.map(g => `<a href="#/hi/${day}/${g}">${esc(byCode[g].name)} <small style="color:var(--up);font-weight:700">${groups[g].length}</small></a>`).join("")}</div>` : ""}
+    <section class="card">${L.length ? bySd.map(([k, gs]) => `${!code && !sd ? `<div class="sdhead">${k} · ${gs.reduce((a, g) => a + groups[g].length, 0)}건</div>` : ""}${gs.map(grp).join("")}`).join("") : `<div class="msg">이 날 신고가가 없어요.</div>`}</section>
+    <p class="foot">국토교통부에 그날 새로 올라온 신고 기준(계약일은 그 전)입니다. 신고가는 최근 3년 자료 안에서 같은 평형(전용면적 정수 기준)의 이전 정상 거래 최고가를 넘은 거래이고, 취소·시세와 크게 다른 거래는 비교에서 뺐습니다.</p>`);
+  $("#hsort").value = hiSort; $("#hsort").onchange = e => { hiSort = e.target.value; viewHighs(day, code, sd); };
+  pv.querySelectorAll("#hdays button").forEach(b => b.onclick = () => { location.hash = `#/hi/${b.dataset.d}${code ? "/" + code : sd ? "/s/" + sd : ""}`; });
 }
 async function makeDayCard(S, scopeName) {
   try { await document.fonts.ready; } catch (e) {}
@@ -778,9 +823,10 @@ function route() {
   if (navStack.length > 1 && navStack[navStack.length - 2] === location.hash) navStack.pop(); else if (navStack[navStack.length - 1] !== location.hash) navStack.push(location.hash);
   const h = location.hash.replace(/^#\/?/, "").split("/");
   const H = h[0];
-  setLayout(H === "" || H === "m" ? "home" : H === "bunyang" || H === "a" ? "bun" : "map", H === "" || H === "bunyang" || H === "m");
+  setLayout(H === "" || H === "m" || H === "hi" ? "home" : H === "bunyang" || H === "a" ? "bun" : "map", H === "" || H === "bunyang" || H === "m" || H === "hi");
   if (H === "bunyang" || H === "a" || (H === "p" && h[4] === "bun") || (H === "map" && h[1] === "bun")) setMode("bun");
   else if (H === "c" || H === "s" || H === "p") setMode("deal");
+  if (H === "hi") { setLayout("home", true); viewHighs(h[1] || "", h[2] === "s" ? "" : h[2] || "", h[2] === "s" ? decodeURIComponent(h[3] || "") : ""); return; }
   if (H === "m" && h[1] === "s" && SIDO.includes(decodeURIComponent(h[2] || ""))) { viewSido(decodeURIComponent(h[2])); return; }
   if (H === "m" && byCode[h[1]]) { viewScope(h[1], decodeURIComponent(h[2] || "")); return; }
   if (H === "map") { viewMapHome(h.slice(1).map(decodeURIComponent)); if (mobile()) setSnap("half"); return; }
