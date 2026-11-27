@@ -314,6 +314,8 @@ def summarize(seq, c, rows, cut3m, asof_n, rents=None, asof=None):
         last = rr[-1]
         out["p"] = {"a": rep, "v": last[3], "dt": last[0], "f": last[2]}
         out["mx"] = max(r[3] for r in rr)
+        if last[0] >= cut3m and is_new_high(rows, last):
+            out["h"] = 1  # 대표 평형의 최근 3개월 안 마지막 거래가 신고가
         now = [r[3] for r in rr if r[0] >= cut3m]
         ago = [r[3] for r in rr if cut3m - 10000 <= r[0] < cut3m - 10000 + (asof_n - cut3m)]
         if now and ago:
@@ -539,7 +541,9 @@ def main():
         dump(os.path.join(OUT, "c", f"{code}.json"), items)
         for it in items:  # 지도용: 좌표가 있고 최근 거래가 있는 단지
             if "la" in it and "p" in it:
-                map_cx.append([it["la"], it["lo"], it["n"], code, it["s"], it["p"]["v"], it["p"]["a"], it.get("g"), it.get("hh"), it.get("d", "")])
+                y = str(it.get("y") or "")[:4]
+                map_cx.append([it["la"], it["lo"], it["n"], code, it["s"], it["p"]["v"], it["p"]["a"], it.get("g"), it.get("hh"), it.get("d", ""),
+                               int(y) if y.isdigit() else None, it.get("h", 0)])
         dump(os.path.join(OUT, "t", f"{code}.json"), {seq: tr[seq] for seq in tr})
         dump(os.path.join(OUT, "r", f"{code}.json"), {seq: rents[seq] for seq in rents if seq in tr})
         n_rent += sum(len(v) for v in rents.values())
@@ -637,7 +641,7 @@ def main():
         by_r[r[3]].append(r)
         by_d[(r[3], r[9])].append(r)
     dump(os.path.join(OUT, "map.json"), {
-        "cols": ["lat", "lng", "name", "region", "seq", "price", "area", "chg1y", "hh", "dong"],
+        "cols": ["lat", "lng", "name", "region", "seq", "price", "area", "chg1y", "hh", "dong", "year", "newhigh"],
         "cx": map_cx,
         "rg": {k: agg(v) for k, v in by_r.items()},
         "dg": [[k[0], k[1]] + agg(v) for k, v in by_d.items() if len(v) >= 2]})

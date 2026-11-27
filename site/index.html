@@ -221,9 +221,21 @@ body.wide .pv{max-width:1180px;margin:0 auto;padding:26px 24px 60px}
 .cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px} .cols3 h3{font-size:15px;margin:2px 0 4px;color:var(--ink)}
 .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2)} .lg i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}
 .lg i.sq{height:10px;width:10px;vertical-align:-1px}
-.mtog{position:absolute;left:14px;top:14px;z-index:6;display:flex;gap:2px;background:#fff;border-radius:20px;padding:3px;box-shadow:var(--sh)}
-.mtog button{border:0;background:none;padding:6px 14px;border-radius:17px;font-weight:700;font-size:13px;color:var(--ink3);cursor:pointer}
-.mtog button.on{background:var(--teal);color:#fff} .mtog button.on[data-m=bun]{background:#F06A00}
+/* 지도 위 도구: 위 = 조건, 오른쪽 = 켜고 끄기, 아래 = 지금 보는 곳 */
+.mfil{position:absolute;left:14px;top:14px;z-index:6;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 90px)}
+.mfil select{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238B919A' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 10px center;border-radius:18px;height:34px;padding:0 28px 0 13px;font-size:13px;font-weight:700;color:var(--ink2);box-shadow:0 1px 3px rgba(34,37,42,.12);cursor:pointer}
+.mfil select.on{border-color:var(--teal);color:var(--teal-dk);background-color:var(--teal-wk)}
+.mtool{position:absolute;right:14px;top:14px;z-index:6;display:flex;flex-direction:column;gap:6px}
+.mtool button{width:52px;height:46px;border:0;border-radius:10px;background:#fff;box-shadow:0 1px 3px rgba(34,37,42,.15),0 3px 10px rgba(34,37,42,.1);font-size:12px;font-weight:700;color:var(--ink2);cursor:pointer;line-height:1.2}
+.mtool button.on{background:var(--char);color:#fff} .mtool button.on[data-m=deal]{background:var(--teal)} .mtool button.on[data-m=bun]{background:#F06A00}
+.mtool hr{border:0;height:1px;margin:2px 6px;background:transparent}
+.mpill{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:6;background:var(--char);color:#fff;border-radius:22px;padding:10px 18px;font-size:14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap;display:none;cursor:pointer}
+.mpill small{color:#B9BFC7;font-weight:500;margin-left:4px}
+.mk.cx{padding:3px 8px 4px;min-width:56px;border-radius:9px} .mk .y{display:block;font-size:10px;color:var(--ink3);line-height:1.2}
+.mk.cx b{font-size:14px} .mk .ar{display:block;font-size:10px;color:var(--ink3);line-height:1.2} .mk .ar em{font-style:normal;font-weight:700;margin-left:2px} .mk .ar em.u{color:var(--up)} .mk .ar em.d{color:var(--down)}
+.mk .nh{position:absolute;left:50%;top:-9px;transform:translateX(-50%);background:var(--up);color:#fff;font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:7px;white-space:nowrap}
+.mk.cx.on{background:var(--char)} .mk.cx.on:after{border-top-color:var(--char)} .mk.cx.on .y,.mk.cx.on .ar,.mk.cx.on .n{color:#C9CED4}
+.mk.rg,.mk.dg{color:#fff} .mk.lt{color:var(--ink)} .mk.lt b,.mk.lt span{color:var(--ink)!important}
 .scope{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:14px;box-shadow:var(--sh);padding:10px 12px;margin:0 0 18px}
 .scope .path{display:flex;align-items:center;gap:4px;font-weight:700;font-size:15px;flex-wrap:wrap} .scope .path a{color:var(--teal-dk)} .scope .path span{color:var(--ink3);font-weight:500}
 .scope .pick{position:relative;flex:1;min-width:200px;max-width:340px;margin-left:auto}
@@ -245,7 +257,9 @@ body.wide .pv{max-width:1180px;margin:0 auto;padding:26px 24px 60px}
   .cols3{grid-template-columns:minmax(0,1fr);gap:14px}
   .scope .pick{max-width:none;min-width:100%} .scope .sug{position:absolute;left:0;right:0;top:40px;max-height:50vh}
   .dl a,.dl .h{grid-template-columns:minmax(0,1fr) 52px 70px 58px}
-  .mtog{top:10px;left:10px}
+  .mfil{top:10px;left:10px;gap:4px} .mfil select{height:30px;font-size:12px;padding:0 24px 0 10px;background-position:right 8px center}
+  .mtool{top:10px;right:10px} .mtool button{width:46px;height:40px;font-size:11px}
+  .mpill{bottom:auto;top:52px;padding:8px 14px;font-size:13px}
 }
 @media (max-width:480px){.logo .txt{display:none} .top{gap:8px;padding:0 10px} .ttabs a{padding:5px 9px;font-size:12.5px} .sch input{padding:0 10px 0 32px;font-size:14px} .sch>svg{left:11px;top:11px}}
 @media (prefers-reduced-motion:reduce){#panel{transition:none}}
@@ -266,7 +280,13 @@ body.wide .pv{max-width:1180px;margin:0 auto;padding:26px 24px 60px}
   <main id="map">
     <div class="mapbg"></div>
     <div id="mapc"></div>
-    <div class="mtog" id="mtog" role="group" aria-label="지도 강조"><button data-m="deal" class="on">실거래</button><button data-m="bun">분양</button></div>
+    <div class="mfil" id="mfil" aria-label="지도 조건">
+      <select data-k="a" aria-label="면적"><option value="">면적 전체</option><option value="s">60㎡ 이하</option><option value="m">60~85㎡</option><option value="l">85㎡ 초과</option></select>
+      <select data-k="h" aria-label="세대수"><option value="0">세대수 전체</option><option value="300">300세대+</option><option value="1000">1,000세대+</option></select>
+      <select data-k="y" aria-label="준공"><option value="0">준공 전체</option><option value="5">5년 이내</option><option value="10">10년 이내</option><option value="-20">20년 넘음</option></select>
+    </div>
+    <div class="mtool" id="mtool"><button data-m="deal" class="on" title="실거래 단지를 앞에">실거래</button><button data-m="bun" title="분양·입주 예정 단지를 앞에">분양</button><hr><button data-b="1" class="on" title="동 경계 보기">경계</button></div>
+    <div class="mpill" id="mpill"></div>
     <div class="mapnote"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
       <span><b>지도를 불러오는 중</b>잠시만 기다려 주세요.</span></div>
   </main>
@@ -498,8 +518,15 @@ let mapData = null, mapOv = [], pendingFocus = null, focusSeq = "";
 function mapTag(html, lat, lng, onClick, cls) {
   const el = document.createElement("div"); el.className = "mk " + (cls || ""); el.innerHTML = html;
   el.onclick = e => { e.stopPropagation(); onClick(); };
-  const ov = new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(lat, lng), content: el, yAnchor: 1.15, clickable: true, zIndex: /\bon\b/.test(cls || "") ? 10 : /\bhi\b/.test(cls || "") ? 4 : /ap/.test(cls || "") ? 1 : 2 });
-  ov.setMap(map); mapOv.push(ov);
+  const ov = new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(lat, lng), content: el, yAnchor: 1.15, clickable: true, zIndex: /\bon\b/.test(cls || "") ? 10 : /\bhi\b/.test(cls || "") ? 4 : /\bap\b/.test(cls || "") ? 1 : /nh/.test(html) ? 3 : 2 });
+  ov.setMap(map); mapOv.push(ov); return el;
+}
+let heat = null;  // 84㎡ 시세 순위 → 색 단계(넓게 볼 때 비싼 곳이 진하게)
+const HEAT = ["#A9D8DB", "#62B4BA", "#2C9199", "#0E7C86", "#0A565C"];
+function heatOf(kind, p) {
+  if (!heat) { const q = a => { const v = a.filter(Boolean).sort((x, y) => x - y); return [.2, .4, .6, .8].map(t => v[Math.floor(v.length * t)]); };
+    heat = { rg: q(Object.values(mapData.rg).map(x => x[3])), dg: q(mapData.dg.map(x => x[5])) }; }
+  if (!p) return 0; const t = heat[kind]; let i = 0; while (i < 4 && p > t[i]) i++; return i;
 }
 function drawMap() {
   if (!map || !mapData) return;
@@ -508,28 +535,48 @@ function drawMap() {
   const inB = (la, lo) => la >= sw.getLat() && la <= ne.getLat() && lo >= sw.getLng() && lo <= ne.getLng();
   const short = v => v >= 10000 ? (v / 10000).toFixed(v >= 100000 ? 0 : 1).replace(/\.0$/, "") + "억" : Math.round(v / 1000) / 10 + "천";
   const bun = mode === "bun";
+  const heatTag = (name, p, n, la, lo, kind, go, extra) => { const i = heatOf(kind, p);
+    mapTag(`<b>${esc(name)}</b><span>${p ? short(p) : n + "곳"}</span>`, la, lo, go, `${kind} ${i === 0 ? "lt" : ""} ${extra || ""}`).style.background = HEAT[i]; };
   if (bun && !apTodo) setTimeout(locateApply, 0);
   if (lv >= 9) {
     const cnt = {}; if (bun && applyData) applyData.forEach(x => { if (apLive(x)) cnt[x.g] = (cnt[x.g] || 0) + 1; });
     Object.entries(mapData.rg).forEach(([code, [la, lo, n, p]]) => { const r = byCode[code]; if (!r || !inB(la, lo)) return;
       if (bun) { if (cnt[code]) mapTag(`<b>${esc(r.name)}</b><span>분양 ${cnt[code]}곳</span>`, la, lo, () => { map.setLevel(7); map.panTo(new kakao.maps.LatLng(la, lo)); }, "rg ap"); return; }
-      mapTag(`<b>${esc(r.name)}</b><span>${p ? short(p) : n + "곳"}</span>`, la, lo, () => { location.hash = `#/map/r/${code}`; }, "rg"); });
+      heatTag(r.name, p, n, la, lo, "rg", () => { location.hash = `#/map/r/${code}`; }); });
   } else if (lv >= 7) {
     mapData.dg.forEach(([code, dong, la, lo, n, p]) => { if (!inB(la, lo) || (scope && scope.dong && (code !== scope.code || dong !== scope.dong))) return;
-      mapTag(`<b>${esc(dong)}</b><span>${p ? short(p) : n + "곳"}</span>`, la, lo, () => { map.setLevel(5); map.panTo(new kakao.maps.LatLng(la, lo)); }, bun ? "dg dim" : "dg"); });
+      heatTag(dong, p, n, la, lo, "dg", () => { location.hash = `#/map/r/${code}/${encodeURIComponent(dong)}`; }, bun ? "dim" : ""); });
   }
   if (lv <= 8) setTimeout(locateApply, 0);
   if (lv <= 8) apMarks.forEach(({ x, la, lo }) => { if (!inB(la, lo)) return;
-    mapTag(`<span class="a">${x.st === "분양 완료" ? "입주 예정" : x.st}${x.mv ? ` · ${x.mv.slice(2, 4)}.${+x.mv.slice(4)}` : ""}</span><b>${priceRange(x.m) || "분양"}</b><span class="n">${esc(x.n.replace(/\(.*$/, "").trim())}</span>`, la, lo, () => { location.hash = `#/a/${x.no}`; }, x.no === apFocus ? "ap on" : bun ? "ap hi" : "ap"); });
+    const lo1 = (x.m || []).map(m => m.p).filter(Boolean);
+    mapTag(`<span class="y">${x.st === "분양 완료" ? "입주 예정" : esc(x.st)}${x.mv ? ` · ${x.mv.slice(2, 4)}.${+x.mv.slice(4)}` : ""}</span><b>${lo1.length ? short(Math.min(...lo1)) + "~" : "분양"}</b><span class="n">${esc(x.n.replace(/\(.*$/, "").trim())}</span>`, la, lo, () => { location.hash = `#/a/${x.no}`; }, `cx ap ${x.no === apFocus ? "on" : bun ? "hi" : ""}`); });
   if (placePin) mapTag(esc(placePin[2]), placePin[0], placePin[1], () => {}, "pin hi");
-  if (lv >= 7) return;
-  {
-    const vis = mapData.cx.filter(c => inB(c[0], c[1]) && (!scope || !scope.dong || (c[3] === scope.code && c[9] === scope.dong)));
+  if (lv < 7) {
+    const vis = mapData.cx.filter(c => inB(c[0], c[1]) && (!scope || !scope.dong || (c[3] === scope.code && c[9] === scope.dong)) && mfOk(c[6], c[8], c[10]));
     vis.sort((a, b) => (b[8] || 0) - (a[8] || 0));  // 많으면 세대수 큰 단지부터
-    vis.slice(0, lv >= 5 ? 120 : 300).forEach(c => { const on = c[4] === focusSeq;
-      mapTag(`<span class="a">${c[6]}㎡</span><b>${short(c[5])}</b>${lv <= 4 ? `<span class="n">${esc(c[2])}</span>` : ""}`, c[0], c[1],
-        () => { location.hash = `#/c/${c[3]}/${encodeURIComponent(c[4])}`; }, on ? "on" : bun ? "dim" : ""); });
+    vis.slice(0, lv >= 5 ? 120 : 300).forEach(c => { const on = c[4] === focusSeq, g = c[7];
+      mapTag(`${c[11] ? `<i class="nh">신고가</i>` : ""}${c[10] ? `<span class="y">${c[10]}년</span>` : ""}<b>${short(c[5])}</b><span class="ar">${c[6]}㎡${g != null && Math.abs(g) >= 0.5 ? `<em class="${g > 0 ? "u" : "d"}">${g > 0 ? "▲" : "▼"}${Math.abs(Math.round(g))}%</em>` : ""}</span>${lv <= 3 ? `<span class="n">${esc(c[2])}</span>` : ""}`, c[0], c[1],
+        () => { location.hash = `#/c/${c[3]}/${encodeURIComponent(c[4])}`; }, `cx ${on ? "on" : bun ? "dim" : ""}`); });
   }
+  drawPill(lv);
+}
+/* 아래 가운데: 지금 보는 곳(가운데에서 가장 가까운 동/시·군·구)과 그곳 단지 비교로 가기 */
+function drawPill(lv) {
+  const el = $("#mpill"); if (!el) return;
+  if (lv >= 9 || document.body.classList.contains("wide")) { el.style.display = "none"; return; }
+  const c = map.getCenter(), la = c.getLat(), lo = c.getLng();
+  let txt = "", go = "";
+  if (scope && scope.dong) { const n = mapData.cx.filter(x => x[3] === scope.code && x[9] === scope.dong && mfOk(x[6], x[8], x[10])).length;
+    txt = `${esc(scope.dong)} · 단지 ${n}곳<small>목록 보기 ›</small>`; go = "list"; }
+  else if (lv >= 7) { let best = null, bd = 1e9; Object.entries(mapData.rg).forEach(([k, v]) => { const d = km(la, lo, v[0], v[1]); if (d < bd) { bd = d; best = k; } });
+    if (best && byCode[best]) { txt = `${esc(byCode[best].name)} · 단지 ${mapData.rg[best][2].toLocaleString()}곳<small>비교 ›</small>`; go = `#/map/r/${best}`; } }
+  else { let best = null, bd = 1e9; mapData.dg.forEach(v => { const d = km(la, lo, v[2], v[3]); if (d < bd) { bd = d; best = v; } });
+    if (best && bd < 3) { const n = mapData.cx.filter(x => x[3] === best[0] && x[9] === best[1] && mfOk(x[6], x[8], x[10])).length;
+      txt = `${esc(best[1])} · 단지 ${n}곳<small>비교 ›</small>`; go = `#/map/r/${best[0]}/${encodeURIComponent(best[1])}`; } }
+  if (!txt) { el.style.display = "none"; return; }
+  el.innerHTML = txt; el.style.display = "block";
+  el.onclick = () => { if (go === "list") { if (mobile()) setSnap("full"); else panel.scrollTo({ top: 0, behavior: "smooth" }); } else location.hash = go; };
 }
 /* 분양 단지 위치: 아직 도로명주소·실거래가 없어서 저장된 좌표가 없다.
    화면을 열 때마다 카카오 지도 검색으로 위치를 찾아 표시만 한다(좌표를 저장하지 않음).
@@ -618,10 +665,17 @@ const backBtn = up => `<button class="back" data-up="${up}" aria-label="뒤로">
 document.addEventListener("click", e => { const b = e.target.closest(".back"); if (!b) return;
   if (navStack.length > 1) history.back(); else location.hash = b.dataset.up; });
 function setMode(m) {
-  $("#mtog").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
+  $("#mtool").querySelectorAll("button[data-m]").forEach(b => b.classList.toggle("on", b.dataset.m === m));
   if (m === mode) return; mode = m; drawMap();
 }
-$("#mtog").querySelectorAll("button").forEach(b => b.onclick = () => setMode(b.dataset.m));
+$("#mtool").querySelectorAll("button[data-m]").forEach(b => b.onclick = () => setMode(b.dataset.m));
+/* 지도 조건(면적·세대수·준공): 지도 표시와 왼쪽 단지 목록에 같이 적용 */
+const mf = { a: "", h: 0, y: 0 }; let listRerender = null, bndOn = true;
+const nowYear = () => +String(meta.asof || "").slice(0, 4) || new Date().getFullYear();
+const mfOk = (area, hh, y) => (!mf.a || (mf.a === "s" ? area <= 60 : mf.a === "m" ? area > 60 && area <= 85 : area > 85)) && (!mf.h || (hh || 0) >= mf.h) &&
+  (!mf.y || (y ? (mf.y > 0 ? nowYear() - y <= mf.y : nowYear() - y > -mf.y) : false));
+$("#mfil").querySelectorAll("select").forEach(sl => sl.onchange = () => { mf[sl.dataset.k] = sl.dataset.k === "a" ? sl.value : +sl.value; sl.classList.toggle("on", !!mf[sl.dataset.k]); drawMap(); if (listRerender) listRerender(); });
+$("#mtool").querySelector("button[data-b]").onclick = e => { bndOn = !bndOn; e.currentTarget.classList.toggle("on", bndOn); shapes.forEach(g => g.setMap(bndOn ? map : null)); };
 function setLayout(tab, wide) {
   $("#ttabs").querySelectorAll("a").forEach(a => a.classList.toggle("on", a.dataset.t === tab));
   const was = document.body.classList.contains("wide");
@@ -629,7 +683,7 @@ function setLayout(tab, wide) {
   if (was && !wide && map) setTimeout(() => { map.relayout(); drawMap(); }, 0);
 }
 function route() {
-  clearObs();
+  clearObs(); listRerender = null;
   if (navStack.length > 1 && navStack[navStack.length - 2] === location.hash) navStack.pop(); else if (navStack[navStack.length - 1] !== location.hash) navStack.push(location.hash);
   const h = location.hash.replace(/^#\/?/, "").split("/");
   const H = h[0];
@@ -1107,7 +1161,7 @@ async function setScope(code, dong, list) {
     pick = Object.entries(score).sort((x, y) => y[1] - x[1])[0];
     pick = pick && pick[1] > 0 ? pick[0] : null;
   }
-  const P = (ring, o) => { const g = new kakao.maps.Polygon({ path: ring.map(([la, lo]) => new kakao.maps.LatLng(la, lo)), ...o }); g.setMap(map); shapes.push(g); };
+  const P = (ring, o) => { const g = new kakao.maps.Polygon({ path: ring.map(([la, lo]) => new kakao.maps.LatLng(la, lo)), ...o }); if (bndOn) g.setMap(map); shapes.push(g); };
   Object.entries(b).forEach(([k, v]) => v.p.forEach(r => {
     if (dong && k === pick) P(r, { strokeWeight: 3, strokeColor: "#0E7C86", strokeOpacity: .95, fillColor: "#0E7C86", fillOpacity: .08, zIndex: 2 });
     else if (!dong) P(r, { strokeWeight: 2, strokeColor: "#0A5E66", strokeOpacity: .85, fillColor: "#0E7C86", fillOpacity: .04 });
@@ -1115,7 +1169,7 @@ async function setScope(code, dong, list) {
   drawMap();
   return pick ? b[pick].n : null;
 }
-let pendingPan = null, regionSort = "busy", regionTab = "apt", minHH = 0;
+let pendingPan = null, regionSort = "busy", regionTab = "apt";
 const panTo = (la, lo, lv) => { if (!map || !mapData) { pendingPan = [la, lo, lv]; return; } map.setLevel(lv); map.panTo(new kakao.maps.LatLng(la, lo)); };
 const avgLL = rs => { const c = rs.map(r => mapData && mapData.rg[r.code]).filter(Boolean); return c.length ? [c.reduce((a, x) => a + x[0], 0) / c.length, c.reduce((a, x) => a + x[1], 0) / c.length] : null; };
 async function viewMapHome(h) {
@@ -1156,16 +1210,17 @@ async function viewMapHome(h) {
       <section class="card">
         <div class="card-h"><div class="seg" id="rtab"><button data-k="apt">아파트 <span class="num">${L.length}</span></button><button data-k="silv">분양권·입주권 <span class="num">${sl.list.filter(c => !dong || c.d === dong).length}</span></button></div>
           <select id="srt" aria-label="정렬"><option value="busy">거래 많은 순</option><option value="price">가격 높은 순</option><option value="chg">1년 상승률 순</option><option value="date">최근 거래 순</option><option value="hh">세대수 많은 순</option><option value="new">새 아파트 순</option></select></div>
-        <div class="findrow"><input class="find" id="lq" placeholder="단지명 찾기" aria-label="단지명 찾기">
-          <select id="hhf" aria-label="세대수"><option value="0">세대수 전체</option><option value="300">300세대+</option><option value="500">500세대+</option><option value="1000">1,000세대+</option></select></div>
-        <p class="sub" style="margin:2px 0 4px">84㎡(없으면 가장 가까운 평형)의 가장 최근 거래 · 단지를 누르면 상세</p>
+        <div class="findrow"><input class="find" id="lq" placeholder="단지명 찾기" aria-label="단지명 찾기"></div>
+        <p class="sub" style="margin:2px 0 4px">84㎡(없으면 가장 가까운 평형)의 가장 최근 거래 · 지도 위 면적·세대수·준공 조건이 목록에도 적용돼요<span id="mfn"></span></p>
         <div id="cl"></div><button class="more" id="more">더 보기</button>
       </section>`);
     let shown = 30;
     const render = () => {
       const src = (regionTab === "apt" ? L : sl.list.filter(c => !dong || c.d === dong)).filter(c => c.p);
       const q = $("#lq").value.trim().replace(/\s+/g, "");
-      const rows = src.filter(c => (!q || c.n.replace(/\s+/g, "").includes(q)) && (!minHH || regionTab !== "apt" || (c.hh || 0) >= minHH));
+      const rows = src.filter(c => (!q || c.n.replace(/\s+/g, "").includes(q)) && (regionTab !== "apt" || mfOk(c.p.a, c.hh, +c.y)));
+      const fl = [mf.a && { s: "60㎡ 이하", m: "60~85㎡", l: "85㎡ 초과" }[mf.a], mf.h && `${mf.h.toLocaleString()}세대+`, mf.y && (mf.y > 0 ? `${mf.y}년 이내` : "20년 넘음")].filter(Boolean);
+      $("#mfn").textContent = fl.length ? ` · 지금 조건: ${fl.join(", ")} (${rows.length}곳)` : "";
       rows.sort(regionSort === "price" ? (a, b) => b.p.v - a.p.v : regionSort === "date" ? (a, b) => b.p.dt - a.p.dt : regionSort === "chg" ? (a, b) => (b.g ?? -99) - (a.g ?? -99) : regionSort === "hh" ? (a, b) => (b.hh || 0) - (a.hh || 0) : regionSort === "new" ? (a, b) => (+b.y || 0) - (+a.y || 0) : (a, b) => b.c3 - a.c3 || b.n36 - a.n36);
       const pre = regionTab === "apt" ? "c" : "s";
       $("#cl").innerHTML = rows.slice(0, shown).map(c => { const d = String(c.p.dt); return `<a class="li" href="#/${pre}/${a1}/${encodeURIComponent(c.s)}">
@@ -1176,8 +1231,7 @@ async function viewMapHome(h) {
     };
     $("#srt").value = regionSort;
     $("#srt").onchange = e => { regionSort = e.target.value; shown = 30; render(); };
-    $("#hhf").value = String(minHH);
-    $("#hhf").onchange = e => { minHH = +e.target.value; shown = 30; render(); };
+    listRerender = () => { shown = 30; render(); };
     $("#lq").oninput = () => { shown = 30; render(); };
     pv.querySelectorAll("#rtab button").forEach(b => b.onclick = () => { regionTab = b.dataset.k; shown = 30; render(); });
     $("#more").onclick = () => { shown += 30; render(); };
