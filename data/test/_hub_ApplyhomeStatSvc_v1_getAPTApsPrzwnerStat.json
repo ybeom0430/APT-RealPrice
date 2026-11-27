@@ -1,0 +1,51 @@
+{
+ "path": "odcloud:ApplyhomeStatSvc/v1/getAPTApsPrzwnerStat",
+ "query": "perPage=3",
+ "total": 987,
+ "fields": [
+  "AVRG_SCORE",
+  "LWET_SCORE",
+  "MED_SCORE",
+  "RESIDE_SECD",
+  "RESIDE_SECD_NM",
+  "STAT_DE",
+  "SUBSCRPT_AREA_CODE",
+  "SUBSCRPT_AREA_CODE_NM",
+  "TOP_SCORE"
+ ],
+ "sample": [
+  {
+   "AVRG_SCORE": 39.41,
+   "LWET_SCORE": 25,
+   "MED_SCORE": 35,
+   "RESIDE_SECD": "02",
+   "RESIDE_SECD_NM": "기타지역",
+   "STAT_DE": "202303",
+   "SUBSCRPT_AREA_CODE": "410",
+   "SUBSCRPT_AREA_CODE_NM": "경기",
+   "TOP_SCORE": 60
+  },
+  {
+   "AVRG_SCORE": 69.32,
+   "LWET_SCORE": 66,
+   "MED_SCORE": 69,
+   "RESIDE_SECD": "02",
+   "RESIDE_SECD_NM": "기타지역",
+   "STAT_DE": "202012",
+   "SUBSCRPT_AREA_CODE": "100",
+   "SUBSCRPT_AREA_CODE_NM": "서울",
+   "TOP_SCORE": 84
+  },
+  {
+   "AVRG_SCORE": 72.91,
+   "LWET_SCORE": 69,
+   "MED_SCORE": 74,
+   "RESIDE_SECD": "01",
+   "RESIDE_SECD_NM": "해당지역",
+   "STAT_DE": "202106",
+   "SUBSCRPT_AREA_CODE": "100",
+   "SUBSCRPT_AREA_CODE_NM": "서울",
+   "TOP_SCORE": 84
+  }
+ ]
+}
