@@ -182,6 +182,32 @@ def load_kapt():
             KAPT["name"].setdefault((b[:4], b[5:10], norm_name(r["kaptName"])), []).append(r)
 
 
+KAPT_USED = set()  # 실거래 단지와 맞춰진 K-apt 단지 (나머지 임대 단지는 지도에 따로 표시)
+
+
+def build_rentals(regions):
+    """실거래(매매)에 없는 K-apt 임대·혼합 단지 → 지도 표시용 목록 (좌표는 geocode.py 가 만든 kapt_coords.csv)."""
+    kp, cp = os.path.join(DATA, "kapt.csv"), os.path.join(DATA, "kapt_coords.csv")
+    if not (os.path.exists(kp) and os.path.exists(cp)):
+        return []
+    with open(cp, encoding="utf-8") as f:
+        ll = {r["kaptCode"]: (float(r["lat"]), float(r["lng"])) for r in csv.DictReader(f)}
+    codes = {r["code"] for r in regions}
+    out = []
+    with open(kp, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if r.get("sale") not in ("임대", "혼합") or r["kaptCode"] in KAPT_USED or r["kaptCode"] not in ll:
+                continue
+            g = (r.get("bjdCode") or "")[:5]
+            if g not in codes:
+                continue
+            la, lo = ll[r["kaptCode"]]
+            out.append([r["kaptCode"], re.sub(r"\s+", " ", r["kaptName"]).strip(), g, la, lo, int(r.get("hhld") or 0), int(r.get("dong") or 0),
+                        int(r.get("topFlr") or 0), (r.get("useDate") or "")[:6], r.get("bcompany") or "", r.get("heat") or "",
+                        r.get("hall") or "", r.get("sale"), r.get("doroJuso") or ""])
+    return out
+
+
 AH = {"by_dong": defaultdict(list), "nodong": []}
 
 
@@ -292,6 +318,8 @@ def summarize(seq, c, rows, cut3m, asof_n, rents=None, asof=None):
     if seq in COORDS:
         out["la"], out["lo"] = COORDS[seq]
     k = match_kapt(c) if KAPT["addr"] or KAPT["name"] else None
+    if k:
+        KAPT_USED.add(k["kaptCode"])
     b = BLD.get(seq)
     if k:  # K-apt는 단지 단위라 우선 사용
         out["hh"] = int(float(k["hhld"]))
@@ -759,6 +787,10 @@ def main():
         for fn in os.listdir(bsrc):
             with open(os.path.join(bsrc, fn), "rb") as fi, open(os.path.join(bdst, fn), "wb") as fo:
                 fo.write(fi.read())
+    rentals = build_rentals(regions)
+    dump(os.path.join(OUT, "rentals.json"), {"cols": ["kaptCode", "name", "region", "lat", "lng", "hh", "dong", "topFlr", "useYm", "bcompany", "heat", "hall", "sale", "road"], "items": rentals})
+    search += [[f"k{r[0]}", r[1], "", r[2]] for r in rentals]  # 검색에서도 찾게 (k로 시작 = 임대 단지)
+    print(f"지도용 임대 단지 {len(rentals)}곳")
     dump(os.path.join(OUT, "search.json"), search)
     keep = recent[:400] + [x for x in recent[400:] if x.get("h")][:600]  # 신고가는 지역 화면에서도 쓰므로 더 남긴다
     dump(os.path.join(OUT, "recent.json"), {"mode": mode, "items": keep})

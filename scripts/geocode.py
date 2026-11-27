@@ -85,6 +85,23 @@ def main(paths):
         w = csv.DictWriter(f, fieldnames=["aptSeq", "lat", "lng", "how"])
         w.writeheader()
         w.writerows(sorted(out, key=lambda r: r["aptSeq"]))
+    # K-apt 단지(매매 거래가 없는 임대 단지 등 지도 표시용): 도로명주소 → 좌표
+    kout = []
+    if os.path.exists(kp):
+        with open(kp, encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                m = re.search(r"(\S+(?:로|길))\s+(\d+)(?:-(\d+))?", r.get("doroJuso") or "")
+                if not m:
+                    continue
+                hit = byname.get((m.group(1), int(m.group(2)), int(m.group(3) or 0), (r.get("bjdCode") or "")[:4]))
+                if hit:
+                    lat, lng = to_ll(hit)
+                    kout.append({"kaptCode": r["kaptCode"], "lat": lat, "lng": lng})
+        with open(os.path.join(DATA, "kapt_coords.csv"), "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=["kaptCode", "lat", "lng"])
+            w.writeheader()
+            w.writerows(sorted(kout, key=lambda r: r["kaptCode"]))
+        print(f"K-apt 단지 좌표 {len(kout):,}개")
     total = len(out) + len(miss)
     print(f"단지 {total:,}개 중 좌표 {len(out):,}개 ({len(out) / max(total, 1) * 100:.1f}%), 못 찾음 {len(miss):,}개")
     return out, miss
