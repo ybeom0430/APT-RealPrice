@@ -357,6 +357,25 @@ def median(vals):
     return v[m] if len(v) % 2 else (v[m - 1] + v[m]) // 2
 
 
+def prev_high(rows, trade):
+    """신고가 거래의 직전 기록: 같은 평형의 이전 정상 거래 중 최고가와 그 계약일."""
+    t = area_type(trade[1])
+    prev = [r for r in rows if not r[4] and area_type(r[1]) == t and r[0] < trade[0]]
+    if not prev:
+        return None
+    best = max(prev, key=lambda r: (r[3], r[0]))
+    return best[3], best[0]
+
+
+def with_prev(item, rows, trade):
+    """신고가면 이전 최고가(pv)·그 날짜(pd)를 붙인다."""
+    if item.get("h"):
+        ph = prev_high(rows, trade)
+        if ph:
+            item["pv"], item["pd"] = ph
+    return item
+
+
 def is_new_high(rows, trade):
     """같은 평형의 다른 정상 거래 중 이전 계약보다 높거나 같으면 신고가 (비교 대상이 있어야 함)."""
     t = area_type(trade[1])
@@ -381,11 +400,11 @@ def load_daily(names_by_seq, code_by_seq, trades_by_seq):
                 same = [x for x in trades_by_seq.get(seq, []) if x[:4] == tr[:4]]
                 if same:
                     tr[4] = same[0][4]
-                items.append({
+                items.append(with_prev({
                     "k": day, "s": seq, "g": code_by_seq[seq], "n": names_by_seq[seq],
                     "dt": ymd, "a": tr[1], "f": tr[2], "v": tr[3], "x": tr[4],
                     "h": 0 if tr[4] else int(is_new_high(trades_by_seq.get(seq, []), tr)),
-                })
+                }, trades_by_seq.get(seq, []), tr))
     return items
 
 
@@ -606,9 +625,9 @@ def main():
         for seq, rows in all_trades.items():
             for r in rows:
                 if r[0] >= cut:
-                    recent.append({"k": str(r[0]), "s": seq, "g": codes[seq], "n": names[seq],
+                    recent.append(with_prev({"k": str(r[0]), "s": seq, "g": codes[seq], "n": names[seq],
                                    "dt": r[0], "a": r[1], "f": r[2], "v": r[3], "x": r[4],
-                                   "h": 0 if r[4] else int(is_new_high(rows, r))})
+                                   "h": 0 if r[4] else int(is_new_high(rows, r))}, rows, r))
         recent.sort(key=lambda x: (-x["dt"], -x["v"]))
 
     cut7 = int((asof - dt.timedelta(days=RECENT_DAYS)).strftime("%Y%m%d"))
@@ -657,7 +676,8 @@ def main():
             with open(os.path.join(bsrc, fn), "rb") as fi, open(os.path.join(bdst, fn), "wb") as fo:
                 fo.write(fi.read())
     dump(os.path.join(OUT, "search.json"), search)
-    dump(os.path.join(OUT, "recent.json"), {"mode": mode, "items": recent[:400]})
+    keep = recent[:400] + [x for x in recent[400:] if x.get("h")][:600]  # 신고가는 지역 화면에서도 쓰므로 더 남긴다
+    dump(os.path.join(OUT, "recent.json"), {"mode": mode, "items": keep})
     dump(os.path.join(OUT, "meta.json"), {"asof": asof_n, "months": months, "vol": total_vol,
                                           "sv": {k: v for k, v in sido_vol.items()},
                                           "sp": {k: [median(x) if len(x) >= 30 else None for x in v] for k, v in sido_p84.items()},
