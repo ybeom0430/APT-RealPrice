@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+26110-931,2026,2,3,41.4852,6,19000,,,,중개거래,26.02.19,개인,개인
+26110-32,2026,2,4,59.57,3,13000,104,,,중개거래,26.03.16,개인,개인
+26110-881,2026,2,14,49.72,13,18000,101,,,중개거래,26.02.20,개인,개인
+26110-16,2026,2,20,31.25,9,5300,,,,직거래,26.02.25,개인,개인
