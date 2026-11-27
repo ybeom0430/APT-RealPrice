@@ -104,7 +104,8 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .mk.pin{background:var(--char);color:#fff;font-weight:700;font-size:13px;padding:6px 10px} .mk.pin:after{border-top-color:var(--char)}
 .mk.dim{opacity:.55} .mk.dim:hover{opacity:1}
 .sug .hd{padding:8px 16px 4px;font-size:12px;font-weight:700;color:var(--ink3);background:var(--bg)}
-.sug .ic{display:inline-block;font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;margin-right:6px;background:var(--bg);color:var(--ink2);vertical-align:1px}
+.sug .ic{display:inline-block;width:48px;text-align:center;font-size:11px;font-style:normal;font-weight:700;border-radius:5px;padding:2px 0;margin-right:8px;background:var(--bg);color:var(--ink2);vertical-align:1px}
+.sug .ic.apt{background:var(--teal-wk);color:var(--teal-dk)} .sug .ic.ad{background:#EEF0F2;color:var(--ink2)}
 .sug .ic.ap{background:#FFE9D6;color:#C05400} .sug .ic.st{background:#E6F0FF;color:#2456B8} .sug .ic.sc{background:#E8F6EA;color:#2E7D32}
 .plist a{display:flex;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line)} .plist a:last-child{border-bottom:0}
 .plist small{color:var(--ink3);font-size:12px;display:block} .plist .r{text-align:right;white-space:nowrap}
@@ -1052,10 +1053,25 @@ const loadSearch = async () => searchList || (searchList = await getJSON("data/s
     const ps = new kakao.maps.services.Places(), geo = new kakao.maps.services.Geocoder(), OK = kakao.maps.services.Status.OK;
     let out = [], left = 2;
     const done = () => { if (--left === 0) res(out); };
-    ps.keywordSearch(q, (r, st) => { if (st === OK) r.filter(p => SUDO.test(p.address_name) && p.category_group_code !== "AD5").forEach(p => out.push({
-      t: p.category_group_code === "SW8" ? ["st", "지하철"] : p.category_group_code === "SC4" ? ["sc", "학교"] : ["", (p.category_name || "").split(" > ").pop() || "장소"],
-      n: p.place_name, sub: p.road_address_name || p.address_name, la: +p.y, lo: +p.x })); done(); }, { size: 8 });
-    geo.addressSearch(q, (r, st) => { if (st === OK) r.filter(a => SUDO.test(a.address_name)).slice(0, 3).forEach(a => out.unshift({ t: ["", "주소"], n: a.address_name, sub: a.road_address ? a.road_address.address_name : "", la: +a.y, lo: +a.x })); done(); });
+    ps.keywordSearch(q, (r, st) => {
+      if (st === OK) {
+        const seen = {};
+        r.forEach(p => {
+          if (!SUDO.test(p.address_name)) return;
+          const cat = p.category_name || "", last = cat.split(" > ").pop();
+          let t = null, n = p.place_name, sub = (p.road_address_name || p.address_name);
+          if (p.category_group_code === "SW8" || /기차역|KTX|SRT|전철역/.test(cat)) {  // 지하철·기차역: 같은 역은 한 줄로
+            t = "역"; n = n.split(" ").find(w => /역$/.test(w)) || n;
+          } else if (p.category_group_code === "SC4" && /^(초등학교|중학교|고등학교|대학교)$/.test(last) && !/행정실|정문|후문|운동장|도서관|체육관|캠퍼스\S*관/.test(n)) t = "학교";
+          else if (/아파트/.test(cat)) { t = "아파트"; n = n.replace(/아파트(?=$|\()/, ""); }
+          if (!t) return;  // 가게·공원 등은 뺀다
+          const key = t + n;
+          if (t === "역" && seen[key]) return; seen[key] = 1;
+          out.push({ t, n, sub, la: +p.y, lo: +p.x });
+        });
+      }
+      done(); }, { size: 15 });
+    geo.addressSearch(q, (r, st) => { if (st === OK) r.filter(a => SUDO.test(a.address_name)).slice(0, 3).forEach(a => out.unshift({ t: "주소", n: a.address_name, sub: a.road_address ? a.road_address.address_name : "", la: +a.y, lo: +a.x })); done(); });
   });
   const run = async () => {
     const my = ++tok, raw = inp.value.trim(), s = raw.replace(/\s+/g, "");
@@ -1069,8 +1085,8 @@ const loadSearch = async () => searchList || (searchList = await getJSON("data/s
     const pl = await kakaoHits(raw);
     if (my !== tok) return;
     const secCx = cx.length ? `<div class="hd">실거래 단지</div>` + cx.map(([seq, n, d, g]) => `<a href="#/c/${g}/${encodeURIComponent(seq)}"><span>${esc(n)}</span><small>${esc(byCode[g]?.name || "")} ${esc(d)}</small></a>`).join("") : "";
-    const secAp = apH.length ? `<div class="hd">분양·입주 예정</div>` + apH.map(x => `<a href="#/a/${x.no}"><span><i class="ic ap">${x.st === "분양 완료" ? "입주 예정" : esc(x.st)}</i>${esc(x.n.replace(/\(.*$/, "").trim())}</span><small>${esc(byCode[x.g]?.name || x.sido)}</small></a>`).join("") : "";
-    const secPl = pl.length ? `<div class="hd">장소·주소 — 누르면 주변 단지를 보여줘요</div>` + pl.slice(0, 8).map(p => `<a href="#/p/${p.la.toFixed(6)}/${p.lo.toFixed(6)}/${encodeURIComponent(p.n)}/${mode}"><span><i class="ic ${p.t[0]}">${esc(p.t[1])}</i>${esc(p.n)}</span><small>${esc(p.sub.replace(/^(서울|경기|인천)\S*\s/, ""))}</small></a>`).join("") : "";
+    const secAp = apH.length ? `<div class="hd">분양·입주 예정</div>` + apH.map(x => `<a href="#/a/${x.no}"><span><i class="ic ap">${x.st === "분양 완료" ? "입주예정" : x.st === "청약 중" ? "청약중" : "분양"}</i>${esc(x.n.replace(/\(.*$/, "").trim())}</span><small>${esc(byCode[x.g]?.name || x.sido)}</small></a>`).join("") : "";
+    const secPl = pl.length ? `<div class="hd">역·학교·아파트·주소 — 누르면 주변 단지를 보여줘요</div>` + pl.slice(0, 8).map(p => `<a href="#/p/${p.la.toFixed(6)}/${p.lo.toFixed(6)}/${encodeURIComponent(p.n)}/${mode}"><span><i class="ic ${{ "역": "st", "학교": "sc", "아파트": "apt", "주소": "ad" }[p.t]}">${p.t}</i>${esc(p.n)}</span><small>${esc(p.sub.replace(/^(서울|경기|인천)\S*\s/, ""))}</small></a>`).join("") : "";
     const placeLike = /(역|초|중|고|학교|대학교|로|길|번길|\d)$/.test(s) || /\d/.test(s);  // 역·학교·주소처럼 보이면 장소부터
     const body = placeLike ? secPl + (mode === "bun" ? secAp + secCx : secCx + secAp) : mode === "bun" ? secAp + secPl + secCx : secCx + secAp + secPl;
     idx = -1;
