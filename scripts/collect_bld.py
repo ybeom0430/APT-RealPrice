@@ -10,12 +10,12 @@
 import argparse
 import csv
 import glob
-import json
 import os
 import sys
 import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import api  # noqa: E402
 import collect_trades as ct  # noqa: E402
 
 ROOT = os.environ.get("APT_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -24,27 +24,9 @@ COLS = ["aptSeq", "hhld", "dong", "flr", "useApr", "pkng", "vlRat", "src", "bldN
 BASE = "https://apis.data.go.kr/1613000/BldRgstHubService/"
 
 
-class Limit(Exception):
-    pass
-
-
 def call(key, func, p):
     q = dict(p, serviceKey=key, _type="json", numOfRows="100", pageNo="1")
-    text = ct.fetch(BASE + func + "?" + urllib.parse.urlencode(q))
-    try:
-        data = json.loads(text)
-    except ValueError:
-        if "LIMITED" in text.upper() or "<returnReasonCode>22<" in text:
-            raise Limit()
-        raise RuntimeError(text[:200])
-    head = data.get("response", {}).get("header", {})
-    if head.get("resultCode") not in ("00", "000", None):
-        if head.get("resultCode") == "22":
-            raise Limit()
-        raise RuntimeError(f"{head}")
-    items = (data["response"].get("body") or {}).get("items") or {}
-    items = items.get("item", []) if isinstance(items, dict) else items
-    return items if isinstance(items, list) else [items]
+    return api.items(api.get_body(BASE + func + "?" + urllib.parse.urlencode(q)))
 
 
 def num(v):
@@ -113,7 +95,7 @@ def main():
             stats["used"] += 2  # 최대치로 미리 잡아 두고 실제 사용량으로 정산
         try:
             n, rec = lookup(key, c)
-        except Limit:
+        except api.Limit:
             print("오늘 호출 한도에 도달 — 다음 실행 때 이어서 받습니다")
             stats["limit"] = True
             stop.set()

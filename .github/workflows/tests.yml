@@ -20,6 +20,7 @@ jobs:
         run: |
           python tests/test_collect.py
           python tests/test_collect_all.py
+          python tests/test_bld_kapt.py
       - name: 점검표 시험
         run: python tests/test_check.py
       - name: 단지 연결 정답지 시험

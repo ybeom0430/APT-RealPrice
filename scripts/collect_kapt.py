@@ -17,6 +17,7 @@ import sys
 import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import api  # noqa: E402
 import collect_trades as ct  # noqa: E402
 
 ROOT = os.environ.get("APT_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -33,40 +34,12 @@ MAP = {"hhld": "kaptdaCnt", "dong": "kaptDongCnt", "topFlr": "kaptTopFloor", "us
        "doroJuso": "doroJuso", "kaptName": "kaptName", "bjdCode": "bjdCode"}
 
 
-class Limit(Exception):
-    pass
-
-
 def get(path, params):
     q = dict(params, serviceKey=ct.load_key(), _type="json")
-    try:
-        text = ct.fetch(BASE + path + "?" + urllib.parse.urlencode(q))
-    except RuntimeError as e:
-        if "429" in str(e):
-            raise Limit()
-        raise
-    try:
-        data = json.loads(text)
-    except ValueError:
-        if "LIMITED" in text.upper() or ">22<" in text or ">23<" in text:
-            raise Limit()
-        raise RuntimeError(text[:200])
-    resp = data.get("response", data)
-    code = (resp.get("header") or {}).get("resultCode")
-    if code in ("22", "23"):
-        raise Limit()
-    if code not in ("00", "000", None):
-        raise RuntimeError(str(resp.get("header")))
-    return resp.get("body") or {}
+    return api.get_body(BASE + path + "?" + urllib.parse.urlencode(q))
 
 
-def as_list(body):
-    items = body.get("items")
-    if isinstance(items, dict):
-        items = items.get("item", [])
-    if items is None:
-        items = body.get("item", [])
-    return items if isinstance(items, list) else [items]
+as_list = api.items
 
 
 def clean(v):
@@ -114,7 +87,7 @@ def main():
                     page += 1
                 if n:
                     break
-    except Limit:
+    except api.Limit:
         print("단지 목록을 받다가 호출 한도에 도달")
     with open(LIST, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=LIST_COLS)
@@ -144,7 +117,7 @@ def main():
                 break
             try:
                 body = get("AptBasisInfoServiceV5/getAphusBassInfoV5", {"kaptCode": code})
-            except Limit:
+            except api.Limit:
                 print("기본정보를 받다가 호출 한도에 도달 — 다음 실행 때 이어서 받습니다")
                 limit_hit = True
                 break

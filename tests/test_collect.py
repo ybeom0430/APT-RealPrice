@@ -1,4 +1,4 @@
-import sys, os, json, urllib.parse
+import sys, os, urllib.parse
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 import collect_trades as c
 
