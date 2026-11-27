@@ -322,7 +322,12 @@ def summarize(seq, c, rows, cut3m, asof_n, rents=None, asof=None):
         KAPT_USED.add(k["kaptCode"])
     b = BLD.get(seq)
     if k:  # K-apt는 단지 단위라 우선 사용
-        out["hh"] = int(float(k["hhld"]))
+        if float(k.get("hhld") or 0) > 0:
+            out["hh"] = int(float(k["hhld"]))
+        elif b and b.get("hhld"):
+            out["hh"] = int(b["hhld"])
+        if k.get("sale") in ("임대", "혼합"):  # 분양·임대 혼합 단지 표시용
+            out["sl"] = k["sale"]
         if k.get("dong"):
             out["dn"] = int(float(k["dong"]))
         if k.get("topFlr") and k["topFlr"] not in ("0", "0.0"):
@@ -667,7 +672,7 @@ def main():
             if "la" in it and "p" in it:
                 y = str(it.get("y") or "")[:4]
                 map_cx.append([it["la"], it["lo"], it["n"], code, it["s"], it["p"]["v"], it["p"]["a"], it.get("g"), it.get("hh"), it.get("d", ""),
-                               int(y) if y.isdigit() else None, it.get("h", 0)])
+                               int(y) if y.isdigit() else None, it.get("h", 0), it.get("sl", "")])
         dump(os.path.join(OUT, "t", f"{code}.json"), {seq: tr[seq] for seq in tr})
         dump(os.path.join(OUT, "r", f"{code}.json"), {seq: rents[seq] for seq in rents if seq in tr})
         n_rent += sum(len(v) for v in rents.values())
@@ -772,7 +777,7 @@ def main():
         by_r[r[3]].append(r)
         by_d[(r[3], r[9])].append(r)
     dump(os.path.join(OUT, "map.json"), {
-        "cols": ["lat", "lng", "name", "region", "seq", "price", "area", "chg1y", "hh", "dong", "year", "newhigh"],
+        "cols": ["lat", "lng", "name", "region", "seq", "price", "area", "chg1y", "hh", "dong", "year", "newhigh", "sale"],
         "cx": map_cx,
         "rg": {k: agg(v) for k, v in by_r.items()},
         "dg": [[k[0], k[1]] + agg(v) for k, v in by_d.items() if len(v) >= 2]})
