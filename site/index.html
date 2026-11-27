@@ -231,6 +231,7 @@ body.wide .pv{max-width:1180px;margin:0 auto;padding:26px 24px 60px}
 .scope .sug{top:40px} .scope .lbl{font-size:12px;color:var(--ink3)}
 .dl a{display:grid;grid-template-columns:minmax(0,1fr) 70px 80px 64px;gap:8px;align-items:center;padding:9px 2px;border-top:1px solid var(--line);font-size:14px} .dl a:first-child{border-top:0}
 .dl .h{display:grid;grid-template-columns:minmax(0,1fr) 70px 80px 64px;gap:8px;font-size:12px;color:var(--ink3);padding:0 2px 6px} .dl .r,.dl .h .r{text-align:right}
+.sido3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px} .sido3 a{background:var(--bg);border-radius:12px;padding:16px 10px;text-align:center} .sido3 a:hover{background:var(--teal-wk)} .sido3 b{display:block;font-size:18px} .sido3 small{font-size:12px;color:var(--ink3)}
 .gochips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .gochips a{padding:6px 11px;border-radius:16px;background:var(--bg);font-size:13px;font-weight:600;color:var(--ink2)} .gochips a:hover{background:var(--teal-wk);color:var(--teal-dk)}
 .tomap{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;background:var(--char);color:#fff;font-weight:700;font-size:14px}
 @media (max-width:1023px){
@@ -638,7 +639,7 @@ function route() {
   if (H === "bunyang" || H === "a" || (H === "p" && h[4] === "bun") || (H === "map" && h[1] === "bun")) setMode("bun");
   else if (H === "r" || H === "c" || H === "s" || H === "p") setMode("deal");
   if (H === "m" && byCode[h[1]]) { setLayout("home", true); viewScope(h[1], decodeURIComponent(h[2] || "")); return; }
-  if (H === "map") { viewMapHome(); if (mobile()) setSnap("peek"); return; }
+  if (H === "map") { viewMapHome(h.slice(1).map(decodeURIComponent)); if (mobile()) setSnap("half"); return; }
   if (h[0] !== "p" && placePin) { placePin = null; drawMap(); }
   if (h[0] === "p" && h[1]) { viewPlace(+h[1], +h[2], decodeURIComponent(h[3] || "")); if (mobile()) setSnap("half"); return; }
   if (h[0] === "r" && byCode[h[1]]) { viewRegion(h[1]); if (mobile()) setSnap("half"); return; }
@@ -1018,13 +1019,64 @@ async function viewScope(code, dong) {
   $("#srm").onclick = () => { shown += 20; drawR(); }; drawR();
 }
 
-/* 지도 탭 첫 화면: 지도에서 직접 찾기 */
-function viewMapHome() {
+/* 지도 탭 첫 화면: 서울·경기·인천 → 시·군·구 → 동 → 단지 로 좁혀 가기
+   주소: #/map  #/map/s/경기  #/map/s/경기/고양  #/map/r/41220  #/map/r/41220/동삭동 */
+const GUN = new Set(["가평", "양평", "연천"]);
+const SIDO_C = { 서울: [37.55, 126.99, 10], 경기: [37.42, 127.1, 11], 인천: [37.47, 126.66, 10] };
+function cityGroups(sd) {  // 경기의 구가 있는 시(고양덕양·고양일산동…)를 '고양' 하나로 묶는다
+  const L = regions.filter(r => r.sido === sd), cnt = {};
+  if (sd === "경기") L.forEach(r => { const k = r.name.slice(0, 2); cnt[k] = (cnt[k] || 0) + 1; });
+  const out = new Map();
+  L.forEach(r => { const k = sd === "경기" && cnt[r.name.slice(0, 2)] > 1 && r.name.length > 2 ? r.name.slice(0, 2) : r.code;
+    if (!out.has(k)) out.set(k, []); out.get(k).push(r); });
+  return [...out.entries()].map(([k, rs]) => ({ k, rs, multi: rs.length > 1 })).sort((a, b) => gName(a).localeCompare(gName(b)));
+}
+const gName = g => g.multi ? g.k + "시" : rName(g.rs[0]);
+const rName = r => r.sido === "경기" ? (r.name.length > 2 && regions.filter(x => x.sido === "경기" && x.name.slice(0, 2) === r.name.slice(0, 2)).length > 1 ? r.name.slice(2) + "구" : r.name + (GUN.has(r.name) ? "군" : "시")) : r.sido === "인천" ? r.name.replace(/^인천/, "") : r.name;
+const panTo = (la, lo, lv) => { if (!map) return; map.setLevel(lv); map.panTo(new kakao.maps.LatLng(la, lo)); };
+const avgLL = rs => { const c = rs.map(r => mapData && mapData.rg[r.code]).filter(Boolean); return c.length ? [c.reduce((a, x) => a + x[0], 0) / c.length, c.reduce((a, x) => a + x[1], 0) / c.length] : null; };
+async function viewMapHome(h) {
   document.title = "지도로 찾기 · 집도장";
+  const [kind, a1, a2] = h[0] === "bun" ? [] : h;
+  const crumb = (parts, up) => `<div class="crumb">${up ? backBtn(up) : ""}<a href="#/map">전체</a>${parts.map(([t, u]) => `<span>›</span>${u ? `<a href="${u}">${esc(t)}</a>` : `<span>${esc(t)}</span>`}`).join("")}</div>`;
+  const chips = L => `<div class="gochips">${L.map(([t, u, sub]) => `<a href="${u}">${esc(t)}${sub ? ` <small style="color:var(--ink3);font-weight:500">${sub}</small>` : ""}</a>`).join("")}</div>`;
+  const legend = `<section class="card"><div class="lg" style="gap:16px"><span><i class="sq" style="background:var(--teal)"></i>시·군·구 / 동 시세</span><span><i class="sq" style="background:#fff;box-shadow:inset 0 0 0 1px #CDD1D6"></i>단지 최근 거래가</span><span><i class="sq" style="background:#F06A00"></i>분양·입주 예정</span></div></section>`;
+  if (kind === "s" && SIDO_C[a1]) {
+    const gs = cityGroups(a1), g = a2 && gs.find(x => x.k === a2 && x.multi);
+    if (g) {
+      const c = avgLL(g.rs); if (c) panTo(c[0], c[1], 9);
+      return show(`${crumb([[a1, `#/map/s/${a1}`], [g.k + "시"]], `#/map/s/${a1}`)}<h1>${esc(g.k)}시</h1><p class="sub">구를 고르면 동이 나와요.</p>
+        <section class="card">${chips(g.rs.map(r => [rName(r), `#/map/r/${r.code}`, r.m84 ? wonS(r.m84) : ""]))}</section>${legend}`);
+    }
+    const [la, lo, lv] = SIDO_C[a1]; panTo(la, lo, lv);
+    return show(`${crumb([[a1]], "#/map")}<h1>${a1}</h1><p class="sub">시·군·구를 고르면 지도가 그곳으로 이동하고 동 목록이 나와요. 옆 숫자는 84㎡ 시세예요.</p>
+      <section class="card">${chips(gs.map(g => g.multi ? [g.k + "시", `#/map/s/${a1}/${g.k}`, `구 ${g.rs.length}곳 ›`] : [rName(g.rs[0]), `#/map/r/${g.rs[0].code}`, g.rs[0].m84 ? wonS(g.rs[0].m84) : ""]))}</section>${legend}`);
+  }
+  if (kind === "r" && byCode[a1]) {
+    const reg = byCode[a1], gs = cityGroups(reg.sido), grp = gs.find(g => g.multi && g.rs.includes(reg));
+    const path = [[reg.sido, `#/map/s/${reg.sido}`], ...(grp ? [[grp.k + "시", `#/map/s/${reg.sido}/${grp.k}`]] : [])];
+    const up = grp ? `#/map/s/${reg.sido}/${grp.k}` : `#/map/s/${reg.sido}`;
+    show(`${crumb([...path, [rName(reg)]], up)}<h1>${esc(rName(reg))}</h1><div class="msg">불러오는 중…</div>`);
+    let cl; try { cl = await getJSON(`data/c/${a1}.json`); } catch (e) { return fail(); }
+    if (!location.hash.startsWith(`#/map/r/${a1}`)) return;
+    const by = {}; cl.forEach(c => { const d = c.d || "기타"; (by[d] = by[d] || []).push(c); });
+    const center = L => { const v = L.filter(c => c.la); return v.length ? [md(v.map(c => +c.la)), md(v.map(c => +c.lo))] : null; };
+    if (a2 && by[a2]) {
+      const L = by[a2].slice().sort((x, y) => (+y.c3 || 0) - (+x.c3 || 0) || (+y.n36 || 0) - (+x.n36 || 0)), c = center(L);
+      if (c) panTo(c[0], c[1], 5);
+      return show(`${crumb([...path, [rName(reg), `#/map/r/${a1}`], [a2]], `#/map/r/${a1}`)}<h1>${esc(a2)}</h1>
+        <p class="sub">단지 ${L.length}곳 · 최근 3개월 거래 많은 순 · <a href="#/m/${a1}/${encodeURIComponent(a2)}" style="color:var(--teal-dk);font-weight:700">이 동 시장 흐름 ›</a></p>
+        <section class="card"><div class="plist">${L.map(c => `<a href="#/c/${a1}/${encodeURIComponent(c.s)}"><span><b>${esc(c.n)}</b><small>${c.hh ? `${(+c.hh).toLocaleString()}세대 · ` : ""}${c.y ? c.y + "년 · " : ""}3개월 ${c.c3 || 0}건</small></span><span class="r num">${c.p ? `<b>${wonS(c.p.v)}</b><small>최근 ${c.p.a}㎡</small>` : ""}</span></a>`).join("")}</div></section>`);
+    }
+    const c = mapData && mapData.rg[a1]; if (c) panTo(c[0], c[1], 7);
+    const ds = Object.entries(by).sort((x, y) => x[0].localeCompare(y[0]));
+    return show(`${crumb([...path, [rName(reg)]], up)}<h1>${esc(rName(reg))}</h1>
+      <p class="sub">동을 고르면 지도가 그 동으로 이동하고 단지 목록이 나와요. 옆 숫자는 단지 수예요. · <a href="#/m/${a1}" style="color:var(--teal-dk);font-weight:700">시장 흐름 ›</a> · <a href="#/r/${a1}" style="color:var(--teal-dk);font-weight:700">단지 전체 표 ›</a></p>
+      <section class="card">${chips(ds.map(([d, L]) => [d, `#/map/r/${a1}/${encodeURIComponent(d)}`, L.length]))}</section>${legend}`);
+  }
   show(`<h1>지도로 찾기</h1>
-    <p class="sub">지도를 움직이거나 위에서 단지·역·학교·주소를 검색하세요. 왼쪽 위 버튼으로 <b>실거래</b>와 <b>분양</b> 중 무엇을 앞에 보일지 고를 수 있어요.</p>
-    <section class="card"><div class="lg" style="gap:16px"><span><i class="sq" style="background:var(--teal)"></i>시·군·구 / 동 시세</span><span><i class="sq" style="background:#fff;box-shadow:inset 0 0 0 1px #CDD1D6"></i>단지 최근 거래가</span><span><i class="sq" style="background:#F06A00"></i>분양·입주 예정</span></div></section>
-    ${["서울", "경기", "인천"].map(sd => `<section class="card"><h2 style="font-size:16px;margin:0">${sd}</h2><div class="gochips">${regions.filter(r => r.sido === sd).sort((a, b) => a.name.localeCompare(b.name)).map(r => `<a href="#/r/${r.code}">${esc(r.name)}</a>`).join("")}</div></section>`).join("")}`);
+    <p class="sub">지역을 차례로 고르거나, 지도를 움직이거나, 위에서 단지·역·학교·주소를 검색하세요. 지도 왼쪽 위 버튼으로 <b>실거래</b>와 <b>분양</b> 중 무엇을 앞에 보일지 고를 수 있어요.</p>
+    <section class="card"><div class="sido3">${["서울", "경기", "인천"].map(sd => `<a href="#/map/s/${sd}"><b>${sd}</b><small>${sd === "경기" ? cityGroups(sd).length + "개 시·군" : regions.filter(r => r.sido === sd).length + "개 구·군"}</small></a>`).join("")}</div></section>${legend}`);
 }
 
 /* 지역 화면 */
