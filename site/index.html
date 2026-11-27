@@ -231,10 +231,10 @@ body.wide .pv{max-width:1180px;margin:0 auto;padding:26px 24px 60px}
 .mtool hr{border:0;height:1px;margin:2px 6px;background:transparent}
 .mpill{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:6;background:var(--char);color:#fff;border-radius:22px;padding:10px 18px;font-size:14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap;display:none;cursor:pointer}
 .mpill small{color:#B9BFC7;font-weight:500;margin-left:4px}
-.mk.cx{padding:3px 8px 4px;min-width:56px;border-radius:9px} .mk .y{display:block;font-size:10px;color:var(--ink3);line-height:1.2}
-.mk.cx b{font-size:14px} .mk .ar{display:block;font-size:10px;color:var(--ink3);line-height:1.2} .mk .ar em{font-style:normal;font-weight:700;margin-left:2px} .mk .ar em.u{color:var(--up)} .mk .ar em.d{color:var(--down)}
+.mk.cpx{padding:3px 8px 4px;min-width:56px;border-radius:9px} .mk .y{display:block;font-size:10px;color:var(--ink3);line-height:1.2}
+.mk.cpx b{font-size:14px} .mk .ar{display:block;font-size:10px;color:var(--ink3);line-height:1.2} .mk .ar em{font-style:normal;font-weight:700;margin-left:2px} .mk .ar em.u{color:var(--up)} .mk .ar em.d{color:var(--down)}
 .mk .nh{position:absolute;left:50%;top:-9px;transform:translateX(-50%);background:var(--up);color:#fff;font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:7px;white-space:nowrap}
-.mk.cx.on{background:var(--char)} .mk.cx.on:after{border-top-color:var(--char)} .mk.cx.on .y,.mk.cx.on .ar,.mk.cx.on .n{color:#C9CED4}
+.mk.cpx.on{background:var(--char)} .mk.cpx.on:after{border-top-color:var(--char)} .mk.cpx.on .y,.mk.cpx.on .ar,.mk.cpx.on .n{color:#C9CED4}
 .mk.rg,.mk.dg{color:#fff} .mk.lt{color:var(--ink)} .mk.lt b,.mk.lt span{color:var(--ink)!important}
 .scope{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:14px;box-shadow:var(--sh);padding:10px 12px;margin:0 0 18px}
 .scope .path{display:flex;align-items:center;gap:4px;font-weight:700;font-size:15px;flex-wrap:wrap} .scope .path a{color:var(--teal-dk)} .scope .path span{color:var(--ink3);font-weight:500}
@@ -550,14 +550,14 @@ function drawMap() {
   if (lv <= 8) setTimeout(locateApply, 0);
   if (lv <= 8) apMarks.forEach(({ x, la, lo }) => { if (!inB(la, lo)) return;
     const lo1 = (x.m || []).map(m => m.p).filter(Boolean);
-    mapTag(`<span class="y">${x.st === "분양 완료" ? "입주 예정" : esc(x.st)}${x.mv ? ` · ${x.mv.slice(2, 4)}.${+x.mv.slice(4)}` : ""}</span><b>${lo1.length ? short(Math.min(...lo1)) + "~" : "분양"}</b><span class="n">${esc(x.n.replace(/\(.*$/, "").trim())}</span>`, la, lo, () => { location.hash = `#/a/${x.no}`; }, `cx ap ${x.no === apFocus ? "on" : bun ? "hi" : ""}`); });
+    mapTag(`<span class="y">${x.st === "분양 완료" ? "입주 예정" : esc(x.st)}${x.mv ? ` · ${x.mv.slice(2, 4)}.${+x.mv.slice(4)}` : ""}</span><b>${lo1.length ? short(Math.min(...lo1)) + "~" : "분양"}</b><span class="n">${esc(x.n.replace(/\(.*$/, "").trim())}</span>`, la, lo, () => { location.hash = `#/a/${x.no}`; }, `cpx ap ${x.no === apFocus ? "on" : bun ? "hi" : ""}`); });
   if (placePin) mapTag(esc(placePin[2]), placePin[0], placePin[1], () => {}, "pin hi");
   if (lv < 7) {
     const vis = mapData.cx.filter(c => inB(c[0], c[1]) && (!scope || !scope.dong || (c[3] === scope.code && c[9] === scope.dong)) && mfOk(c[6], c[8], c[10]));
     vis.sort((a, b) => (b[8] || 0) - (a[8] || 0));  // 많으면 세대수 큰 단지부터
     vis.slice(0, lv >= 5 ? 120 : 300).forEach(c => { const on = c[4] === focusSeq, g = c[7];
       mapTag(`${c[11] ? `<i class="nh">신고가</i>` : ""}${c[10] ? `<span class="y">${c[10]}년</span>` : ""}<b>${short(c[5])}</b><span class="ar">${c[6]}㎡${g != null && Math.abs(g) >= 0.5 ? `<em class="${g > 0 ? "u" : "d"}">${g > 0 ? "▲" : "▼"}${Math.abs(Math.round(g))}%</em>` : ""}</span>${lv <= 3 ? `<span class="n">${esc(c[2])}</span>` : ""}`, c[0], c[1],
-        () => { location.hash = `#/c/${c[3]}/${encodeURIComponent(c[4])}`; }, `cx ${on ? "on" : bun ? "dim" : ""}`); });
+        () => { location.hash = `#/c/${c[3]}/${encodeURIComponent(c[4])}`; }, `cpx ${on ? "on" : bun ? "dim" : ""}`); });
   }
   drawPill(lv);
 }
