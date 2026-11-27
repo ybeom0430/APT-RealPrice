@@ -8,6 +8,7 @@
     search.json             단지 검색용 목록
     recent.json             첫 화면: 새로 신고된 거래 / 신고가
     meta.json               기준일 등
+    apply.json              분양 중·예정 단지 (청약홈 공고 최근 1년 + 아직 계약이 끝나지 않은 공고)
 """
 
 import csv
@@ -382,6 +383,81 @@ def load_daily(names_by_seq, code_by_seq, trades_by_seq):
     return items
 
 
+def asof_today():
+    return (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9)).date()
+
+
+def region_of_address(addr, sido, regions, dongs):
+    """공고 주소 → 우리 지역코드. 시·구 이름이 모두 주소에 들어 있는 지역 중 가장 구체적인 것,
+    같은 시에 구가 여럿인데 주소에 구가 없으면(새로 생긴 구 등) 주소의 법정동이 그 구 단지에 있는지로 고른다."""
+    addr = (addr or "").replace("서해구", "서구")  # 인천 서구 새 이름
+    sido_k = {"서울": "서울", "경기": "경기", "인천": "인천"}.get(sido, "")
+    cand = [r for r in regions if r.get("sido") == sido_k]
+    toks = {}
+    for r in cand:
+        n = r["name"]
+        if sido_k in ("서울",) or n.endswith(("구", "군")) and sido_k == "인천":
+            toks[r["code"]] = [n[2:] if n.startswith("인천") else n]
+        else:  # 수원장안 → 수원, 장안 / 평택 → 평택
+            city, rest = n[:2], n[2:]
+            toks[r["code"]] = [city] + ([rest] if rest else [])
+    hits = [r for r in cand if all(t in addr for t in toks[r["code"]])]
+    if hits:
+        return max(hits, key=lambda r: sum(len(t) for t in toks[r["code"]]))["code"]
+    city_hits = [r for r in cand if toks[r["code"]][0] in addr]
+    ds = set(re.findall(r"([가-힣0-9]*[가-힣](?:동|읍|면|리|가))(?=[\s,)\d]|$)", addr))
+    for r in city_hits:
+        if ds & dongs.get(r["code"], set()):
+            return r["code"]
+    if len(city_hits) == 1:
+        return city_hits[0]["code"]
+    by_dong = [r for r in cand if ds & dongs.get(r["code"], set())]  # 구 이름이 바뀐 곳(인천 중구 등): 법정동으로
+    return by_dong[0]["code"] if len(by_dong) == 1 else None
+
+
+def build_apply(regions, dongs, asof):
+    """청약홈 공고 → 분양 중·예정 목록 (화면용). 최근 1년 공고 + 계약이 아직 안 끝난 공고."""
+    pp, mp = os.path.join(DATA, "applyhome_pblanc.csv"), os.path.join(DATA, "applyhome_mdl.csv")
+    if not (os.path.exists(pp) and os.path.exists(mp)):
+        return []
+    mdl = defaultdict(list)
+    with open(mp, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            m = re.match(r"0*(\d+\.\d+)([A-Z]*)", r["HOUSE_TY"] or "")
+            if not m:
+                continue
+            num = lambda k: int(r[k]) if (r.get(k) or "").isdigit() else 0
+            mdl[r["HOUSE_MANAGE_NO"]].append({"ty": m.group(1).rstrip("0").rstrip(".") + m.group(2), "ex": round(float(m.group(1)), 2),
+                                              "sup": round(float(r["SUPLY_AR"] or 0), 2), "n": num("SUPLY_HSHLDCO") + num("SPSPLY_HSHLDCO"),
+                                              "p": num("LTTOT_TOP_AMOUNT")})
+    today = asof.strftime("%Y-%m-%d")
+    since = (asof - dt.timedelta(days=365)).strftime("%Y-%m-%d")
+    out = []
+    with open(pp, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            g = lambda k: (r.get(k) or "").strip()
+            end = g("CNTRCT_CNCLS_ENDDE") or g("RCEPT_ENDDE")
+            if g("RCRIT_PBLANC_DE") < since and not (end and end >= today):
+                continue
+            if re.search(r"공가|분양전환|취소분|자격상실|제명|재건축매입|보류지", g("HOUSE_NM")):
+                continue
+            rb, re_, pz, cb, ce = g("RCEPT_BGNDE"), g("RCEPT_ENDDE"), g("PRZWNER_PRESNATN_DE"), g("CNTRCT_CNCLS_BGNDE"), g("CNTRCT_CNCLS_ENDDE")
+            sp = g("SPSPLY_RCEPT_BGNDE") or rb
+            st = ("청약 예정" if sp and today < sp else "청약 중" if re_ and today <= re_ else
+                  "당첨 발표 대기" if pz and today < pz else "계약 예정" if cb and today < cb else
+                  "계약 중" if ce and today <= ce else "분양 완료")
+            out.append({"no": g("HOUSE_MANAGE_NO"), "n": g("HOUSE_NM"), "a": g("HSSPLY_ADRES"), "g": region_of_address(g("HSSPLY_ADRES"), g("SUBSCRPT_AREA_CODE_NM"), regions, dongs),
+                        "sido": g("SUBSCRPT_AREA_CODE_NM"), "st": st, "pb": g("RCRIT_PBLANC_DE"), "sp": sp, "rb": rb, "re": re_, "pz": pz, "cb": cb, "ce": ce,
+                        "mv": g("MVN_PREARNGE_YM"), "hh": int(g("TOT_SUPLY_HSHLDCO") or 0), "bc": g("CNSTRCT_ENTRPS_NM"), "by": g("BSNS_MBY_NM"),
+                        "kind": g("HOUSE_DTL_SECD_NM"), "cap": g("PARCPRC_ULS_AT") == "Y", "url": g("PBLANC_URL"), "hp": g("HMPG_ADRES"),
+                        "m": mdl.get(g("HOUSE_MANAGE_NO"), [])})
+    order = {"청약 중": 0, "청약 예정": 1, "당첨 발표 대기": 2, "계약 예정": 3, "계약 중": 4, "분양 완료": 5}
+    out.sort(key=lambda x: (order[x["st"]], x["sp"] if x["st"] in ("청약 중", "청약 예정") else "", "" if x["st"] in ("청약 중", "청약 예정") else x["pb"]), reverse=False)
+    done = [x for x in out if x["st"] == "분양 완료"]
+    done.sort(key=lambda x: x["pb"], reverse=True)
+    return [x for x in out if x["st"] != "분양 완료"] + done
+
+
 def main():
     global BLD
     if os.path.exists(os.path.join(DATA, "status.json")):  # 수집 점검 결과도 사이트 자료에 싣는다
@@ -519,6 +595,10 @@ def main():
                     all84_ago.append(r[3])
     m84_all = median(all84_now)
     dump(os.path.join(OUT, "regions.json"), region_out)
+    dongs = {code: {c.get("umdNm", "").split()[-1] for c in per_region[code][0].values() if c.get("umdNm")} for code in per_region}
+    apply = build_apply(regions, dongs, asof_today())
+    dump(os.path.join(OUT, "apply.json"), {"asof": asof_today().strftime("%Y%m%d"), "items": apply})
+    print(f"분양 목록 {len(apply)}건 (진행 중 {sum(x['st'] != '분양 완료' for x in apply)}건, 지역 못 찾음 {sum(not x['g'] for x in apply)}건)")
     dump(os.path.join(OUT, "search.json"), search)
     dump(os.path.join(OUT, "recent.json"), {"mode": mode, "items": recent[:400]})
     dump(os.path.join(OUT, "meta.json"), {"asof": asof_n, "months": months, "vol": total_vol, "n7": n7, "h7": h7, "m84": m84_all,
