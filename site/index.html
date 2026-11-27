@@ -69,6 +69,18 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .brief ul{margin:0;padding:0;list-style:none} .brief li{position:relative;padding-left:12px;font-size:14px;line-height:1.65;color:var(--ink2);word-break:keep-all}
 .brief li+li{margin-top:4px} .brief li:before{content:"";position:absolute;left:0;top:.72em;width:4px;height:4px;border-radius:50%;background:var(--ink3)}
 .brief b{color:var(--ink);font-weight:700} .brief b.up{color:var(--up)} .brief b.dn{color:var(--down)} .brief li:has(.exl){background:#F6F7F9;border-radius:8px;padding:8px 10px 8px 12px;margin-top:8px} .brief li:has(.exl):before{display:none}
+.h1row{display:flex;align-items:flex-start;gap:10px;justify-content:space-between} .h1row h1{flex:1;min-width:0}
+.sharebtn{flex:none;display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--teal-dk);font-weight:700;font-size:14px;cursor:pointer}
+.sharebtn:hover{background:var(--teal-wk)}
+.modal{position:fixed;inset:0;z-index:100;background:rgba(20,22,26,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal .box{background:#fff;border-radius:20px;max-width:440px;width:100%;max-height:calc(100dvh - 32px);overflow:auto;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal .box h3{margin:2px 4px 12px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.modal .box h3 button{border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--ink3);padding:4px 8px}
+.modal img{width:100%;border-radius:12px;display:block;box-shadow:0 0 0 1px var(--line)}
+.modal .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px} .modal .acts button{height:46px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.modal .acts .pri{grid-column:1/-1;background:var(--teal);border-color:var(--teal);color:#fff}
+.modal .acts .tl{background:var(--teal);border-color:var(--teal);color:#fff}
+.modal .note{font-size:12px;color:var(--ink3);margin:10px 4px 0;line-height:1.5}
 .facts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:8px 0 0;font-size:13px;color:var(--ink2)} .facts b{color:var(--ink);font-weight:700;margin-right:1px} .facts.sm{margin-top:4px;font-size:12px;color:var(--ink3)} .facts i{width:1px;height:10px;background:var(--line);margin:0 9px}
 .card{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:16px;margin-top:12px}
 .card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
@@ -217,6 +229,111 @@ const wonS = v => !v ? "0" : v < 10000 ? `${(v / 1000).toFixed(1).replace(/\.0$/
 const ymd = n => { const s = String(n); return `${s.slice(0, 4)}.${s.slice(4, 6)}.${s.slice(6)}`; };
 const typeOf = a => Math.floor(a);
 const pyeong = a => Math.round(a / 3.3058 * 1.33);
+/* 공유 카드: 단지 요약을 이미지(1080×1350)로 만들어 카톡 등으로 보낸다 */
+let shareState = null;
+function wrapText(ctx, text, maxW) {
+  const words = text.split(" "), lines = []; let cur = "";
+  for (const w of words) {
+    const t = cur ? cur + " " + w : w;
+    if (ctx.measureText(t).width <= maxW) { cur = t; continue; }
+    if (cur) lines.push(cur);
+    cur = w;
+    while (ctx.measureText(cur).width > maxW) { let i = cur.length; while (i > 1 && ctx.measureText(cur.slice(0, i)).width > maxW) i--; lines.push(cur.slice(0, i)); cur = cur.slice(i); }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+async function makeCard(st) {
+  try { await document.fonts.ready; } catch (e) {}
+  const F = '"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+  const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d"), P = 72, IN = W - P * 2;
+  const font = (w, z) => x.font = `${w} ${z}px ${F}`;
+  x.fillStyle = "#F5F6F8"; x.fillRect(0, 0, W, H);
+  x.fillStyle = "#fff"; rr(x, 32, 32, W - 64, H - 64, 40); x.fill();
+  // 머리: 로고
+  let y = 104;
+  x.fillStyle = "#0E7C86"; x.beginPath(); x.arc(P + 26, y - 10, 26, 0, Math.PI * 2); x.fill();
+  font(800, 28); x.fillStyle = "#fff"; x.textAlign = "center"; x.fillText("집", P + 26, y);
+  x.textAlign = "left"; font(800, 34); x.fillStyle = "#22252A"; x.fillText("집도장", P + 64, y + 1);
+  font(600, 26); x.fillStyle = "#8B919A"; x.textAlign = "right"; x.fillText("아파트 실거래가 리포트", W - P, y); x.textAlign = "left";
+  // 단지명
+  y += 92; font(800, 60); x.fillStyle = "#22252A";
+  const nameL = wrapText(x, st.c.n, IN).slice(0, 2); nameL.forEach((l, i) => x.fillText(l, P, y + i * 72)); y += (nameL.length - 1) * 72;
+  y += 52; font(600, 30); x.fillStyle = "#5B616B";
+  const facts = [`${st.reg.sido} ${st.reg.name} ${st.c.d}`, st.c.hh ? `${st.c.hh.toLocaleString()}세대` : "", st.c.y ? `${st.c.y}년 준공` : ""].filter(Boolean).join("  ·  ");
+  x.fillText(facts, P, y);
+  // 가격
+  y += 76; font(700, 30); x.fillStyle = "#0A6A73";
+  const chipT = `${st.type}㎡ · ${pyeong(st.type)}평`; const cw = x.measureText(chipT).width + 40;
+  x.fillStyle = "#E6F4F5"; rr(x, P, y - 36, cw, 52, 26); x.fill(); x.fillStyle = "#0A6A73"; x.fillText(chipT, P + 20, y);
+  font(600, 30); x.fillStyle = "#8B919A"; x.fillText("최근 실거래", P + cw + 18, y);
+  y += 120; font(800, 116); x.fillStyle = "#22252A"; x.fillText(won(st.last[3]), P - 4, y);
+  y += 54; font(500, 30); x.fillStyle = "#8B919A"; x.fillText(`${ymd(st.last[0])} 계약 · ${st.last[2]}층`, P, y);
+  // 지표 3칸
+  y += 44; const bw = (IN - 32) / 3, bh = 124;
+  const box = (i, lbl, val, col) => { const bx = P + i * (bw + 16); x.fillStyle = "#F5F6F8"; rr(x, bx, y, bw, bh, 22); x.fill();
+    font(600, 26); x.fillStyle = "#8B919A"; x.fillText(lbl, bx + 24, y + 46); font(800, 42); x.fillStyle = col; x.fillText(val, bx + 24, y + 100); };
+  const sg = v => v == null ? "-" : `${v > 0.05 ? "▲" : v < -0.05 ? "▼" : ""}${Math.abs(v).toFixed(1)}%`, cg = v => v == null || Math.abs(v) < 0.05 ? "#22252A" : v > 0 ? "#E5383B" : "#2B6BE6";
+  box(0, "1년 전보다", sg(st.g), cg(st.g));
+  const isTop = st.offHigh != null && st.offHigh > -0.05;
+  box(1, "3년 최고가 대비", isTop ? "최고가" : sg(st.offHigh), isTop ? "#E5383B" : cg(st.offHigh));
+  box(2, st.jr ? "전세가율" : "평당가", st.jr ? `${st.jr}%` : st.myPPA ? `${Math.round(st.myPPA).toLocaleString()}만` : "-", "#22252A");
+  // 그래프 (3년 월 중간값)
+  y += bh + 40; const gh = 220, gx0 = P + 70, gx1 = W - P - 8, gy0 = y + 10, gy1 = y + gh;
+  const start = shiftM(meta.asof, -36), X0 = ymI(start), X1 = ymI(meta.asof), toX = n => gx0 + (ymI(n) - X0) / (X1 - X0) * (gx1 - gx0);
+  const byM = (rows) => { const b = {}; rows.forEach(r => { if (r[0] < start) return; const k = Math.floor(r[0] / 100); (b[k] = b[k] || []).push(r[3]); }); return Object.keys(b).sort().map(k => [+k * 100 + 15, md(b[k])]); };
+  const sl = byM(st.ok), jl = byM(st.js), vals = sl.concat(jl).map(p => p[1]).concat(st.ok.filter(r => r[0] >= start).map(r => r[3]));
+  if (vals.length) {
+    const vmin = Math.min(...vals), vmax = Math.max(...vals), stp = niceStep((vmax - vmin) / 3 || 1000), lo = Math.max(0, Math.floor(vmin / stp) * stp - stp), hi = Math.floor(vmax / stp) * stp + stp;
+    const toY = v => gy0 + (1 - (v - lo) / (hi - lo)) * (gy1 - gy0);
+    font(500, 22); x.textAlign = "right";
+    for (let v = lo; v <= hi + 1; v += stp) { x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(gx0, toY(v)); x.lineTo(gx1, toY(v)); x.stroke(); x.fillStyle = "#8B919A"; x.fillText(wonS(v), gx0 - 12, toY(v) + 8); }
+    x.textAlign = "center";
+    for (let yy = Math.floor(start / 10000) + 1; yy <= Math.floor(meta.asof / 10000); yy++) { const xx = toX(yy * 10000 + 101); x.fillStyle = "#8B919A"; x.fillText(String(yy), xx, gy1 + 34); }
+    x.textAlign = "left";
+    st.ok.filter(r => r[0] >= start).forEach(r => { x.fillStyle = "rgba(14,124,134,.22)"; x.beginPath(); x.arc(toX(r[0]), toY(r[3]), 6, 0, 7); x.fill(); });
+    const line = (pts, col) => { if (pts.length < 2) return; x.strokeStyle = col; x.lineWidth = 5; x.lineJoin = "round"; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(toX(p[0]), toY(p[1])) : x.moveTo(toX(p[0]), toY(p[1]))); x.stroke(); };
+    line(jl, "#D08A1E"); line(sl, "#0A6A73");
+    x.fillStyle = "#E5383B"; x.beginPath(); x.arc(toX(st.last[0]), toY(st.last[3]), 10, 0, 7); x.fill(); x.strokeStyle = "#fff"; x.lineWidth = 3; x.stroke();
+    font(600, 24); let lx = gx0; const leg = (t, col) => { x.fillStyle = col; rr(x, lx, gy1 + 58, 26, 8, 4); x.fill(); x.fillStyle = "#5B616B"; x.fillText(t, lx + 36, gy1 + 68); lx += x.measureText(t).width + 76; };
+    leg("매매 월 중간값", "#0A6A73"); if (jl.length) leg("전세 월 중간값", "#D08A1E"); x.fillStyle = "#E5383B"; x.beginPath(); x.arc(lx + 8, gy1 + 62, 8, 0, 7); x.fill(); x.fillStyle = "#5B616B"; x.fillText("최근 거래", lx + 26, gy1 + 70);
+  }
+  // 요약 문장
+  y = gy1 + 128; font(500, 30);
+  const lines = [...document.querySelectorAll("#brief li")].map(li => li.innerText.trim()).slice(1).filter(t => t && !t.startsWith("⚠") && !t.includes("거래는")).slice(0, 2);
+  let ly = y;
+  for (const t of lines) { const wl = wrapText(x, t, IN - 28); if (ly + wl.length * 44 > H - 150) break;
+    x.fillStyle = "#0E7C86"; x.beginPath(); x.arc(P + 6, ly - 10, 5, 0, 7); x.fill();
+    x.fillStyle = "#3A3F47"; wl.forEach((l, i) => x.fillText(l, P + 28, ly + i * 44)); ly += wl.length * 44 + 14; }
+  // 바닥
+  x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(P, H - 124); x.lineTo(W - P, H - 124); x.stroke();
+  font(500, 24); x.fillStyle = "#8B919A"; x.fillText(`국토교통부 실거래가 · ${ymd(meta.asof)} 계약분까지`, P, H - 76);
+  font(700, 26); x.fillStyle = "#0A6A73"; x.textAlign = "right"; x.fillText("jipdojang.pages.dev", W - P, H - 76); x.textAlign = "left";
+  return new Promise(res => cv.toBlob(res, "image/png"));
+}
+async function openShare() {
+  if (!shareState) return;
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div class="box"><h3>공유 카드<button aria-label="닫기">×</button></h3><div class="msg">카드를 만드는 중…</div></div>`;
+  document.body.appendChild(m);
+  const close = () => m.remove(); m.onclick = e => { if (e.target === m) close(); }; $("h3 button", m).onclick = close;
+  const blob = await makeCard(shareState), url = URL.createObjectURL(blob);
+  const st = shareState, fname = `집도장_${st.c.n}_${st.type}㎡.png`.replace(/[\\/:*?"<>|\s]+/g, "_"), file = new File([blob], fname, { type: "image/png" });
+  const canFile = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  $(".msg", m).outerHTML = `<img src="${url}" alt="${esc(st.c.n)} 공유 카드"><div class="acts">
+    ${canFile ? `<button class="pri" data-a="share">카톡 등으로 보내기</button>` : ""}
+    <button data-a="save" class="${canFile ? "" : "tl"}">이미지 저장</button><button data-a="link">링크 복사</button></div>
+    <p class="note">${canFile ? "보내기를 누르면 휴대폰의 공유 창이 열려요. 카카오톡을 고르면 이 이미지가 전송돼요." : "PC에서는 이미지를 저장한 뒤 카카오톡 대화창에 끌어다 놓으면 돼요."} 링크를 함께 보내면 받는 분이 이 단지 화면을 바로 열 수 있어요.</p>`;
+  m.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
+    const a = b.dataset.a;
+    if (a === "share") { try { await navigator.share({ files: [file], title: st.c.n, text: `${st.c.n} ${st.type}㎡ 실거래가 · 집도장\n${location.href}` }); } catch (e) {} }
+    if (a === "save") { const l = document.createElement("a"); l.href = url; l.download = fname; document.body.appendChild(l); l.click(); l.remove(); }
+    if (a === "link") { try { await navigator.clipboard.writeText(location.href); b.textContent = "복사했어요"; } catch (e) { prompt("아래 주소를 복사하세요", location.href); } }
+  });
+}
+
 /* 숫자를 문장으로: 단지 화면 '한눈에 보기' */
 function brief(o) {
   const pc = v => `${Math.abs(v).toFixed(1)}%`, L = [];
@@ -543,7 +660,7 @@ async function viewComplex(code, seq, wantType, kind) {
   const base = isS ? "s" : "c";
   show(`
     <div class="crumb"><a href="#/">수도권</a><span>›</span><a href="#/r/${code}">${esc(reg.name)}</a><span>›</span><span>${esc(c.d)}</span></div>
-    <h1>${esc(c.n)}</h1>
+    <div class="h1row"><h1>${esc(c.n)}</h1>${isS ? "" : `<button class="sharebtn" id="shareBtn" aria-label="공유 카드 만들기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/></svg>공유</button>`}</div>
     <p class="sub">${esc(c.d)} ${/^\d/.test(c.j) ? esc(c.j) : ""}${c.r ? ` · ${esc(c.r)}` : ""}${isS ? ` <span class="bdg b-own">분양권·입주권</span>` : ""}</p>
     ${c.hh || c.y ? `<p class="facts">${[c.hh ? `<b class="num">${c.hh.toLocaleString()}</b>세대` : "", c.dn ? `<b class="num">${c.dn}</b>개동` : "", c.fl ? `최고 <b class="num">${c.fl}</b>층` : "", c.y ? `<b class="num">${c.y}</b>년 준공` : ""].filter(Boolean).map(x => `<span>${x}</span>`).join('<i></i>')}</p>` : ""}
     ${c.bc || c.ht || c.hl ? `<p class="facts sm">${[c.bc ? `시공 ${esc(c.bc)}` : "", c.ht ? esc(c.ht) : "", c.hl ? esc(c.hl) : ""].filter(Boolean).map(x => `<span>${x}</span>`).join('<i></i>')}</p>` : ""}
@@ -598,6 +715,7 @@ async function viewComplex(code, seq, wantType, kind) {
       <div class="pills"><span class="pill">1년 전보다 ${g == null ? "<b>-</b>" : chg(g)}</span><span class="pill">최고가 대비 ${offHigh == null ? "<b>-</b>" : offHigh > -0.05 ? `<b style="color:var(--up)">최고가</b>` : chg(offHigh)}</span>
       <span class="pill">평당 <b class="num">${myPPA ? Math.round(myPPA).toLocaleString() + "만" : "-"}</b></span>${jr ? `<span class="pill">전세가율 <b class="num">${jr}%</b></span>` : ""}</div>`
       : `<span class="lbl">이 면적은 최근 3년간 정상 거래가 없습니다.</span>`;
+    shareState = last ? { c, reg, type, last, g, offHigh, jr, ok, js: jsAll, myPPA } : null;
     $("#brief").innerHTML = last ? brief({ type, last, g, offHigh, maxR, myPPA, vsReg, cmpName, jr, reg, okP, pl,
       excl: tr.filter(r => r[4] === 2).map(r => {
         const D = r[0], nb = ok.filter(x => Math.abs(ymI(x[0]) - ymI(D)) <= 3).map(x => x[3]);
@@ -658,6 +776,7 @@ async function viewComplex(code, seq, wantType, kind) {
   };
   pv.querySelectorAll("#pd button").forEach(b => b.onclick = () => { period = +b.dataset.p; draw(); });
   pv.querySelectorAll("#cb button").forEach(b => b.onclick = () => { cmpBy = b.dataset.c; draw(); });
+  if ($("#shareBtn")) $("#shareBtn").onclick = () => openShare();
   pv.querySelectorAll("#lk button").forEach(b => b.onclick = () => { listKind = b.dataset.k; draw(); });
   draw();
 }
