@@ -482,7 +482,7 @@ function initMap() {
     map.setMaxLevel(12);
     addEventListener("resize", () => map && map.relayout());
     $(".mapnote").remove();
-    getJSON("data/map.json").then(d => { mapData = d; mapReadyRes(); kakao.maps.event.addListener(map, "idle", drawMap); drawMap(); if (pendingFocus) focusMap(...pendingFocus); else if (pendingApply) focusApply(pendingApply); else if (pendingRegion) focusRegion(pendingRegion); }).catch(() => {});
+    getJSON("data/map.json").then(d => { mapData = d; mapReadyRes(); kakao.maps.event.addListener(map, "idle", drawMap); drawMap(); if (pendingFocus) focusMap(...pendingFocus); else if (pendingApply) focusApply(pendingApply); else if (pendingRegion) focusRegion(pendingRegion); else if (pendingPan) { panTo(...pendingPan); pendingPan = null; } else if (location.hash.startsWith("#/map/r/")) route(); }).catch(() => {});
   }); } catch (e) { mapFail(); } };
   s.onerror = mapFail;
   document.head.appendChild(s);
@@ -1033,7 +1033,8 @@ function cityGroups(sd) {  // 경기의 구가 있는 시(고양덕양·고양�
 }
 const gName = g => g.multi ? g.k + "시" : rName(g.rs[0]);
 const rName = r => r.sido === "경기" ? (r.name.length > 2 && regions.filter(x => x.sido === "경기" && x.name.slice(0, 2) === r.name.slice(0, 2)).length > 1 ? r.name.slice(2) + "구" : r.name + (GUN.has(r.name) ? "군" : "시")) : r.sido === "인천" ? r.name.replace(/^인천/, "") : r.name;
-const panTo = (la, lo, lv) => { if (!map) return; map.setLevel(lv); map.panTo(new kakao.maps.LatLng(la, lo)); };
+let pendingPan = null;
+const panTo = (la, lo, lv) => { if (!map || !mapData) { pendingPan = [la, lo, lv]; return; } map.setLevel(lv); map.panTo(new kakao.maps.LatLng(la, lo)); };
 const avgLL = rs => { const c = rs.map(r => mapData && mapData.rg[r.code]).filter(Boolean); return c.length ? [c.reduce((a, x) => a + x[0], 0) / c.length, c.reduce((a, x) => a + x[1], 0) / c.length] : null; };
 async function viewMapHome(h) {
   document.title = "지도로 찾기 · 집도장";
