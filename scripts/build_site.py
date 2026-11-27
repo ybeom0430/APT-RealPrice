@@ -338,6 +338,9 @@ def summarize(seq, c, rows, cut3m, asof_n, rents=None, asof=None):
         out["ah"] = {"de": ah["de"], "url": ah["url"], "m": ah["m"]}
     if seq in COORDS:
         out["la"], out["lo"] = COORDS[seq]
+    load_area()
+    if AREA.get(seq):
+        out["ar"] = AREA[seq]
     k = match_kapt(c) if KAPT["addr"] or KAPT["name"] else None
     if k:
         KAPT_USED.add(k["kaptCode"])
@@ -401,6 +404,39 @@ def load_silv(code):
         g["rows"].sort()
         flag_outliers(g["rows"])
     return groups
+
+
+AREA = {}  # aptSeq → [[전용, 공급|None, 세대수], ...] (collect_area.py, 건축물대장 전유공용면적)
+
+
+def load_area():
+    p = os.path.join(DATA, "area.csv")
+    if AREA or not os.path.exists(p):
+        return
+    raw = defaultdict(list)
+    with open(p, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            raw[r["aptSeq"]].append((float(r["ex"]), float(r["sup"]) if r["sup"] else None, int(r["n"])))
+    for seq, L in raw.items():
+        # 같은 평형(전용 정수부)·공급면적 1㎡ 안쪽은 한 타입으로 묶는다 (84.98/84.99 같은 소수점 차이)
+        g = []
+        for ex, sup, n in sorted(L, key=lambda x: (int(x[0]), x[1] or 0)):
+            for t in g:
+                if int(t["ex"][0]) == int(ex) and ((sup is None and not t["sup"]) or (sup is not None and t["sup"] and abs(sup - t["sup"][0]) < 1)):
+                    t["ex"].append(ex); t["n"] += n
+                    if sup is not None:
+                        t["sup"].append(sup)
+                    break
+            else:
+                g.append({"ex": [ex], "sup": [sup] if sup is not None else [], "n": n})
+        out = []
+        for t in g:
+            if t["n"] < 1:
+                continue
+            ex = max(t["ex"], key=t["ex"].count)
+            sup = round(statistics.median(t["sup"]), 2) if t["sup"] else None
+            out.append([round(ex, 2), sup, t["n"]])
+        AREA[seq] = sorted(out, key=lambda x: (x[0], x[1] or 0))
 
 
 def mark_leaders(items):

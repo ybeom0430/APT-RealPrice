@@ -150,8 +150,8 @@ def main():
                     if len(rows) >= total or page * ROWS >= total:
                         break
                     page += 1
-            except StopIteration:
-                break
+            except StopIteration:  # 오늘 한도로 못 받는 큰 단지는 건너뛰고(내일 다시) 작은 단지를 계속
+                continue
             except api.Limit:
                 limit_hit = True
                 break
