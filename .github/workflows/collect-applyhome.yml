@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: collect
+  group: applyhome
   cancel-in-progress: false
 
 jobs:
