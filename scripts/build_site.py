@@ -11,6 +11,7 @@
 """
 
 import csv
+import difflib
 import re
 import datetime as dt
 import glob
@@ -153,6 +154,7 @@ def load_bld():
 
 
 BLD = {}
+CITY = {}  # 지역코드 → 주소에서 찾을 시·구 이름 앞 두 글자 (청약홈 공고 대조용)
 KAPT = {"addr": {}, "name": {}}
 
 
@@ -175,6 +177,86 @@ def load_kapt():
             if m:
                 KAPT["addr"].setdefault((b[:4], m.group(1), int(m.group(2)), int(m.group(3) or 0)), []).append(r)
             KAPT["name"].setdefault((b[:4], b[5:10], norm_name(r["kaptName"])), []).append(r)
+
+
+AH = {"by_dong": defaultdict(list), "nodong": []}
+
+
+def ah_norm(n):
+    n = re.sub(r"\(.*?\)|\[.*?\]|아파트|공공분양|민간분양|신혼희망타운|주상복합|\s|[·.,\-]", "", n or "")
+    n = n.replace("에스케이", "SK").replace("엘에이치", "LH").replace("이편한세상", "E편한세상").upper()
+    return n
+
+
+def load_applyhome():
+    """청약홈 분양 공고·주택형 → 법정동 이름으로 찾는 표"""
+    pp, mp = os.path.join(DATA, "applyhome_pblanc.csv"), os.path.join(DATA, "applyhome_mdl.csv")
+    if not (os.path.exists(pp) and os.path.exists(mp)):
+        return
+    mdl = defaultdict(list)
+    with open(mp, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            m = re.match(r"0*(\d+\.\d+)", r["HOUSE_TY"] or "")
+            if not m or not r["SUPLY_AR"]:
+                continue
+            amt = int(r["LTTOT_TOP_AMOUNT"]) if (r["LTTOT_TOP_AMOUNT"] or "").isdigit() else 0
+            mdl[r["HOUSE_MANAGE_NO"]].append([round(float(m.group(1)), 2), round(float(r["SUPLY_AR"]), 2), amt])
+    with open(pp, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if r["HOUSE_MANAGE_NO"] not in mdl:
+                continue
+            if re.search(r"공가|분양전환|취소분|자격상실|제명|재건축매입|잔여|임대|보류지", r["HOUSE_NM"]):
+                continue  # 오래된 단지의 재공급분이라 원래 분양가가 아님
+            item = {"no": r["HOUSE_MANAGE_NO"], "nm": ah_norm(r["HOUSE_NM"]), "de": r["RCRIT_PBLANC_DE"].replace("-", ""),
+                    "url": r["PBLANC_URL"], "m": mdl[r["HOUSE_MANAGE_NO"]], "addr": r["HSSPLY_ADRES"]}
+            ds = set(re.findall(r"([가-힣0-9]*[가-힣](?:동|읍|면|가|리))(?=[\s,)\d]|$)", r["HSSPLY_ADRES"] or ""))
+            for d in ds:
+                AH["by_dong"][d].append(item)
+            if not ds:  # 'OO지구 A3BL'처럼 동 이름이 없는 공고는 단지명이 거의 같을 때만
+                AH["nodong"].append(item)
+
+
+def name_ok(a, b):
+    """단지명이 같은 단지로 볼 만큼 비슷한가 (한쪽이 다른 쪽을 포함하면 짧은 쪽이 7자 이상이거나 길이가 60% 이상)"""
+    if a in b or b in a:
+        short, long_ = sorted((a, b), key=len)
+        return len(short) >= 7 or len(short) / len(long_) >= 0.6
+    return difflib.SequenceMatcher(None, a, b).ratio() >= 0.85
+
+
+def blk(n):
+    m = re.findall(r"(\d+)(?:BL|블록|단지|차)", n)
+    return tuple(m)
+
+
+def match_applyhome(c, city=""):
+    """실거래 단지 → 청약홈 공고 (같은 법정동 + 단지명 비슷). 여러 공고면 가장 이른 공고."""
+    if not AH["by_dong"]:
+        return None
+    nm = ah_norm(c.get("aptNm"))
+    if len(nm) < 3:
+        return None
+    hits = []
+    cands = {id(it): it for d in (c.get("umdNm") or "").split() for it in AH["by_dong"].get(d, [])}
+    for it in cands.values():
+        if city and city not in it["addr"]:
+            continue
+        a, b = nm, it["nm"]
+        na, nb = blk(a), blk(b)
+        if na and nb and na != nb:  # 1BL과 2BL, 1단지와 2단지처럼 번호가 다르면 다른 단지
+            continue
+        if name_ok(a, b):
+            hits.append(it)
+    if not hits:
+        for it in AH["nodong"]:
+            a, b = nm, it["nm"]
+            if city and city in it["addr"] and (a in b or b in a) and name_ok(a, b) \
+                    and not (blk(a) and blk(b) and blk(a) != blk(b)):
+                hits.append(it)
+    if not hits:
+        return None
+    hits.sort(key=lambda it: it["de"])
+    return hits[0]
 
 
 def match_kapt(c):
@@ -201,6 +283,9 @@ def summarize(seq, c, rows, cut3m, asof_n, rents=None, asof=None):
         "c3": sum(1 for r in ok if r[0] >= cut3m),
         "n36": len(ok),
     }
+    ah = match_applyhome(c, CITY.get("cur", ""))
+    if ah:
+        out["ah"] = {"de": ah["de"], "url": ah["url"], "m": ah["m"]}
     k = match_kapt(c) if KAPT["addr"] or KAPT["name"] else None
     b = BLD.get(seq)
     if k:  # K-apt는 단지 단위라 우선 사용
@@ -301,6 +386,7 @@ def main():
     global BLD
     BLD = load_bld()
     load_kapt()
+    load_applyhome()
     with open(os.path.join(DATA, "regions.json"), encoding="utf-8") as f:
         regions = json.load(f)
 
@@ -333,6 +419,7 @@ def main():
         code = reg["code"]
         cx, tr = per_region[code]
         items = []
+        CITY["cur"] = "인천" if reg["name"] in ("제물포구", "영종구", "검단구") else reg["name"][:2]
         rents = load_rents(code)
         for seq, rows in tr.items():
             c = cx.get(seq, {"aptNm": seq})
