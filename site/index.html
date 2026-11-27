@@ -81,6 +81,8 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .modal .acts .pri{grid-column:1/-1;background:var(--teal);border-color:var(--teal);color:#fff}
 .modal .acts .tl{background:var(--teal);border-color:var(--teal);color:#fff}
 .modal .note{font-size:12px;color:var(--ink3);margin:10px 4px 0;line-height:1.5}
+.subt{margin-top:8px;align-items:center} .subt:empty{display:none} .subt .lbl{font-size:12px;color:var(--ink3);margin-right:2px;flex:none}
+.subt .chip{min-height:30px;padding:4px 11px;font-size:13px} .subt .chip small{color:var(--ink3);font-size:11px;margin-left:2px} .subt .chip.on{background:var(--teal-wk);border-color:var(--teal);color:var(--teal-dk)} .subt .chip.on small{color:inherit;opacity:.8}
 .facts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:8px 0 0;font-size:13px;color:var(--ink2)} .facts b{color:var(--ink);font-weight:700;margin-right:1px} .facts.sm{margin-top:4px;font-size:12px;color:var(--ink3)} .facts i{width:1px;height:10px;background:var(--line);margin:0 9px}
 .card{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:16px;margin-top:12px}
 .card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
@@ -266,7 +268,7 @@ async function makeCard(st) {
   x.fillText(facts, P, y);
   // 가격
   y += 76; font(700, 30); x.fillStyle = "#0A6A73";
-  const chipT = `${st.type}㎡ · ${pyeong(st.type)}평`; const cw = x.measureText(chipT).width + 40;
+  const chipT = `전용 ${st.sub ? st.sub.toFixed(2) : st.type}㎡ · ${pyeong(st.type)}평형`; const cw = x.measureText(chipT).width + 40;
   x.fillStyle = "#E6F4F5"; rr(x, P, y - 36, cw, 52, 26); x.fill(); x.fillStyle = "#0A6A73"; x.fillText(chipT, P + 20, y);
   font(600, 30); x.fillStyle = "#8B919A"; x.fillText("최근 실거래", P + cw + 18, y);
   y += 120; font(800, 116); x.fillStyle = "#22252A"; x.fillText(won(st.last[3]), P - 4, y);
@@ -657,6 +659,7 @@ async function viewComplex(code, seq, wantType, kind) {
   const dongOf = {}; list.forEach(x => (dongOf[x.s] = x.d));
   const types = c.t.length ? c.t : [...new Set(rows.map(r => typeOf(r[1])))].sort((a, b) => a - b);
   let type = +wantType; if (!types.includes(type)) type = c.p ? c.p.a : types[0];
+  let sub = null;  // 같은 평형 안의 타입(전용면적 소수점까지). null = 전체
   const base = isS ? "s" : "c";
   show(`
     <div class="crumb"><a href="#/">수도권</a><span>›</span><a href="#/r/${code}">${esc(reg.name)}</a><span>›</span><span>${esc(c.d)}</span></div>
@@ -664,7 +667,7 @@ async function viewComplex(code, seq, wantType, kind) {
     <p class="sub">${esc(c.d)} ${/^\d/.test(c.j) ? esc(c.j) : ""}${c.r ? ` · ${esc(c.r)}` : ""}${isS ? ` <span class="bdg b-own">분양권·입주권</span>` : ""}</p>
     ${c.hh || c.y ? `<p class="facts">${[c.hh ? `<b class="num">${c.hh.toLocaleString()}</b>세대` : "", c.dn ? `<b class="num">${c.dn}</b>개동` : "", c.fl ? `최고 <b class="num">${c.fl}</b>층` : "", c.y ? `<b class="num">${c.y}</b>년 준공` : ""].filter(Boolean).map(x => `<span>${x}</span>`).join('<i></i>')}</p>` : ""}
     ${c.bc || c.ht || c.hl ? `<p class="facts sm">${[c.bc ? `시공 ${esc(c.bc)}` : "", c.ht ? esc(c.ht) : "", c.hl ? esc(c.hl) : ""].filter(Boolean).map(x => `<span>${x}</span>`).join('<i></i>')}</p>` : ""}
-    <div class="chips" id="tp" style="margin-top:12px"></div>
+    <div class="chips" id="tp" style="margin-top:12px"></div><div class="chips subt" id="sp"></div>
     <div class="hero" id="hero"></div>
     <div class="brief" id="brief"></div>
     <div class="ctl"><div class="seg" id="pd"><button data-p="12">최근 1년</button><button data-p="36">3년</button></div>
@@ -680,7 +683,7 @@ async function viewComplex(code, seq, wantType, kind) {
       <div class="scroll"><table><thead><tr><th>면적</th><th class="r">건수</th><th class="r">평균가</th><th class="r">최고가</th><th class="r">최저가</th><th class="r">최근</th></tr></thead><tbody id="at"></tbody></table></div></div></details>
     <details class="card"><summary><h2>월별 추이</h2></summary><div class="in"><p class="sub" id="mdesc" style="margin:0 0 6px"></p>
       <div class="scroll"><table><thead><tr><th>월</th><th class="r">건수</th><th class="r">평균가</th><th class="r">최고</th><th class="r">최저</th><th class="r">평당가</th><th class="r">지역</th><th class="r">대비</th></tr></thead><tbody id="mt"></tbody></table></div></div></details>
-    <p class="foot">시세 제외: 같은 평형의 앞뒤 3개월 거래 중간값보다 30% 넘게 싸거나 45% 넘게 비싼 거래, 또는 15% 넘게 싼 직거래는 가족 간 거래 등일 수 있어 평균·최고가·그래프 계산에서 뺍니다. 거래 목록에는 그대로 보입니다.<br>가격 단위 만원. 평당가 = 거래금액 ÷ 전용면적(평). 지역 평균은 같은 면적대(${BAND.join(" / ")})의 아파트 거래끼리 비교합니다. 최고가·최저가에 손을 올리면 계약일이 보입니다.${rents.length ? " 전세가율 = 같은 면적 전세 보증금 중간값 ÷ 매매 중간값(최근 6개월, 거래가 적으면 1년). 갱신 계약 보증금 변화는 신고서의 종전 보증금과 비교한 값입니다." : ""}</p>`);
+    <p class="foot">면적은 실거래 신고서의 <b>전용면적</b> 기준입니다. 평형은 전용면적으로 어림한 관례 표기(84㎡ ≒ 34평형)라 분양 공고의 공급면적 평수와 1평 안팎 다를 수 있습니다. 같은 평형 안에 전용면적이 다른 타입이 있으면 '타입'에서 따로 볼 수 있습니다.<br>시세 제외: 같은 평형의 앞뒤 3개월 거래 중간값보다 30% 넘게 싸거나 45% 넘게 비싼 거래, 또는 15% 넘게 싼 직거래는 가족 간 거래 등일 수 있어 평균·최고가·그래프 계산에서 뺍니다. 거래 목록에는 그대로 보입니다.<br>가격 단위 만원. 평당가 = 거래금액 ÷ 전용면적(평). 지역 평균은 같은 면적대(${BAND.join(" / ")})의 아파트 거래끼리 비교합니다. 최고가·최저가에 손을 올리면 계약일이 보입니다.${rents.length ? " 전세가율 = 같은 면적 전세 보증금 중간값 ÷ 매매 중간값(최근 6개월, 거래가 적으면 1년). 갱신 계약 보증금 변화는 신고서의 종전 보증금과 비교한 값입니다." : ""}</p>`);
   const regionPPA = (b, from) => {
     const by = {};
     for (const s in trades) {
@@ -692,7 +695,8 @@ async function viewComplex(code, seq, wantType, kind) {
   const draw = () => {
     clearObs();
     const from = shiftM(meta.asof, -period), pl = period === 12 ? "최근 1년" : "3년";
-    const tr = rows.filter(r => typeOf(r[1]) === type), ok = tr.filter(r => !r[4]), okP = ok.filter(r => r[0] >= from);
+    const inT = r => typeOf(r[1]) === type && (!sub || r[1] === sub);
+    const tr = rows.filter(inT), ok = tr.filter(r => !r[4]), okP = ok.filter(r => r[0] >= from);
     const hiSet = new Set(); let mx = -1; ok.forEach((r, i) => { if (i > 0 && r[3] > mx) hiSet.add(r); mx = Math.max(mx, r[3]); });
     hiSet.top = [...hiSet].pop();  // 지금까지 깨지지 않은 신고가 1건. 나머지는 '당시 최고'(그 뒤에 다시 경신됨)
     const last = ok[ok.length - 1], c3 = shiftM(meta.asof, -3);
@@ -700,7 +704,7 @@ async function viewComplex(code, seq, wantType, kind) {
     const g = now.length && ago.length ? (md(now) / md(ago) - 1) * 100 : null;
     const maxR = ok.length ? ok.reduce((a, b) => b[3] > a[3] ? b : a) : null;
     const offHigh = last && maxR ? (last[3] / maxR[3] - 1) * 100 : null;
-    const rt = rents.filter(r => typeOf(r[1]) === type), jsAll = rt.filter(r => !r[4]), jsP = jsAll.filter(r => r[0] >= from), wsP = rt.filter(r => r[4] && r[0] >= from);
+    const rt = rents.filter(inT), jsAll = rt.filter(r => !r[4]), jsP = jsAll.filter(r => r[0] >= from), wsP = rt.filter(r => r[4] && r[0] >= from);
     let jr = null;
     for (const k of [6, 12]) { const f = shiftM(meta.asof, -k), a = ok.filter(r => r[0] >= f).map(r => r[3]), b = jsAll.filter(r => r[0] >= f).map(r => r[3]); if (a.length >= 2 && b.length >= 2) { jr = Math.round(md(b) / md(a) * 100); break; } }
     const rp = regionPPA(band(type), from), regPPA = avg(Object.values(rp).flat()), myPPA = avg(okP.map(ppa));
@@ -708,15 +712,19 @@ async function viewComplex(code, seq, wantType, kind) {
     const cmpName = cmpBy === "dong" ? c.d : `${reg.name} 전체`;
     pv.querySelectorAll("#pd button").forEach(b => b.classList.toggle("on", +b.dataset.p === period));
     pv.querySelectorAll("#cb button").forEach(b => b.classList.toggle("on", b.dataset.c === cmpBy));
-    $("#tp").innerHTML = types.map(t => `<button class="chip ${t === type ? "on" : ""}" data-t="${t}">${t}㎡ · ${pyeong(t)}평</button>`).join("");
-    $("#tp").querySelectorAll("[data-t]").forEach(b => b.onclick = () => { type = +b.dataset.t; history.replaceState(null, "", `#/${base}/${code}/${encodeURIComponent(seq)}/${type}`); draw(); });
-    $("#hero").innerHTML = last ? `<span class="lbl">${type}㎡ 최근 실거래</span>
+    $("#tp").innerHTML = types.map(t => `<button class="chip ${t === type ? "on" : ""}" data-t="${t}">${t}㎡ · ${pyeong(t)}평형</button>`).join("");
+    $("#tp").querySelectorAll("[data-t]").forEach(b => b.onclick = () => { type = +b.dataset.t; sub = null; history.replaceState(null, "", `#/${base}/${code}/${encodeURIComponent(seq)}/${type}`); draw(); });
+    const subs = {}; rows.forEach(r => { if (typeOf(r[1]) === type && !r[4]) subs[r[1]] = (subs[r[1]] || 0) + 1; });
+    const subK = Object.keys(subs).map(Number).sort((a, b) => a - b);
+    $("#sp").innerHTML = subK.length > 1 ? `<span class="lbl">타입</span><button class="chip ${!sub ? "on" : ""}" data-s="">전체</button>` + subK.map(a => `<button class="chip ${a === sub ? "on" : ""}" data-s="${a}">${a.toFixed(2)}㎡ <small>${subs[a]}건</small></button>`).join("") : "";
+    $("#sp").querySelectorAll("[data-s]").forEach(b => b.onclick = () => { sub = b.dataset.s ? +b.dataset.s : null; draw(); });
+    $("#hero").innerHTML = last ? `<span class="lbl">전용 ${sub ? sub.toFixed(2) : type}㎡ 최근 실거래</span>
       <div class="price num">${won(last[3])}</div><div class="meta">${ymd(last[0])} 계약 · ${last[2]}층${last[5] ? " · 직거래" : ""}</div>
       <div class="pills"><span class="pill">1년 전보다 ${g == null ? "<b>-</b>" : chg(g)}</span><span class="pill">최고가 대비 ${offHigh == null ? "<b>-</b>" : offHigh > -0.05 ? `<b style="color:var(--up)">최고가</b>` : chg(offHigh)}</span>
       <span class="pill">평당 <b class="num">${myPPA ? Math.round(myPPA).toLocaleString() + "만" : "-"}</b></span>${jr ? `<span class="pill">전세가율 <b class="num">${jr}%</b></span>` : ""}</div>`
       : `<span class="lbl">이 면적은 최근 3년간 정상 거래가 없습니다.</span>`;
-    shareState = last ? { c, reg, type, last, g, offHigh, jr, ok, js: jsAll, myPPA } : null;
-    $("#brief").innerHTML = last ? brief({ type, last, g, offHigh, maxR, myPPA, vsReg, cmpName, jr, reg, okP, pl,
+    shareState = last ? { c, reg, type, sub, last, g, offHigh, jr, ok, js: jsAll, myPPA } : null;
+    $("#brief").innerHTML = last ? brief({ type: sub ? sub.toFixed(2) : type, last, g, offHigh, maxR, myPPA, vsReg, cmpName, jr, reg, okP, pl,
       excl: tr.filter(r => r[4] === 2).map(r => {
         const D = r[0], nb = ok.filter(x => Math.abs(ymI(x[0]) - ymI(D)) <= 3).map(x => x[3]);
         return { r, ref: nb.length ? md(nb) : null };
