@@ -1,0 +1,83 @@
+{
+ "checked_at": "2026-11-27 11:30",
+ "ok": true,
+ "problems": [],
+ "warnings": [
+  "건축물대장: 호출 한도에 걸려 멈춤 — 다음 수집 때 이어 받습니다 (남은 2,950개)",
+  "K-apt: 호출 한도에 걸려 멈춤 — 다음 수집 때 이어 받습니다 (남은 5,537개)"
+ ],
+ "summary": {
+  "trade": {
+   "name": "trade",
+   "at": "2026-11-27 11:09",
+   "done": 249,
+   "skipped": 2739,
+   "calls": 249,
+   "errors": 0,
+   "limit_hit": false,
+   "new": 0,
+   "months": 36,
+   "regions": 83
+  },
+  "silv": {
+   "name": "silv",
+   "at": "2026-11-27 11:16",
+   "done": 249,
+   "skipped": 2739,
+   "calls": 249,
+   "errors": 0,
+   "limit_hit": false,
+   "new": 0,
+   "months": 36,
+   "regions": 83
+  },
+  "rent": {
+   "name": "rent",
+   "at": "2026-11-27 11:27",
+   "done": 249,
+   "skipped": 2739,
+   "calls": 278,
+   "errors": 0,
+   "limit_hit": false,
+   "new": 0,
+   "months": 36,
+   "regions": 83
+  },
+  "bld": {
+   "name": "bld",
+   "at": "2026-11-27 11:27",
+   "done": 0,
+   "found": 0,
+   "missing": 0,
+   "errors": 0,
+   "calls": 6,
+   "limit_hit": true,
+   "remaining": 2950,
+   "total": 13937
+  },
+  "kapt": {
+   "name": "kapt",
+   "at": "2026-11-27 11:29",
+   "listed": 10254,
+   "done": 0,
+   "errors": 0,
+   "calls": 83,
+   "limit_hit": true,
+   "remaining": 5537,
+   "total": 4717
+  },
+  "applyhome": {
+   "name": "applyhome",
+   "at": "2026-11-27 11:30",
+   "done": 1371,
+   "pblanc": 1371,
+   "models": 7350,
+   "stat_rows": 1213,
+   "errors": 0
+  },
+  "latest_trade": 20261126,
+  "trade_missing_months": 0,
+  "silv_missing_months": 0,
+  "rent_missing_months": 0
+ }
+}

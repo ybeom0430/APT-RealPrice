@@ -1,0 +1,12 @@
+{
+ "name": "rent",
+ "at": "2026-11-27 11:27",
+ "done": 249,
+ "skipped": 2739,
+ "calls": 278,
+ "errors": 0,
+ "limit_hit": false,
+ "new": 0,
+ "months": 36,
+ "regions": 83
+}
