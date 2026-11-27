@@ -51,6 +51,11 @@ jobs:
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_kapt.py --budget 4800
+      - name: 평형 면적 받기 (거래 많은 단지부터 조금씩)
+        if: always()
+        env:
+          MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+        run: python scripts/collect_area.py --budget 9000 --minutes 100
       - name: 청약홈 분양정보 받기
         if: always()
         env:
