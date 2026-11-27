@@ -104,10 +104,15 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .mk.pin{background:var(--char);color:#fff;font-weight:700;font-size:13px;padding:6px 10px} .mk.pin:after{border-top-color:var(--char)}
 .hin{display:block;font-size:11.5px;color:var(--up);font-weight:600;margin-top:2px} .hin s{color:var(--ink3);text-decoration:none;font-weight:500}
 .few{display:inline-block;font-size:10px;font-weight:700;color:#8B6B00;background:#FFF4D6;border-radius:5px;padding:1px 5px;margin-left:4px;vertical-align:1px;white-space:nowrap}
-.today{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.2fr) minmax(0,1.2fr);gap:12px}
-.today>div{background:var(--bg);border-radius:12px;padding:12px 14px} .today span{display:block;font-size:12px;color:var(--ink3)} .today b{font-size:18px}
-.today a{display:block} .today .nm{display:block;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px} .today small{color:var(--ink3);font-size:12px}
-@media (max-width:1023px){.today{grid-template-columns:minmax(0,1fr)}}
+.tsum{margin:0 0 12px;font-size:15px;color:var(--ink2)} .tsum b{color:var(--ink)}
+.today3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px} .today3 h3{font-size:14px;margin:0 0 6px;color:var(--ink2)}
+.trow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)} .trow:first-of-type{border-top:0}
+.trow .rk{flex:none;width:16px;color:var(--ink3);font-weight:800;font-size:13px} .trow .nm{flex:1;min-width:0} .trow .nm b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow small{display:block;font-size:12px;color:var(--ink3)} .trow .rt{text-align:right;white-space:nowrap} .trow .rt b{font-size:15px}
+.hbar{display:grid;grid-template-columns:72px minmax(0,1fr) 44px;gap:8px;align-items:center;padding:8px 0;font-size:14px} .hbar span{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar i{height:10px;background:var(--bg);border-radius:5px;overflow:hidden} .hbar em{display:block;height:100%;background:var(--up);opacity:.75;border-radius:5px} .hbar b{text-align:right;font-size:13px}
+.tshare{border:1px solid var(--line);background:#fff;border-radius:16px;padding:5px 12px;font-size:13px;font-weight:700;color:var(--teal-dk);cursor:pointer}
+@media (max-width:1023px){.today3{grid-template-columns:minmax(0,1fr);gap:12px}}
 .mk.dim{opacity:.55} .mk.dim:hover{opacity:1}
 .sug .hd{padding:8px 16px 4px;font-size:12px;font-weight:700;color:var(--ink3);background:var(--bg)}
 .sug .ic{display:inline-block;width:48px;text-align:center;font-size:11px;font-style:normal;font-weight:700;border-radius:5px;padding:2px 0;margin-right:8px;background:var(--bg);color:var(--ink2);vertical-align:1px}
@@ -417,20 +422,25 @@ async function makeCard(st) {
 }
 async function openShare() {
   if (!shareState) return;
+  const st = shareState;
+  shareImage(() => makeCard(st), `집도장_${st.c.n}_${st.type}㎡.png`, st.c.n, `${st.c.n} ${st.type}㎡ 실거래가 · 집도장\n${location.href}`);
+}
+async function shareImage(make, fname, title, text) {  // 공유 카드 창: 이미지 만들기 → 보내기/저장/링크
   const m = document.createElement("div"); m.className = "modal";
   m.innerHTML = `<div class="box"><h3>공유 카드<button aria-label="닫기">×</button></h3><div class="msg">카드를 만드는 중…</div></div>`;
   document.body.appendChild(m);
   const close = () => m.remove(); m.onclick = e => { if (e.target === m) close(); }; $("h3 button", m).onclick = close;
-  const blob = await makeCard(shareState), url = URL.createObjectURL(blob);
-  const st = shareState, fname = `집도장_${st.c.n}_${st.type}㎡.png`.replace(/[\\/:*?"<>|\s]+/g, "_"), file = new File([blob], fname, { type: "image/png" });
+  const blob = await make(), url = URL.createObjectURL(blob);
+  fname = fname.replace(/[\\/:*?"<>|\s]+/g, "_");
+  const file = new File([blob], fname, { type: "image/png" });
   const canFile = !!(navigator.canShare && navigator.canShare({ files: [file] }));
-  $(".msg", m).outerHTML = `<img src="${url}" alt="${esc(st.c.n)} 공유 카드"><div class="acts">
+  $(".msg", m).outerHTML = `<img src="${url}" alt="${esc(title)} 공유 카드"><div class="acts">
     ${canFile ? `<button class="pri" data-a="share">카톡 등으로 보내기</button>` : ""}
     <button data-a="save" class="${canFile ? "" : "tl"}">이미지 저장</button><button data-a="link">링크 복사</button></div>
-    <p class="note">${canFile ? "보내기를 누르면 휴대폰의 공유 창이 열려요. 카카오톡을 고르면 이 이미지가 전송돼요." : "PC에서는 이미지를 저장한 뒤 카카오톡 대화창에 끌어다 놓으면 돼요."} 링크를 함께 보내면 받는 분이 이 단지 화면을 바로 열 수 있어요.</p>`;
+    <p class="note">${canFile ? "보내기를 누르면 휴대폰의 공유 창이 열려요. 카카오톡을 고르면 이 이미지가 전송돼요." : "PC에서는 이미지를 저장한 뒤 카카오톡 대화창에 끌어다 놓으면 돼요."} 링크를 함께 보내면 받는 분이 이 화면을 바로 열 수 있어요.</p>`;
   m.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
     const a = b.dataset.a;
-    if (a === "share") { try { await navigator.share({ files: [file], title: st.c.n, text: `${st.c.n} ${st.type}㎡ 실거래가 · 집도장\n${location.href}` }); } catch (e) {} }
+    if (a === "share") { try { await navigator.share({ files: [file], title, text }); } catch (e) {} }
     if (a === "save") { const l = document.createElement("a"); l.href = url; l.download = fname; document.body.appendChild(l); l.click(); l.remove(); }
     if (a === "link") { try { await navigator.clipboard.writeText(location.href); b.textContent = "복사했어요"; } catch (e) { prompt("아래 주소를 복사하세요", location.href); } }
   });
@@ -476,18 +486,76 @@ function brief(o) {
 const hiNote = (pv, pd, v) => pv ? `<span class="hin">+${((v / pv - 1) * 100).toFixed(1)}% <s>이전 ${won(pv)}(${String(pd).slice(2, 4)}.${String(pd).slice(4, 6)})</s></span>` : "";
 const FEW_TIP = "비교할 수 있는 단지·거래가 적어 몇 건에 크게 흔들릴 수 있어요";
 const few = on => on ? `<span class="few" title="${FEW_TIP}">거래 적음</span>` : "";
-/* 오늘 새로 신고된 거래 요약: 건수, 최고가, 가장 크게 뛴 신고가 */
-function todayCard(items) {
-  if (!items.length) return "";
-  const day = items.reduce((a, x) => x.k > a ? x.k : a, ""), T = items.filter(x => x.k === day && !x.x);
-  if (!T.length) return "";
-  const top = T.reduce((a, x) => x.v > a.v ? x : a), H = T.filter(x => x.h && x.pv), jump = H.length ? H.reduce((a, x) => x.v / x.pv > a.v / a.pv ? x : a) : null;
+/* 오늘 새로 신고된 거래: 날짜 고르기, 요약, 가장 비싼 거래·가장 크게 뛴 신고가 TOP 3, 신고가 많이 나온 곳, 공유 이미지 */
+let todayDay = "";
+const cleanN = n => n.replace(/\s*\([^)]*\)\s*$/, "").trim() || n;
+function daySummary(items, day) {
+  const T = items.filter(x => x.k === day), ok = T.filter(x => !x.x), H = ok.filter(x => x.h);
+  const top = ok.slice().sort((a, b) => b.v - a.v).slice(0, 3);
+  const jump = H.filter(x => x.pv).sort((a, b) => b.v / b.pv - a.v / a.pv).slice(0, 3);
+  const by = {}; H.forEach(x => (by[x.g] = (by[x.g] || 0) + 1));
+  const hot = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const sd = {}; ok.forEach(x => { const k = byCode[x.g]?.sido; if (k) sd[k] = (sd[k] || 0) + 1; });
+  return { day, T, ok, H, top, jump, hot, sd, cx: T.length - ok.length };
+}
+function mountToday(items, scopeName) {
+  const box = $("#today"); if (!box) return;
+  const days = [...new Set(items.map(x => x.k))].sort().reverse();
+  if (!days.length) { box.remove(); return; }
+  if (!days.includes(todayDay)) todayDay = days[0];
+  const S = daySummary(items, todayDay); if (!S.ok.length) { box.remove(); return; }
+  const md_ = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
   const lnk = x => `#/c/${x.g}/${encodeURIComponent(x.s)}/${typeOf(x.a)}`, where = x => `${esc(byCode[x.g]?.name || "")} · ${typeOf(x.a)}㎡ · ${x.f}층`;
-  return `<section class="card s12"><div class="card-h"><h2>오늘 새로 신고된 거래</h2><span class="sub" style="margin:0">${day.slice(5, 7)}월 ${+day.slice(8)}일 공개분 · 계약일은 그 전</span></div>
-    <div class="today"><div><span>새로 신고</span><b class="num">${T.length.toLocaleString()}</b><small>건</small> · <span style="display:inline">신고가</span> <b class="num" style="color:var(--up)">${T.filter(x => x.h).length}</b><small>건</small></div>
-      <a href="${lnk(top)}"><div style="background:var(--bg);border-radius:12px;padding:12px 14px;height:100%"><span>가장 비싼 거래</span><span class="nm">${esc(top.n)}</span><b class="num">${won(top.v)}</b> <small>${where(top)}</small></div></a>
-      ${jump ? `<a href="${lnk(jump)}"><div style="background:var(--up-wk);border-radius:12px;padding:12px 14px;height:100%"><span>가장 크게 뛴 신고가</span><span class="nm">${esc(jump.n)}</span><b class="num" style="color:var(--up)">+${((jump.v / jump.pv - 1) * 100).toFixed(1)}%</b> <small>${won(jump.pv)} → ${won(jump.v)} · ${where(jump)}</small></div></a>` : `<div><span>가장 크게 뛴 신고가</span><small>오늘 신고가가 없어요</small></div>`}
-    </div></section>`;
+  const row = (x, i, right) => `<a class="trow" href="${lnk(x)}"><span class="rk">${i + 1}</span><span class="nm"><b title="${esc(x.n)}">${esc(cleanN(x.n))}</b><small>${where(x)}</small></span><span class="rt num">${right}</span></a>`;
+  const mx = S.hot.length ? S.hot[0][1] : 1;
+  box.innerHTML = `<div class="card-h"><h2>${esc(scopeName)} · 새로 신고된 거래</h2>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${days.length > 1 ? `<div class="seg" id="tdays">${days.map(d => `<button data-d="${d}" class="${d === todayDay ? "on" : ""}">${md_(d)}</button>`).join("")}</div>` : `<span class="sub" style="margin:0">${md_(todayDay)} 공개분</span>`}
+        <button class="tshare" id="tshare">공유 이미지</button></div></div>
+    <p class="tsum">새로 신고 <b class="num">${S.ok.length.toLocaleString()}건</b> · 신고가 <b class="num" style="color:var(--up)">${S.H.length}건</b>(${Math.round(S.H.length / S.ok.length * 100)}%)${S.cx ? ` · 취소 ${S.cx}건` : ""}${Object.keys(S.sd).length > 1 ? ` <span class="sub" style="display:inline;margin:0">— ${SIDO.filter(k => S.sd[k]).map(k => `${k} ${S.sd[k]}`).join(" · ")}</span>` : ""}</p>
+    <div class="today3">
+      <div><h3>가장 크게 뛴 신고가</h3>${S.jump.map((x, i) => row(x, i, `<b style="color:var(--up)">+${((x.v / x.pv - 1) * 100).toFixed(1)}%</b><small>${won(x.pv)} → ${won(x.v)}</small>`)).join("") || `<div class="msg" style="padding:16px 0">신고가가 없어요</div>`}</div>
+      <div><h3>가장 비싼 거래</h3>${S.top.map((x, i) => row(x, i, `<b>${won(x.v)}</b>${x.h ? `<small style="color:var(--up)">신고가</small>` : ""}`)).join("")}</div>
+      <div><h3>신고가 많이 나온 곳</h3>${S.hot.map(([g, n]) => `<a class="hbar" href="#/m/${g}"><span>${esc(byCode[g]?.name || g)}</span><i><em style="width:${(n / mx * 100).toFixed(0)}%"></em></i><b class="num">${n}건</b></a>`).join("") || `<div class="msg" style="padding:16px 0">신고가가 없어요</div>`}</div>
+    </div>
+    <p class="sub" style="margin:10px 0 0;font-size:12px">국토교통부에 그날 새로 올라온 신고 기준이라 계약일은 그보다 앞서요. 신고가 % = 같은 평형 이전 최고가 대비.${days.length < 7 ? " 날짜별 기록은 매일 쌓여 최근 7일까지 고를 수 있어요." : ""}</p>`;
+  box.querySelectorAll("#tdays button").forEach(b => b.onclick = () => { todayDay = b.dataset.d; mountToday(items, scopeName); });
+  $("#tshare").onclick = () => shareImage(() => makeDayCard(S, scopeName), `집도장_${scopeName}_${todayDay}_새로신고.png`, `${scopeName} ${md_(todayDay)} 새로 신고된 아파트 거래`, `${scopeName} ${md_(todayDay)} 새로 신고된 아파트 거래 · 집도장\n${location.href}`);
+}
+async function makeDayCard(S, scopeName) {
+  try { await document.fonts.ready; } catch (e) {}
+  const F = '"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+  const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d"), P = 72, font = (w, z) => x.font = `${w} ${z}px ${F}`;
+  const fit = (t, w) => { if (x.measureText(t).width <= w) return t; while (t.length > 1 && x.measureText(t + "…").width > w) t = t.slice(0, -1); return t + "…"; };
+  x.fillStyle = "#F5F6F8"; x.fillRect(0, 0, W, H); x.fillStyle = "#fff"; rr(x, 32, 32, W - 64, H - 64, 40); x.fill();
+  let y = 104;
+  x.fillStyle = "#0E7C86"; x.beginPath(); x.arc(P + 26, y - 10, 26, 0, Math.PI * 2); x.fill();
+  font(800, 28); x.fillStyle = "#fff"; x.textAlign = "center"; x.fillText("집", P + 26, y); x.textAlign = "left";
+  font(800, 34); x.fillStyle = "#22252A"; x.fillText("집도장", P + 64, y + 1);
+  font(500, 24); x.fillStyle = "#8B919A"; x.textAlign = "right"; x.fillText(`${+S.day.slice(5, 7)}월 ${+S.day.slice(8)}일 공개분`, W - P, y); x.textAlign = "left";
+  y = 200; font(700, 30); x.fillStyle = "#0A6A73"; x.fillText(`${scopeName} 아파트 · 새로 신고된 거래`, P, y);
+  y = 290; font(800, 80); x.fillStyle = "#22252A"; const a1 = `${S.ok.length.toLocaleString()}건`; x.fillText(a1, P, y);
+  let ax = P + x.measureText(a1).width + 36; font(600, 34); x.fillStyle = "#5B616B"; x.fillText("신고가", ax, y - 6); ax += x.measureText("신고가 ").width + 6;
+  font(800, 56); x.fillStyle = "#E5383B"; x.fillText(`${S.H.length}건`, ax, y);
+  const sec = (t, yy) => { font(700, 30); x.fillStyle = "#22252A"; x.fillText(t, P, yy); x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(P, yy + 22); x.lineTo(W - P, yy + 22); x.stroke(); };
+  const line = (i, name, sub, right, rsub, yy, col) => {
+    font(800, 28); x.fillStyle = "#B9BFC7"; x.fillText(String(i + 1), P, yy);
+    font(700, 32); x.fillStyle = "#22252A"; x.fillText(fit(name, 520), P + 44, yy);
+    font(500, 24); x.fillStyle = "#8B919A"; x.fillText(fit(sub, 520), P + 44, yy + 36);
+    x.textAlign = "right"; font(800, 36); x.fillStyle = col || "#22252A"; x.fillText(right, W - P, yy + 2);
+    font(500, 24); x.fillStyle = "#8B919A"; x.fillText(rsub, W - P, yy + 36); x.textAlign = "left"; };
+  const where = t => `${byCode[t.g]?.name || ""} · ${typeOf(t.a)}㎡ · ${t.f}층`;
+  y = 400; sec("가장 크게 뛴 신고가", y); y += 80;
+  if (S.jump.length) S.jump.forEach((t, i) => { line(i, cleanN(t.n), where(t), `+${((t.v / t.pv - 1) * 100).toFixed(1)}%`, `${won(t.pv)} → ${won(t.v)}`, y, "#E5383B"); y += 96; });
+  else { font(500, 26); x.fillStyle = "#8B919A"; x.fillText("신고가가 없어요", P, y); y += 96; }
+  y += 30; sec("가장 비싼 거래", y); y += 80;
+  S.top.forEach((t, i) => { line(i, cleanN(t.n), where(t), won(t.v), t.h ? "신고가" : "", y); y += 96; });
+  if (S.hot.length && y < H - 260) { y += 30; font(700, 26); x.fillStyle = "#5B616B";
+    x.fillText(fit("신고가 많은 곳  " + S.hot.slice(0, 4).map(([g, n]) => `${byCode[g]?.name || g} ${n}`).join(" · "), W - P * 2), P, y); }
+  x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(P, H - 124); x.lineTo(W - P, H - 124); x.stroke();
+  font(500, 24); x.fillStyle = "#8B919A"; x.fillText("국토교통부 실거래가 · 신고가 % = 같은 평형 이전 최고가 대비", P, H - 76);
+  font(700, 26); x.fillStyle = "#0A6A73"; x.textAlign = "right"; x.fillText("jipdojang.pages.dev", W - P, H - 76); x.textAlign = "left";
+  return new Promise(res => cv.toBlob(res, "image/png"));
 }
 const chg = g => g == null ? "" : `<span class="chg ${g > 0.05 ? "u" : g < -0.05 ? "d" : "z"} num">${g > 0.05 ? "▲" : g < -0.05 ? "▼" : ""}${Math.abs(g).toFixed(1)}%</span>`;
 const ymI = n => { const s = String(n); return +s.slice(0, 4) * 12 + (+s.slice(4, 6) - 1) + ((+s.slice(6) || 15) - 1) / 31; };
@@ -953,7 +1021,7 @@ async function viewHome() {
       </div>
     </div>
     <div class="hgrid">
-      ${isNew ? todayCard(recent.items) : ""}
+      ${isNew ? `<section class="card s12" id="today"></section>` : ""}
       <section class="card s7"><div class="card-h"><h2>84㎡ 거래가 흐름</h2><div class="lg">${Object.keys(SC).filter(k => sp[k]).map(k => `<span><i style="background:${SC[k]}"></i>${k}</span>`).join("")}</div></div>
         ${figHTML("hp", 230)}<p class="sub" style="margin:6px 0 0;font-size:12px">달마다 거래된 전용 84㎡의 중간 가격 · 그달 어떤 단지가 거래됐는지에 따라 흔들릴 수 있어요 · 신고 중인 이번 달은 빼고 그렸어요</p></section>
       <section class="card s5"><div class="card-h"><h2>월별 거래량</h2><div class="lg">${["경기", "서울", "인천"].filter(k => sv[k]).map(k => `<span><i class="sq" style="background:${SC[k]}"></i>${k}</span>`).join("")}</div></div>
@@ -1003,7 +1071,7 @@ async function viewHome() {
   pv.querySelectorAll("[data-hi]").forEach(b => b.onclick = () => { recentHi = b.dataset.hi === "1"; shown = 8; pv.querySelectorAll("[data-hi]").forEach(x => x.classList.toggle("on", x === b)); drawRecent(); });
   $("#rm").onclick = () => { shown += 15; drawRecent(); };
   pv.querySelectorAll("th.sortable").forEach(th => th.onclick = () => { sumKey = th.dataset.k; drawSum(); });
-  drawRank(); drawRecent(); drawSum(); mountScope();
+  drawRank(); drawRecent(); drawSum(); mountScope(); mountToday(recent.items, "수도권");
 }
 
 /* 보는 범위 고르기: 수도권 › 시·군·구 › 동 */
@@ -1061,7 +1129,7 @@ async function viewSido(sd) {
       </div>
     </div>
     <div class="hgrid">
-      ${recent.mode === "new" ? todayCard(items) : ""}
+      ${recent.mode === "new" ? `<section class="card s12" id="today"></section>` : ""}
       <section class="card s7"><div class="card-h"><h2>84㎡ 거래가 흐름</h2><div class="lg">${SIDO.filter(k => (meta.sp || {})[k]).map(k => `<span><i style="background:${k === sd ? SC[k] : "#B9BFC7"}"></i>${k}</span>`).join("")}</div></div>
         ${figHTML("sp3", 230)}<p class="sub" style="margin:6px 0 0;font-size:12px">회색 점선은 다른 시·도 · 신고 중인 이번 달은 빼고 그렸어요</p></section>
       <section class="card s5"><div class="card-h"><h2>월별 거래량</h2><span class="sub" style="margin:0">3년 · 이번 달은 신고 중</span></div>${figHTML("sv3", 230)}</section>
@@ -1071,7 +1139,7 @@ async function viewSido(sd) {
       <section class="card s12"><div class="card-h"><h2>새로 신고된 거래</h2></div><div id="srl"></div><button class="more" id="srm">더 보기</button></section>
     </div>
     <p class="foot">자료: 국토교통부 실거래가, 한국부동산원 청약홈. 84㎡ 시세는 시·군·구마다 단지별 대표 거래가의 중간값, 1년은 같은 단지끼리 비교한 변동률의 중간값입니다.</p>`);
-  mountScope();
+  mountScope(); mountToday(items, sd);
   const ser = {}, col = {}; SIDO.forEach(k => { if ((meta.sp || {})[k]) { ser[k] = meta.sp[k]; col[k] = k === sd ? SC[k] : "#B9BFC7"; } });
   if (sp) trendFig($("#sp3"), ser, col);
   if (sv) volFig($("#sv3"), sv, null);
