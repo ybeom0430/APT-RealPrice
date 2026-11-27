@@ -514,6 +514,9 @@ def main():
     months.reverse()
     midx = {ym: i for i, ym in enumerate(months)}
     total_vol = [0] * 36
+    sido_g = defaultdict(list)                         # 시·도별 단지 1년 변동률(같은 단지끼리 비교)
+    sido_vol = defaultdict(lambda: [0] * 36)          # 시·도별 월 거래량
+    sido_p84 = defaultdict(lambda: [[] for _ in range(36)])  # 시·도별 월 84㎡ 거래가(취소·시세 제외 거래 빼고)
 
     region_out = []
     n_rent = 0
@@ -556,12 +559,15 @@ def main():
                     continue
                 vol[i] += 1
                 total_vol[i] += 1
+                sido_vol[reg["sido"]][i] += 1
                 if area_type(r[1]) == 84:
                     p84m[i].append(r[3])
+                    sido_p84[reg["sido"]][i].append(r[3])
         p84 = [s["p"]["v"] for s in items
                if "p" in s and 84 <= s["p"]["a"] <= 85 and s["p"]["dt"] >= cut3m]
         # 같은 단지끼리 비교한 1년 변동률의 중간값 (지역 안의 거래 구성 변화에 덜 흔들림)
         gs = [s["g"] for s in items if "g" in s]
+        sido_g[reg["sido"]].extend(gs)
         g = round(median([x * 10 for x in gs]) / 10, 1) if len(gs) >= 5 else None
         # 최근 1년 요약 (엑셀 '전체요약'과 같은 항목)
         cut12 = int((asof - dt.timedelta(days=365)).strftime("%Y%m%d"))
@@ -641,7 +647,11 @@ def main():
     print(f"분양 목록 {len(apply)}건 (진행 중 {sum(x['st'] != '분양 완료' for x in apply)}건, 지역 못 찾음 {sum(not x['g'] for x in apply)}건)")
     dump(os.path.join(OUT, "search.json"), search)
     dump(os.path.join(OUT, "recent.json"), {"mode": mode, "items": recent[:400]})
-    dump(os.path.join(OUT, "meta.json"), {"asof": asof_n, "months": months, "vol": total_vol, "n7": n7, "h7": h7, "m84": m84_all,
+    dump(os.path.join(OUT, "meta.json"), {"asof": asof_n, "months": months, "vol": total_vol,
+                                          "sv": {k: v for k, v in sido_vol.items()},
+                                          "sp": {k: [median(x) if len(x) >= 30 else None for x in v] for k, v in sido_p84.items()},
+                                          "sg": {k: round(median([x * 10 for x in v]) / 10, 1) for k, v in sido_g.items() if len(v) >= 30},
+                                          "n7": n7, "h7": h7, "m84": m84_all,
                                           "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                                           "trades": sum(len(v) for v in all_trades.values()),
                                           "complexes": len(all_trades), "rents": n_rent})
