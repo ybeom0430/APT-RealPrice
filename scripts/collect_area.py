@@ -60,17 +60,20 @@ def priority():
 
 
 def summarize(rows):
-    units = defaultdict(lambda: [0.0, 0.0])  # 호 → [전용, 주거공용]
+    units = defaultdict(lambda: [0.0, 0.0, True])  # 호 → [전용, 주거공용, 주거용 여부]
     for r in rows:
         k = (r.get("mgmBldrgstPk"), (r.get("dongNm") or "").strip(), (r.get("hoNm") or "").strip())
         a = float(r.get("area") or 0)
         if r.get("exposPubuseGbCdNm") == "전유":
             units[k][0] += a
+            purp = f'{r.get("mainPurpsCdNm") or ""} {r.get("etcPurps") or ""}'.strip()
+            if purp and not re.search(r"아파트|공동주택|주택|주거|세대", purp):
+                units[k][2] = False  # 상가·근린생활시설 등
         elif is_res(r.get("etcPurps")):
             units[k][1] += a
     out = Counter()
-    for ex, pub in units.values():
-        if ex < 10 or ex > 400:  # 아파트 세대가 아닌 전유(상가·관리시설 등)는 뺀다
+    for ex, pub, home in units.values():
+        if not home or ex < 10 or ex > 400:  # 아파트 세대가 아닌 전유(상가·관리시설 등)는 뺀다
             continue
         sup = round(ex + pub, 2) if pub >= ex * 0.08 else ""  # 주거공용이 너무 작으면(옛 대장) 공급면적 계산 안 함
         out[(round(ex, 2), sup)] += 1
