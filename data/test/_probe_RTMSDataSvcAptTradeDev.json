@@ -1,0 +1,8 @@
+{
+ "service": "RTMSDataSvcAptTradeDev",
+ "code": "04",
+ "msg": "HTTP 에러",
+ "total": 0,
+ "fields": [],
+ "sample": []
+}
