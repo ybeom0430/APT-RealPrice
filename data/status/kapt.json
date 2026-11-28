@@ -1,11 +1,11 @@
 {
  "name": "kapt",
- "at": "2026-11-27 11:29",
+ "at": "2026-11-28 09:36",
  "listed": 10254,
- "done": 0,
+ "done": 4717,
  "errors": 0,
- "calls": 83,
- "limit_hit": true,
- "remaining": 5537,
- "total": 4717
+ "calls": 4800,
+ "limit_hit": false,
+ "remaining": 820,
+ "total": 9434
 }
