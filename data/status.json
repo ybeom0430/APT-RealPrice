@@ -1,16 +1,18 @@
 {
- "checked_at": "2026-11-28 09:39",
+ "checked_at": "2026-11-28 11:13",
  "ok": false,
  "problems": [
   "매매: 오류 372건 (처리 0건) — 오류 비율이 높습니다",
   "분양권·입주권: 오류 249건 (처리 0건) — 오류 비율이 높습니다",
   "전월세: 오류 249건 (처리 0건) — 오류 비율이 높습니다"
  ],
- "warnings": [],
+ "warnings": [
+  "K-apt: 호출 한도에 걸려 멈춤 — 다음 수집 때 이어 받습니다 (남은 537개)"
+ ],
  "summary": {
   "trade": {
    "name": "trade",
-   "at": "2026-11-28 07:25",
+   "at": "2026-11-28 10:42",
    "done": 0,
    "skipped": 4092,
    "calls": 372,
@@ -22,7 +24,7 @@
   },
   "silv": {
    "name": "silv",
-   "at": "2026-11-28 07:32",
+   "at": "2026-11-28 10:52",
    "done": 0,
    "skipped": 2739,
    "calls": 249,
@@ -34,7 +36,7 @@
   },
   "rent": {
    "name": "rent",
-   "at": "2026-11-28 07:41",
+   "at": "2026-11-28 11:02",
    "done": 0,
    "skipped": 2739,
    "calls": 249,
@@ -46,30 +48,30 @@
   },
   "bld": {
    "name": "bld",
-   "at": "2026-11-28 08:06",
-   "done": 2950,
-   "found": 2908,
-   "missing": 42,
+   "at": "2026-11-28 11:04",
+   "done": 0,
+   "found": 0,
+   "missing": 0,
    "errors": 0,
-   "calls": 3743,
+   "calls": 0,
    "limit_hit": false,
    "remaining": 0,
    "total": 16887
   },
   "kapt": {
    "name": "kapt",
-   "at": "2026-11-28 09:36",
+   "at": "2026-11-28 11:13",
    "listed": 10254,
-   "done": 4717,
+   "done": 283,
    "errors": 0,
-   "calls": 4800,
-   "limit_hit": false,
-   "remaining": 820,
-   "total": 9434
+   "calls": 366,
+   "limit_hit": true,
+   "remaining": 537,
+   "total": 9717
   },
   "applyhome": {
    "name": "applyhome",
-   "at": "2026-11-28 09:39",
+   "at": "2026-11-28 11:04",
    "done": 1373,
    "pblanc": 1373,
    "models": 7359,
