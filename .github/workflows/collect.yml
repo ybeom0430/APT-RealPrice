@@ -28,27 +28,42 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: 오늘 이미 받았는지 확인 (예비 예약은 이미 받았으면 바로 끝내 Actions 시간 절약)
+        id: guard
+        if: github.event_name == 'schedule'
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, datetime as dt
+          today = (dt.datetime.utcnow() + dt.timedelta(hours=9)).strftime("%Y-%m-%d")
+          try:
+              d = json.load(open("data/status/trade.json", encoding="utf-8"))
+              ok = str(d.get("at", "")).startswith(today) and not d.get("errors") and d.get("done", 0) > 0
+          except Exception:
+              ok = False
+          print("skip=" + ("true" if ok else "false"))
+          PY
       - name: 실거래가 받기 (아파트 매매)
+        if: steps.guard.outputs.skip != 'true'
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_all.py --kind trade --months ${{ github.event.inputs.months || '36' }} --budget 9000
       - name: 실거래가 받기 (분양권·입주권)
-        if: always()
+        if: always() && steps.guard.outputs.skip != 'true'
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_all.py --kind silv --months ${{ github.event.inputs.months || '36' }} --budget 9000
       - name: 실거래가 받기 (전월세)
-        if: always()
+        if: always() && steps.guard.outputs.skip != 'true'
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_all.py --kind rent --months ${{ github.event.inputs.months || '36' }} --budget 9000
       - name: 청약홈 분양정보 받기
-        if: always()
+        if: always() && steps.guard.outputs.skip != 'true'
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_applyhome.py
       - name: 실거래·청약 먼저 올리기 (사이트에 바로 반영)
-        if: always()
+        if: always() && steps.guard.outputs.skip != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -57,27 +72,27 @@ jobs:
           git pull --rebase origin main && git push
       # ↓ 아래는 단지 정보 보강(오래 걸림). 끝나면 한 번 더 올린다.
       - name: 건축물대장 받기 (새 단지만)
-        if: always()
+        if: always() && steps.guard.outputs.skip != 'true'
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_bld.py --budget 9000 --minutes 90
       - name: K-apt 단지정보 받기 (새 단지만)
-        if: always()
+        if: always() && steps.guard.outputs.skip != 'true'
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_kapt.py --budget 4800
       - name: 평형 면적 받기 (거래 많은 단지부터 조금씩)
-        if: always()
+        if: always() && steps.guard.outputs.skip != 'true'
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
-        run: python scripts/collect_area.py --budget 9000 --minutes 100
+        run: python scripts/collect_area.py --budget 9000 --minutes 45
       - name: 수집 점검 (문제가 있으면 이 작업이 실패로 표시됩니다)
         id: check
-        if: always()
+        if: always() && steps.guard.outputs.skip != 'true'
         continue-on-error: true
         run: python scripts/check_data.py
       - name: 결과 올리기
-        if: always()
+        if: always() && steps.guard.outputs.skip != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -85,7 +100,7 @@ jobs:
           git commit -m "단지 정보 보강 $(date -u +%Y-%m-%d)" || echo "바뀐 내용 없음"
           git pull --rebase origin main && git push
       - name: 점검 결과 알림
-        if: always() && steps.check.outcome == 'failure'
+        if: always() && steps.guard.outputs.skip != 'true' && steps.check.outcome == 'failure'
         run: |
           echo "::error::수집 점검에서 문제가 발견됐습니다. data/status.json 을 확인하세요."
           exit 1
