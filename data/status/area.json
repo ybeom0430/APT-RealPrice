@@ -1,10 +1,10 @@
 {
  "name": "area",
- "at": "2026-11-29 11:03",
- "done": 89,
- "calls": 7229,
+ "at": "2026-11-29 13:10",
+ "done": 39,
+ "calls": 2856,
  "errors": 0,
- "limit_hit": false,
- "remaining": 16728,
- "total": 159
+ "limit_hit": true,
+ "remaining": 16689,
+ "total": 198
 }
