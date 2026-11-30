@@ -61,7 +61,7 @@ def main():
     md = [r for r in fetch_all("getAPTLttotPblancMdl") if r.get("HOUSE_MANAGE_NO") in keep]
     pb.sort(key=lambda r: (r.get("RCRIT_PBLANC_DE") or "", r["HOUSE_MANAGE_NO"]))
     md.sort(key=lambda r: (r["HOUSE_MANAGE_NO"], r.get("HOUSE_TY") or ""))
-    write(os.path.join(DATA, "applyhome_pblanc.csv"), P_COLS, pb)
+    write(os.path.join(DATA, "applyhome_pblanc.csv"), P_COLS + sorted({k for r in pb for k in r} - set(P_COLS)), pb)  # 순위별 접수일 등 전부
     write(os.path.join(DATA, "applyhome_mdl.csv"), M_COLS, md)
     # 공공지원민간임대 공고·주택형·경쟁률 (아파트 분양과 따로 받는다)
     try:
@@ -76,6 +76,18 @@ def main():
         print(f"공공지원민간임대 공고 {len(rp)}건, 주택형 {len(rm)}건, 경쟁률 {len(rc)}줄")
     except Exception as e:
         print("오류 민간임대", str(e)[:120])
+    # 무순위·잔여세대(불법행위 재공급 포함) 공고·주택형 — 청약홈 달력의 'APT 잔여세대'
+    try:
+        area_of = lambda r: (r.get("SUBSCRPT_AREA_CODE_NM") or r.get("HSSPLY_ADRES") or "").strip()[:2]
+        rr = [r for r in fetch_all("getRemndrLttotPblancDetail") if area_of(r) in AREAS]
+        rkeep2 = {r["HOUSE_MANAGE_NO"] for r in rr}
+        rmd = [r for r in fetch_all("getRemndrLttotPblancMdl") if r.get("HOUSE_MANAGE_NO") in rkeep2]
+        rr.sort(key=lambda r: (r.get("RCRIT_PBLANC_DE") or "", r["HOUSE_MANAGE_NO"], str(r.get("PBLANC_NO"))))
+        write(os.path.join(DATA, "remndr_pblanc.csv"), sorted({k for r in rr for k in r}), rr)
+        write(os.path.join(DATA, "remndr_mdl.csv"), sorted({k for r in rmd for k in r}), sorted(rmd, key=lambda r: (r["HOUSE_MANAGE_NO"], str(r.get("PBLANC_NO")), str(r.get("HOUSE_TY")))))
+        print(f"무순위·잔여세대 공고 {len(rr)}건, 주택형 {len(rmd)}건")
+    except Exception as e:
+        print("오류 무순위", str(e)[:120])
     # 단지별 청약 경쟁률(일반공급 순위·거주지역별)과 특별공급 신청현황 — 우리 공고만 남긴다
     errors = 0
     try:

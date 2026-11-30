@@ -151,7 +151,7 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .sug .ic.ap{background:#FFE9D6;color:#C05400} .sug .ic.st{background:#E6F0FF;color:#2456B8} .sug .ic.sc{background:#E8F6EA;color:#2E7D32}
 .plist a{display:flex;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line)} .plist a:last-child{border-bottom:0}
 .plist small{color:var(--ink3);font-size:12px;display:block} .plist .r{text-align:right;white-space:nowrap}
-.c-rent{background:#F1E9FB;color:#6B3FA0} .chb{font-style:normal;font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;margin-right:5px;vertical-align:1px} .c-ah{background:#EEF1F4;color:#4A5160} .c-lh{background:#E6F4EA;color:#1F7A3A} .c-pub{background:#F1ECFB;color:#6B48B5}
+.c-rent{background:#F1E9FB;color:#6B3FA0} .c-rm{background:#FFF1E6;color:#B5530A} .chb{font-style:normal;font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;margin-right:5px;vertical-align:1px} .c-ah{background:#EEF1F4;color:#4A5160} .c-lh{background:#E6F4EA;color:#1F7A3A} .c-pub{background:#F1ECFB;color:#6B48B5}
 .facts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:8px 0 0;font-size:13px;color:var(--ink2)} .facts b{color:var(--ink);font-weight:700;margin-right:1px} .facts.sm a{color:var(--teal-dk);text-decoration:none;font-weight:600} .facts.sm{margin-top:4px;font-size:12px;color:var(--ink3)} .facts i{width:1px;height:10px;background:var(--line);margin:0 9px}
 .card{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:16px;margin-top:12px}
 .card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
@@ -773,7 +773,7 @@ function drawPill(lv) {
 let apMarks = [], apTodo = null, apBusy = false, apFocus = "", placePin = null;
 const apSub = x => x.st === "청약 예정" || x.st === "청약 중";  // 지도에 띄우는 분양: 청약을 앞두었거나 접수 중
 const subTag = x => { const t0 = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), d = x.sp || x.rb;
-  const R = x.rent ? "임대 " : "";
+  const R = x.rent ? "임대 " : x.rm ? "무순위 " : "";
   if (x.st === "청약 중") return [`${R}청약 중 ~${md2(x.re)}`, "live"];
   if (x.st === "청약 예정" && d) { const n = Math.round((new Date(d) - new Date(t0)) / 864e5); return [n <= 0 ? `${R}오늘 청약` : `${R}청약 D-${n}`, x.rent ? "rent" : ""]; }
   return [x.st === "분양 완료" ? (x.mv ? `입주 ${x.mv.slice(2, 4)}.${+x.mv.slice(4)} 예정` : "분양 완료") : x.st, "past"]; };
@@ -1081,20 +1081,20 @@ async function viewApply(no) {
     <p class="foot">${x.rent ? "자료: 한국부동산원 청약홈 공공지원민간임대 공고. 공급금액은 청약홈에 적힌 주택형별 최고 금액(만원, 부가세 포함)으로, 임대보증금·월임대료 구성과 층별 금액은 사업주체의 입주자모집공고문에서 확인하세요. 공공지원민간임대는 무주택 등 자격 요건이 있습니다." : `자료: 한국부동산원 청약홈 분양정보. 분양가는 주택형별 최고 금액(보통 고층)이며 층·향에 따라 낮을 수 있습니다. 평당 분양가는 공급면적 기준입니다. 공급세대는 일반공급과 특별공급을 더한 수로, 조합원 몫은 빠져 있습니다. 정확한 내용은 청약홈 공고문을 확인하세요.`}</p>`);
 }
 
-const CH = { "청약홈": ["청약홈", "c-ah"], LH: ["LH 청약플러스", "c-lh"], SH: ["SH 공공분양", "c-pub"], GH: ["GH 공공분양", "c-pub"], iH: ["iH 공공분양", "c-pub"], "민간참여": ["공공분양(민간참여)", "c-pub"], "민간임대": ["청약홈(공공지원민간임대)", "c-rent"] };
+const CH = { "무순위": ["무순위·잔여세대", "c-rm"], "청약홈": ["청약홈", "c-ah"], LH: ["LH 청약플러스", "c-lh"], SH: ["SH 공공분양", "c-pub"], GH: ["GH 공공분양", "c-pub"], iH: ["iH 공공분양", "c-pub"], "민간참여": ["공공분양(민간참여)", "c-pub"], "민간임대": ["청약홈(공공지원민간임대)", "c-rent"] };
 let bunCh = "", bunTab = "on", bunSido = "전체";
 async function viewBunyang() {
   document.title = "분양 일정 · 집도장";
   show(`<div class="msg">불러오는 중…</div>`);
   const ap = await loadApply();
   const draw = () => {
-    const base = ap.filter(x => (!bunCh || (bunCh === "pub" ? !["청약홈", "LH", "민간임대"].includes(x.ch) : x.ch === bunCh)) && (bunSido === "전체" || x.sido === bunSido));
+    const base = ap.filter(x => (!bunCh || (bunCh === "pub" ? !["청약홈", "LH", "민간임대", "무순위"].includes(x.ch) : x.ch === bunCh)) && (bunSido === "전체" || x.sido === bunSido));
     const on = base.filter(x => x.st !== "분양 완료"), done = base.filter(x => x.st === "분양 완료"), L = bunTab === "on" ? on : done;
-    const cnt = k => ap.filter(x => x.st !== "분양 완료" && (k === "" || (k === "pub" ? !["청약홈", "LH", "민간임대"].includes(x.ch) : x.ch === k))).length;
+    const cnt = k => ap.filter(x => x.st !== "분양 완료" && (k === "" || (k === "pub" ? !["청약홈", "LH", "민간임대", "무순위"].includes(x.ch) : x.ch === k))).length;
     show(`
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h1 style="margin:0">수도권 분양 일정</h1><a class="tomap" href="#/map/bun">지도로 보기 ›</a></div>
-      <p class="sub">청약홈 공고 기준 · 최근 1년 공고와 아직 입주 전인 단지 · 매일 갱신</p>
-      <div class="chips" style="margin-top:12px" id="bch">${[["", "전체"], ["청약홈", "청약홈"], ["LH", "LH 청약플러스"], ["pub", "SH·GH·iH 등"], ["민간임대", "민간임대"]].map(([k, l]) => `<button class="chip ${k === bunCh ? "on" : ""}" data-k="${k}">${l} <small>${cnt(k)}</small></button>`).join("")}</div>
+      <p class="sub">청약홈 공고 기준 · 서울·경기·인천만 · 최근 1년 공고와 아직 입주 전인 단지 · 매일 갱신</p>
+      <div class="chips" style="margin-top:12px" id="bch">${[["", "전체"], ["청약홈", "청약홈"], ["LH", "LH 청약플러스"], ["pub", "SH·GH·iH 등"], ["무순위", "무순위·잔여"], ["민간임대", "민간임대"]].map(([k, l]) => `<button class="chip ${k === bunCh ? "on" : ""}" data-k="${k}">${l} <small>${cnt(k)}</small></button>`).join("")}</div>
       <div class="chips" style="margin-top:6px" id="bsd">${["전체", "서울", "경기", "인천"].map(s => `<button class="chip ${s === bunSido ? "on" : ""}" data-s="${s}">${s}</button>`).join("")}</div>
       <section class="card"><div class="card-h"><div class="seg" id="btab"><button data-k="on" class="${bunTab === "on" ? "on" : ""}">진행 중 <span class="num">${on.length}</span></button><button data-k="done" class="${bunTab === "done" ? "on" : ""}">분양 끝남·입주 전 <span class="num">${done.length}</span></button></div></div>
         <div id="bl">${applyRows(L, true) || `<div class="msg">해당하는 분양이 없어요.</div>`}</div></section>

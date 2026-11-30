@@ -567,6 +567,47 @@ def channel(by, hp, kind):
     return "청약홈"
 
 
+def build_remndr_apply(regions, dongs, today, since):
+    """무순위·잔여세대(불법행위 재공급 포함) 공고 → 분양 목록과 같은 모양(rm=1). 칸 이름이 공고 종류마다 조금씩 달라 넓게 찾는다."""
+    pp, mp = os.path.join(DATA, "remndr_pblanc.csv"), os.path.join(DATA, "remndr_mdl.csv")
+    if not os.path.exists(pp):
+        return []
+    mdl = defaultdict(list)
+    if os.path.exists(mp):
+        with open(mp, encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                m = re.match(r"0*(\d+\.\d+)([A-Z]*)", r.get("HOUSE_TY") or "")
+                if not m:
+                    continue
+                num = lambda k: int(r[k]) if (r.get(k) or "").isdigit() else 0
+                mdl[r["HOUSE_MANAGE_NO"] + "|" + (r.get("PBLANC_NO") or "")].append(
+                    {"ty": m.group(1).rstrip("0").rstrip(".") + m.group(2), "ex": round(float(m.group(1)), 2),
+                     "sup": round(float(r.get("SUPLY_AR") or 0), 2), "n": num("SUPLY_HSHLDCO"), "p": num("LTTOT_TOP_AMOUNT")})
+    out = []
+    with open(pp, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            g = lambda k: (r.get(k) or "").strip()
+            pick = lambda pat: sorted(v.strip() for k, v in r.items() if v and re.search(pat, k) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v.strip()))
+            rcp = pick(r"RCEPT_(BGNDE|ENDDE)$|RCPTDE$")
+            rb, re_ = (rcp[0], rcp[-1]) if rcp else ("", "")
+            pz, cb, ce = g("PRZWNER_PRESNATN_DE"), g("CNTRCT_CNCLS_BGNDE"), g("CNTRCT_CNCLS_ENDDE")
+            if (g("RCRIT_PBLANC_DE") or rb) < since and not ((ce or re_) >= today):
+                continue
+            st = ("청약 예정" if rb and today < rb else "청약 중" if re_ and today <= re_ else
+                  "청약 마감" if pz and today < pz else "계약 예정" if cb and today < cb else
+                  "계약 중" if ce and today <= ce else "분양 완료")
+            sido = g("SUBSCRPT_AREA_CODE_NM") or g("HSSPLY_ADRES")[:2]
+            no = g("HOUSE_MANAGE_NO")
+            out.append({"no": no + ("-" + g("PBLANC_NO") if g("PBLANC_NO") and g("PBLANC_NO") != no else "") + "r",
+                        "n": g("HOUSE_NM"), "a": g("HSSPLY_ADRES"), "g": region_of_address(g("HSSPLY_ADRES"), sido, regions, dongs),
+                        "sido": sido, "st": st, "pb": g("RCRIT_PBLANC_DE"), "sp": rb, "rb": rb, "re": re_, "pz": pz, "cb": cb, "ce": ce,
+                        "mv": g("MVN_PREARNGE_YM"), "hh": int(g("TOT_SUPLY_HSHLDCO") or 0) if g("TOT_SUPLY_HSHLDCO").isdigit() else 0,
+                        "bc": g("CNSTRCT_ENTRPS_NM"), "by": g("BSNS_MBY_NM"), "kind": g("HOUSE_SECD_NM") or "무순위·잔여세대", "cap": False,
+                        "url": g("PBLANC_URL"), "hp": g("HMPG_ADRES"), "ch": "무순위", "rm": 1,
+                        "m": mdl.get(no + "|" + g("PBLANC_NO"), []) or mdl.get(no + "|", [])})
+    return out
+
+
 def build_rent_apply(regions, dongs, today, since, asof):
     """공공지원민간임대 공고 → 분양 목록과 같은 모양(rent=1). 금액은 청약홈 '공급금액'(만원, 최고값)."""
     pp, mp, cp = (os.path.join(DATA, f) for f in ("rent_pblanc.csv", "rent_mdl.csv", "rent_cmpet.csv"))
@@ -653,7 +694,8 @@ def build_apply(regions, dongs, asof):
             if key in spr and spr[key][0]:
                 e["s"], e["sq"] = spr[key]
             mdl[r["HOUSE_MANAGE_NO"]].append(e)
-    today = asof.strftime("%Y-%m-%d")
+    # 청약 상태는 자료 기준일(asof)이 아니라 '오늘'(한국 시간, 사이트를 만드는 날) 기준
+    today = (dt.datetime.utcnow() + dt.timedelta(hours=9)).strftime("%Y-%m-%d")
     since = (asof - dt.timedelta(days=365)).strftime("%Y-%m-%d")
     out = []
     with open(pp, encoding="utf-8") as f:
@@ -667,6 +709,11 @@ def build_apply(regions, dongs, asof):
                 continue
             rb, re_, pz, cb, ce = g("RCEPT_BGNDE"), g("RCEPT_ENDDE"), g("PRZWNER_PRESNATN_DE"), g("CNTRCT_CNCLS_BGNDE"), g("CNTRCT_CNCLS_ENDDE")
             sp = g("SPSPLY_RCEPT_BGNDE") or rb
+            # 실제 접수일: 특별공급·1순위·2순위 접수일 칸이 있으면 그 마지막 날까지만 '청약 중'
+            rk = sorted(v for k, v in r.items() if v and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v.strip())
+                        and re.match(r"(SPSPLY_RCEPT|GNRL_RNK[12])_.*(BGNDE|ENDDE|RCPTDE)$", k))
+            if rk and any(k.startswith("GNRL_RNK") and (r.get(k) or "").strip() for k in r):  # 순위별 접수일이 있을 때만
+                re_ = rk[-1].strip()
             st = ("청약 예정" if sp and today < sp else "청약 중" if re_ and today <= re_ else
                   "청약 마감" if pz and today < pz else "계약 예정" if cb and today < cb else
                   "계약 중" if ce and today <= ce else "분양 완료")
@@ -681,6 +728,7 @@ def build_apply(regions, dongs, asof):
             if gsum and any("q1" in x for x in ms):
                 out[-1]["cr"] = round(q1sum / gsum, 2)  # 1순위 평균 경쟁률(일반공급, 해당+기타지역)
     out += build_rent_apply(regions, dongs, today, since, asof)
+    out += build_remndr_apply(regions, dongs, today, since)
     order = {"청약 중": 0, "청약 예정": 1, "청약 마감": 2, "계약 예정": 3, "계약 중": 4, "분양 완료": 5}
     out.sort(key=lambda x: (order[x["st"]], x["sp"] if x["st"] in ("청약 중", "청약 예정") else "", "" if x["st"] in ("청약 중", "청약 예정") else x["pb"]), reverse=False)
     done = [x for x in out if x["st"] == "분양 완료"]
