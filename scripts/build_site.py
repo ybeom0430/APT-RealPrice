@@ -727,6 +727,11 @@ def build_apply(regions, dongs, asof):
             gsum, q1sum = sum(x.get("g", 0) for x in ms), sum(x.get("q1", 0) for x in ms)
             if gsum and any("q1" in x for x in ms):
                 out[-1]["cr"] = round(q1sum / gsum, 2)  # 1순위 평균 경쟁률(일반공급, 해당+기타지역)
+            # 1순위에서 모든 주택형이 공급 세대를 넘게 접수되면 2순위는 열리지 않는다 → 1순위 끝난 뒤엔 '청약 마감'
+            r1 = sorted(v.strip() for k, v in r.items() if k.startswith("GNRL_RNK1_") and re.fullmatch(r"\d{4}-\d{2}-\d{2}", (v or "").strip()))
+            full1 = ms and all(x.get("g") and x.get("q1", 0) >= x["g"] for x in ms if x.get("g"))  and any(x.get("g") for x in ms)
+            if r1 and st == "청약 중" and today > r1[-1] and full1:
+                out[-1]["st"], out[-1]["re"] = ("청약 마감" if pz and today < pz else "계약 예정"), r1[-1]
     out += build_rent_apply(regions, dongs, today, since, asof)
     out += build_remndr_apply(regions, dongs, today, since)
     order = {"청약 중": 0, "청약 예정": 1, "청약 마감": 2, "계약 예정": 3, "계약 중": 4, "분양 완료": 5}
