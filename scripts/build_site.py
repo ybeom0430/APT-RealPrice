@@ -933,7 +933,9 @@ def main():
     search += [[f"k{r[0]}", r[1], r[12], r[2]] for r in rentals]  # 검색에서도 찾게 (k로 시작 = 거래 없는 단지, 3번째 = 임대/혼합/분양)
     print(f"지도용 거래 없는 단지 {len(rentals)}곳 (임대·혼합 {sum(1 for r in rentals if r[12] in ("임대", "혼합"))})")
     dump(os.path.join(OUT, "search.json"), search)
-    keep = recent[:400] + [x for x in recent[400:] if x.get("h")][:600]  # 신고가는 지역 화면에서도 쓰므로 더 남긴다
+    # 날짜별 화면이 그날 신고분 전체로 계산되도록, 날짜 단위로 통째로 담는다(최근 신고일 3일 전부 + 그 이전은 신고가만)
+    days = sorted({x["k"] for x in recent}, reverse=True)[:3]
+    keep = [x for x in recent if x["k"] in days] + [x for x in recent if x["k"] not in days and x.get("h")][:600]
     dump(os.path.join(OUT, "recent.json"), {"mode": mode, "items": keep})
     dump(os.path.join(OUT, "meta.json"), {"asof": asof_n, "months": months, "vol": total_vol,
                                           "sv": {k: v for k, v in sido_vol.items()},
