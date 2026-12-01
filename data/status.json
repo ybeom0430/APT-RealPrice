@@ -1,26 +1,24 @@
 {
- "checked_at": "2026-12-01 18:47",
+ "checked_at": "2026-12-02 03:27",
  "ok": true,
  "problems": [],
- "warnings": [
-  "건축물대장: 오류 3건 — 다음 수집 때 다시 받습니다"
- ],
+ "warnings": [],
  "summary": {
   "trade": {
    "name": "trade",
-   "at": "2026-12-01 17:41",
+   "at": "2026-12-02 02:27",
    "done": 372,
    "skipped": 4092,
    "calls": 372,
    "errors": 0,
    "limit_hit": false,
-   "new": 1915,
+   "new": 0,
    "months": 36,
    "regions": 124
   },
   "silv": {
    "name": "silv",
-   "at": "2026-12-01 17:46",
+   "at": "2026-12-02 02:32",
    "done": 249,
    "skipped": 2739,
    "calls": 249,
@@ -32,7 +30,7 @@
   },
   "rent": {
    "name": "rent",
-   "at": "2026-12-01 17:55",
+   "at": "2026-12-02 02:38",
    "done": 249,
    "skipped": 2739,
    "calls": 270,
@@ -44,30 +42,30 @@
   },
   "bld": {
    "name": "bld",
-   "at": "2026-12-01 17:59",
-   "done": 4,
-   "found": 4,
+   "at": "2026-12-02 02:40",
+   "done": 3,
+   "found": 3,
    "missing": 0,
-   "errors": 3,
-   "calls": 10,
+   "errors": 0,
+   "calls": 6,
    "limit_hit": false,
-   "remaining": 3,
-   "total": 16896
+   "remaining": 0,
+   "total": 16899
   },
   "kapt": {
    "name": "kapt",
-   "at": "2026-12-01 18:02",
+   "at": "2026-12-02 02:42",
    "listed": 10256,
-   "done": 2,
+   "done": 0,
    "errors": 0,
-   "calls": 85,
+   "calls": 83,
    "limit_hit": false,
    "remaining": 0,
    "total": 10256
   },
   "applyhome": {
    "name": "applyhome",
-   "at": "2026-12-01 17:58",
+   "at": "2026-12-02 02:40",
    "done": 1373,
    "pblanc": 1373,
    "models": 7359,
