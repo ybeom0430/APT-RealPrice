@@ -1,1 +1,4 @@
 aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+41220-3230,2026,12,1,84.7024,6,41000,,,,중개거래,,개인,개인
+41220-3300,2026,12,1,84.2757,22,45750,,,,직거래,,개인,개인
+41220-3432,2026,12,1,73.3838,8,15000,,,,직거래,,법인,개인

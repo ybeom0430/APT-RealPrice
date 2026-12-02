@@ -1,1 +1,5 @@
 aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,deposit,monthlyRent,contractType,contractTerm,preDeposit,preMonthlyRent,useRRRight
+11710-6028,2026,12,1,59.88,12,110250,0,갱신,26.12~28.12,105000,,사용
+11710-13134,2026,12,1,59.94,9,21000,200,갱신,26.12~28.12,20000,190,사용
+11710-8865,2026,12,1,84.99,4,40000,360,갱신,27.01~29.01,30000,259,
+11710-6266,2026,12,1,84.79,1,20000,420,신규,27.02~29.02,,,
