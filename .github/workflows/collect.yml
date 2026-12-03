@@ -81,6 +81,19 @@ jobs:
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_kapt.py --budget 4800
+      - uses: actions/setup-java@v4
+        if: always() && steps.guard.outputs.skip != 'true'
+        with: {distribution: temurin, java-version: "17"}
+      - name: 주소 변동 받기 (새 단지 위치 자동 채우기)
+        if: always() && steps.guard.outputs.skip != 'true'
+        continue-on-error: true
+        env:
+          JUSO_KEY: ${{ secrets.JUSO_KEY }}
+        run: |
+          pip install -q pyshp shapely pyproj
+          python scripts/juso_update.py fetch /tmp/juso || echo "::warning::주소 변동자료 일부를 못 받았습니다. 다음 수집 때 이어 받습니다"
+          python scripts/juso_update.py apply /tmp/juso
+          python scripts/juso_update.py fill
       - name: 평형 면적 받기 (거래 많은 단지부터 조금씩)
         if: always() && steps.guard.outputs.skip != 'true'
         env:

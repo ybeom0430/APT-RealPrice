@@ -25,5 +25,9 @@ jobs:
         run: python tests/test_check.py
       - name: 단지 연결 정답지 시험
         run: python tests/test_match.py
+      - name: 주소 변동 연계 시험
+        run: |
+          pip install -q pyshp shapely pyproj
+          python tests/test_juso.py
       - name: 사이트 자료 만들기 시험
         run: python scripts/build_site.py
