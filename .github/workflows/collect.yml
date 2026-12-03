@@ -104,6 +104,14 @@ jobs:
         if: always() && steps.guard.outputs.skip != 'true'
         continue-on-error: true
         run: python scripts/check_data.py
+      - name: 데이터 정합성 점검 (원자료 ↔ 사이트 자료 대조)
+        id: audit
+        if: always() && steps.guard.outputs.skip != 'true'
+        continue-on-error: true
+        run: |
+          pip install -q shapely
+          python scripts/build_site.py > /tmp/build.log
+          python scripts/audit_data.py
       - name: 결과 올리기
         if: always() && steps.guard.outputs.skip != 'true'
         run: |
@@ -113,7 +121,8 @@ jobs:
           git commit -m "단지 정보 보강 $(date -u +%Y-%m-%d)" || echo "바뀐 내용 없음"
           git pull --rebase origin main && git push
       - name: 점검 결과 알림
-        if: always() && steps.guard.outputs.skip != 'true' && steps.check.outcome == 'failure'
+        if: always() && steps.guard.outputs.skip != 'true' && (steps.check.outcome == 'failure' || steps.audit.outcome == 'failure')
         run: |
-          echo "::error::수집 점검에서 문제가 발견됐습니다. data/status.json 을 확인하세요."
+          [ "${{ steps.check.outcome }}" = "failure" ] && echo "::error::수집 점검에서 문제가 발견됐습니다. data/status.json 을 확인하세요."
+          [ "${{ steps.audit.outcome }}" = "failure" ] && echo "::error::정합성 점검에서 문제가 발견됐습니다. data/audit.json 을 확인하세요."
           exit 1

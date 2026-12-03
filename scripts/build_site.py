@@ -774,7 +774,17 @@ def main():
         for seq, rows in tr.items():
             if rows:
                 latest = max(latest, rows[-1][0])
-    asof = dt.datetime.strptime(str(latest), "%Y%m%d").date() if latest else dt.date.today()
+    # 국토부 자료에 가끔 이웃 구 단지가 섞여 온다(예: 강북구 조회에 도봉구 단지 2건).
+    # 단지번호 앞 5자리 구에도 같은 단지가 있으면 그쪽으로 합쳐 지도·목록에 두 번 나오지 않게 한다.
+    # (화성·인천·광주처럼 구가 새로 나뉜 곳은 옛 구 번호가 지금 목록에 없어 그대로 둔다)
+    for code, (cx, tr) in per_region.items():
+        for seq in [s for s in tr if s[:5] != code and s[:5] in per_region and s in per_region[s[:5]][1]]:
+            home = per_region[seq[:5]][1][seq]
+            have = {tuple(r[:4]) for r in home}
+            home += [r for r in tr.pop(seq) if tuple(r[:4]) not in have]
+            home.sort()
+            cx.pop(seq, None)
+    asof =dt.datetime.strptime(str(latest), "%Y%m%d").date() if latest else dt.date.today()
     cut3m = int((asof - dt.timedelta(days=91)).strftime("%Y%m%d"))
     asof_n = int(asof.strftime("%Y%m%d"))
     months = []
