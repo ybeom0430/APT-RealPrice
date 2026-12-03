@@ -28,3 +28,14 @@ jobs:
           find /tmp/juso -type f | head -40
           for f in $(find /tmp/juso -type f \( -name '*.ZIP' -o -name '*.zip' \) | sort | head -1); do unzip -o -q "$f" -d "${f%.*}_x"; ls -la "${f%.*}_x"; done
           for f in $(find /tmp/juso -type f \( -name '*.TXT' -o -name '*.txt' -o -name '*.dbf' \) | sort); do echo "== $f $(wc -l < "$f")줄"; head -c 600 "$f" | iconv -f cp949 -t utf-8 -c | head -3; echo; done
+          pip install -q pyshp
+          python3 - <<'PY'
+          import glob, shapefile
+          for p in sorted(glob.glob('/tmp/juso/*/*_x/*.shp'))[:6]:
+              r = shapefile.Reader(p, encoding='cp949')
+              print('##', p.split('/')[-1], 'type', r.shapeTypeName, 'n', len(r))
+              print('  fields', [f[0] for f in r.fields[1:]])
+              for i in range(min(2, len(r))):
+                  s = r.shapeRecord(i)
+                  print('  ', s.record.as_dict(), 'bbox', [round(v) for v in s.shape.bbox] if s.shape.points else None, 'pts', len(s.shape.points))
+          PY
