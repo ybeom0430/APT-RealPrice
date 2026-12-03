@@ -53,6 +53,9 @@ def load(folder):
             a, g = s.record.as_dict(), poly(s.shape)
             if g:
                 eq[(a["SIG_CD"], int(a["EQB_MAN_SN"]))] = g
+        if not os.path.exists(os.path.join(sd, "TL_SPBD_BULD.shp")):  # 건물 파일이 없는 시도는 건물군만(아래에서 정문 좌표로 찾음)
+            print(f"{os.path.basename(sd)}: 건물군 {len(eq):,} (건물 파일 없음)")
+            continue
         r = shapefile.Reader(os.path.join(sd, "TL_SPBD_BULD"), encoding="cp949")
         for s in r.iterShapeRecords():
             a = s.record.as_dict()
@@ -95,6 +98,31 @@ def main(folders):
                 lat, lng = ll(x, y)
                 out.append({"aptSeq": c["aptSeq"], "lat": lat, "lng": lng, "how": how})
                 stat[how] += 1
+    # 주소로 못 찾은 단지(건물 파일이 없는 시도 포함): 정문 좌표에서 30m 안 가장 가까운 건물군
+    keys = list(eq)
+    tree = STRtree([eq[k] for k in keys]) if keys else None
+
+    def near_eqb(lat, lng):
+        x, y = TO_XY.transform(lng, lat)
+        pt = Point(x, y)
+        cand = list(tree.query(pt.buffer(30)))
+        if not cand:
+            return None
+        i = min(cand, key=lambda i: eq[keys[i]].distance(pt))
+        return inside_point(eq[keys[i]]) if eq[keys[i]].distance(pt) <= 30 else None
+
+    have = {r["aptSeq"] for r in out}
+    cp = os.path.join(DATA, "coords.csv")
+    if tree and os.path.exists(cp):
+        with open(cp, encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                if r["aptSeq"] in have:
+                    continue
+                p = near_eqb(float(r["lat"]), float(r["lng"]))
+                if p:
+                    lat, lng = ll(p.x, p.y)
+                    out.append({"aptSeq": r["aptSeq"], "lat": lat, "lng": lng, "how": "near"})
+                    stat["near"] += 1
     with open(os.path.join(DATA, "centers.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["aptSeq", "lat", "lng", "how"])
         w.writeheader()
@@ -102,21 +130,13 @@ def main(folders):
     print(f"실거래 단지 가운데 {len(out):,}곳 {dict(stat)}")
     # K-apt 단지: 정문 좌표 → 가까운 건물군
     kp = os.path.join(DATA, "kapt_coords.csv")
-    if os.path.exists(kp) and eq:
-        keys = list(eq)
-        tree = STRtree([eq[k] for k in keys])
+    if os.path.exists(kp) and tree:
         kout = []
         with open(kp, encoding="utf-8") as f:
             for r in csv.DictReader(f):
-                x, y = TO_XY.transform(float(r["lng"]), float(r["lat"]))
-                pt = Point(x, y)
-                cand = [i for i in tree.query(pt.buffer(30))]
-                if not cand:
+                p = near_eqb(float(r["lat"]), float(r["lng"]))
+                if not p:
                     continue
-                i = min(cand, key=lambda i: eq[keys[i]].distance(pt))
-                if eq[keys[i]].distance(pt) > 30:
-                    continue
-                p = inside_point(eq[keys[i]])
                 lat, lng = ll(p.x, p.y)
                 kout.append({"kaptCode": r["kaptCode"], "lat": lat, "lng": lng, "how": "eqb"})
         with open(os.path.join(DATA, "kapt_centers.csv"), "w", newline="", encoding="utf-8") as f:
