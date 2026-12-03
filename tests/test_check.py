@@ -24,8 +24,9 @@ def make(root, months, closed_rows, stale=False, latest_days_ago=1):
             n = closed_rows if (i == 2 and kind == "trades") else 100
             with open(os.path.join(d, f"{ym}.csv"), "w") as f:
                 f.write(HEAD)
+                d1 = min(dt.date(int(ym[:4]), int(ym[4:]), 1), latest)  # 이번 달 1일이 '최근 계약일'보다 뒤면 안 된다(월초)
                 for _ in range(n):
-                    f.write(f"x,{ym[:4]},{int(ym[4:])},1\n")
+                    f.write(f"x,{d1.year},{d1.month},{d1.day}\n")
                 if i == 0:
                     f.write(f"x,{latest.year},{latest.month},{latest.day}\n")
     at = (kst - dt.timedelta(hours=50 if stale else 2)).strftime("%Y-%m-%d %H:%M")
