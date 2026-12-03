@@ -559,7 +559,7 @@ function wireDayPicker(id, days, cur, counts, onPick, what) {
       cells += have.has(k) ? `<button type="button" data-d="${k}" class="${k === cur ? "on" : ""}" aria-label="${m}월 ${n}일${counts[k] ? " · " + counts[k] + "건" : ""}">${n}${counts[k] ? `<small>${counts[k]}건</small>` : ""}</button>` : `<b>${n}</b>`;
     }
     pop.innerHTML = `<div class="dpk-hd"><button type="button" data-mv="-1" aria-label="이전 달" ${i <= 0 ? "disabled" : ""}>‹</button><span>${y}년 ${m}월</span><button type="button" data-mv="1" aria-label="다음 달" ${i >= months.length - 1 ? "disabled" : ""}>›</button></div>
-      <div class="dpk-g">${cells}</div><p class="dpk-ft">진한 날짜에 기록이 있어요 (최근 ${days.length}일). 숫자는 그날 ${what || "새로 신고된"} 건수예요.</p>`;
+      <div class="dpk-g">${cells}</div><p class="dpk-ft">진한 날짜에 기록이 있어요 (${days.length}일). 숫자는 그날 ${what || "새로 신고된"} 건수예요.</p>`;
     pop.querySelectorAll("[data-mv]").forEach(b => b.onclick = e => { e.stopPropagation(); const j = months.indexOf(ym) + +b.dataset.mv; if (months[j]) { ym = months[j]; draw(); } });
     pop.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { const k = b.dataset.d; close(); if (k !== cur) onPick(k); });
   };
@@ -574,6 +574,10 @@ function wireDayPicker(id, days, cur, counts, onPick, what) {
     (pop.querySelector("button.on") || pop.querySelector("[data-d]"))?.focus();
   };
 }
+/* 날짜별 새 신고 기록(계속 쌓임): days.json = 날짜별 건수, day/날짜.json = 그날 신고분 전체 */
+let DAYS = null; const dayCache = {};
+const getDays = async () => { if (!DAYS) { try { DAYS = await getJSON("data/days.json"); } catch (e) { DAYS = {}; } } return DAYS; };
+const getDay = async d => { if (!dayCache[d]) { try { dayCache[d] = (await getJSON(`data/day/${d}.json`)).items; } catch (e) { dayCache[d] = []; } } return dayCache[d]; };
 /* 오늘 새로 신고된 거래: 날짜 고르기, 요약, 가장 비싼 거래·가장 크게 뛴 신고가 TOP 3, 신고가 많이 나온 곳, 공유 이미지 */
 let todayDay = "";
 const cleanN = n => n.replace(/\s*\([^)]*\)\s*$/, "").trim() || n;
@@ -586,11 +590,17 @@ function daySummary(items, day) {
   const sd = {}; ok.forEach(x => { const k = byCode[x.g]?.sido; if (k) sd[k] = (sd[k] || 0) + 1; });
   return { day, T, ok, H, top, jump, hot, sd, cx: T.length - ok.length };
 }
-function mountToday(items, scopeName) {
+async function mountToday(items, scopeName) {
   const box = $("#today"); if (!box) return;
-  const days = [...new Set(items.map(x => x.k))].sort().reverse();
+  const DD = await getDays(), sdK = SIDO.includes(scopeName) ? scopeName : "";
+  const days = [...new Set([...Object.keys(DD), ...items.map(x => x.k)])].sort().reverse();
   if (!days.length) { box.remove(); return; }
   if (!days.includes(todayDay)) todayDay = days[0];
+  const full = new Set(items.filter(x => !x.h).map(x => x.k));  // 첫 화면 자료에 하루치가 다 들어 있는 날
+  if (!full.has(todayDay) && DD[todayDay]) {  // 지난 날짜는 그날 파일을 받아 온다
+    const L = (await getDay(todayDay)).filter(x => !sdK || byCode[x.g]?.sido === sdK);
+    items = items.filter(x => x.k !== todayDay).concat(L);
+  }
   const S = daySummary(items, todayDay); if (!S.ok.length) { box.remove(); return; }
   const hiScope = SIDO.includes(scopeName) ? `/s/${scopeName}` : "";
   const md_ = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
@@ -608,7 +618,8 @@ function mountToday(items, scopeName) {
         ${S.H.length ? `<a class="hiall" href="#/hi/${todayDay}${hiScope}">신고가 ${S.H.length}건 지역별로 전체 보기 ›</a>` : ""}</div>
     </div>
     <p class="sub" style="margin:10px 0 0;font-size:12px">국토교통부에 그날 새로 올라온 신고 기준이라 계약일은 그보다 앞서요. 신고가 % = 같은 평형 이전 최고가 대비.${days.length < 7 ? " 날짜별 기록은 매일 쌓여 최근 7일까지 고를 수 있어요." : ""}</p>`;
-  const cnt = {}; items.forEach(x => { if (!x.x) cnt[x.k] = (cnt[x.k] || 0) + 1; });
+  const cnt = {}; items.forEach(x => { if (!x.x && full.has(x.k)) cnt[x.k] = (cnt[x.k] || 0) + 1; });
+  Object.entries(DD).forEach(([d, v]) => { cnt[d] = sdK ? (v.s[sdK] || [0])[0] : v.n; });
   wireDayPicker("tdays", days, todayDay, cnt, d => { todayDay = d; mountToday(items, scopeName); });
   $("#tshare").onclick = () => shareImage(() => makeDayCard(S, scopeName), `집도장_${scopeName}_${todayDay}_새로신고.png`, `${scopeName} ${md_(todayDay)} 새로 신고된 아파트 거래`, `${scopeName} ${md_(todayDay)} 새로 신고된 아파트 거래 · 집도장\n${location.href}`);
 }
@@ -616,8 +627,10 @@ function mountToday(items, scopeName) {
 let hiSort = "pct";
 async function viewHighs(day, code, sd) {
   let recent; try { recent = await getJSON("data/recent.json"); } catch (e) { return fail(); }
-  const days = [...new Set(recent.items.map(x => x.k))].sort().reverse();
+  const DD = await getDays();
+  const days = [...new Set([...Object.keys(DD), ...recent.items.map(x => x.k)])].sort().reverse();
   if (!days.includes(day)) day = days[0] || "";
+  if (DD[day]) recent = { items: (await getDay(day)).concat(recent.items.filter(x => x.k !== day)) };  // 그날 신고분 전체로
   const md_ = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`, reg = byCode[code];
   const all = recent.items.filter(x => x.k === day && x.h && !x.x && byCode[x.g]);
   const L = all.filter(x => (!code || x.g === code) && (!sd || byCode[x.g].sido === sd));
@@ -647,6 +660,7 @@ async function viewHighs(day, code, sd) {
     <p class="foot">국토교통부에 그날 새로 올라온 신고 기준(계약일은 그 전)입니다. 신고가는 최근 3년 자료 안에서 같은 평형(전용면적 정수 기준)의 이전 정상 거래 최고가를 넘은 거래이고, 취소·시세와 크게 다른 거래는 비교에서 뺐습니다.</p>`);
   $("#hsort").value = hiSort; $("#hsort").onchange = e => { hiSort = e.target.value; viewHighs(day, code, sd); };
   const hcnt = {}; recent.items.forEach(x => { if (x.h && !x.x && byCode[x.g] && (!code || x.g === code) && (!sd || byCode[x.g].sido === sd)) hcnt[x.k] = (hcnt[x.k] || 0) + 1; });
+  if (!code) Object.entries(DD).forEach(([d, v]) => { hcnt[d] = sd ? (v.s[sd] || [0, 0])[1] : v.h; });
   wireDayPicker("hdays", days, day, hcnt, d => { location.hash = `#/hi/${d}${code ? "/" + code : sd ? "/s/" + sd : ""}`; }, "신고가");
 }
 async function makeDayCard(S, scopeName) {

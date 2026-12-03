@@ -498,9 +498,13 @@ def is_new_high(rows, trade):
     return bool(prev) and trade[3] > max(prev)
 
 
-def load_daily(names_by_seq, code_by_seq, trades_by_seq):
-    """data/daily/YYYY-MM-DD.csv (새로 신고된 거래) → 최근 RECENT_DAYS일."""
-    files = sorted(glob.glob(os.path.join(DATA, "daily", "*.csv")))[-RECENT_DAYS:]
+REG_SIDO = {}
+
+
+def load_daily(names_by_seq, code_by_seq, trades_by_seq, days=RECENT_DAYS):
+    """data/daily/YYYY-MM-DD.csv (새로 신고된 거래) → 최근 days일 (None이면 전부)."""
+    files = sorted(glob.glob(os.path.join(DATA, "daily", "*.csv")))
+    files = files[-days:] if days else files
     items = []
     for f in reversed(files):
         day = os.path.basename(f)[:10]
@@ -863,6 +867,7 @@ def main():
                            "vol": vol, "med": [median(x) for x in p84m], "g": g, "ng": len(gs),
                            "v3": sum(vol[33:36])})
 
+    REG_SIDO.update({r["code"]: r["sido"] for r in regions})
     recent = [x for x in load_daily(names, codes, all_trades) if x["g"] not in local]
     mode = "new"
     if not recent:
@@ -937,6 +942,24 @@ def main():
     days = sorted({x["k"] for x in recent}, reverse=True)[:3]
     keep = [x for x in recent if x["k"] in days] + [x for x in recent if x["k"] not in days and x.get("h")][:600]
     dump(os.path.join(OUT, "recent.json"), {"mode": mode, "items": keep})
+    # 날짜별 기록은 지우지 않고 계속 쌓는다: data/day/날짜.json(그날 신고분 전체) + days.json(날짜별 건수)
+    if mode == "new":
+        allday = [x for x in load_daily(names, codes, all_trades, days=None) if x["g"] not in local]
+        byday = defaultdict(list)
+        for x in allday:
+            byday[x["k"]].append(x)
+        idx = {}
+        for d, L in byday.items():
+            dump(os.path.join(OUT, "day", f"{d}.json"), {"items": L})
+            ok = [x for x in L if not x["x"]]
+            sd = defaultdict(lambda: [0, 0])
+            for x in ok:
+                k = REG_SIDO.get(x["g"])
+                if k:
+                    sd[k][0] += 1
+                    sd[k][1] += x["h"]
+            idx[d] = {"n": len(ok), "h": sum(x["h"] for x in ok), "s": dict(sd)}
+        dump(os.path.join(OUT, "days.json"), idx)
     dump(os.path.join(OUT, "meta.json"), {"asof": asof_n, "months": months, "vol": total_vol,
                                           "sv": {k: v for k, v in sido_vol.items()},
                                           "sp": {k: [median(x) if len(x) >= 30 else None for x in v] for k, v in sido_p84.items()},

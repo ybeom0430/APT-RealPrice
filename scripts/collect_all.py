@@ -209,7 +209,8 @@ def main():
     budget = Budget(args.budget)
 
     done, skipped, stopped, new_count, errors = 0, 0, False, 0, 0
-    kst_today = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9)).date()
+    # '공개일': 국토부는 낮 동안 자료를 올리므로 새벽(오전 9시 전) 수집분은 전날 공개분으로 기록한다
+    kst_today = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9) - dt.timedelta(hours=9)).date()  # = 한국시간에서 9시간 뺀 날
     day_path = os.path.join(ROOT, "data", "daily", f"{kst_today}.csv")
     # 최신 달부터 모든 지역을 돌고, 그다음 과거 달로 간다 → 한도에 걸려도 최근 자료가 먼저 채워진다.
     for ym in months:
