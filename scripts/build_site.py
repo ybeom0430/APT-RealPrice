@@ -192,6 +192,10 @@ def build_rentals(regions, map_cx=()):
         return []
     with open(cp, encoding="utf-8") as f:
         ll = {r["kaptCode"]: (float(r["lat"]), float(r["lng"])) for r in csv.DictReader(f)}
+    kc = os.path.join(DATA, "kapt_centers.csv")  # 단지 가운데(전자지도 건물군)가 있으면 그쪽을 쓴다
+    if os.path.exists(kc):
+        with open(kc, encoding="utf-8") as f:
+            ll.update({r["kaptCode"]: (float(r["lat"]), float(r["lng"])) for r in csv.DictReader(f)})
     codes = {r["code"] for r in regions}
     out = []
     with open(kp, encoding="utf-8") as f:
@@ -747,10 +751,10 @@ def build_apply(regions, dongs, asof):
 
 def main():
     global BLD
-    cp = os.path.join(DATA, "coords.csv")
-    if os.path.exists(cp):
-        with open(cp, encoding="utf-8") as f:
-            COORDS.update({r["aptSeq"]: (float(r["lat"]), float(r["lng"])) for r in csv.DictReader(f)})
+    for cp in (os.path.join(DATA, "coords.csv"), os.path.join(DATA, "centers.csv")):  # 정문 좌표 → 있으면 단지 가운데로 덮어씀
+        if os.path.exists(cp):
+            with open(cp, encoding="utf-8") as f:
+                COORDS.update({r["aptSeq"]: (float(r["lat"]), float(r["lng"])) for r in csv.DictReader(f)})
     if os.path.exists(os.path.join(DATA, "status.json")):  # 수집 점검 결과도 사이트 자료에 싣는다
         os.makedirs(os.path.join(OUT), exist_ok=True)
         with open(os.path.join(DATA, "status.json"), encoding="utf-8") as f:
