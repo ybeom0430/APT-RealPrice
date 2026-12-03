@@ -663,6 +663,42 @@ def build_rent_apply(regions, dongs, today, since, asof):
     return out
 
 
+BLOCK_RE = re.compile(r"[A-Z]*-?\d+(?:-\d+)?\s*(?:BL|블록)|\d+\s*단지", re.I)
+
+
+def group_apply(items, order):
+    """한 단지를 공급 방식별로 나눠 같은 날 낸 공고(공공분양+지분적립형, 국민+민영, 공공분양+신혼희망타운 등)를 묶는다.
+    같은 주소·같은 공고일·같은 블록(단지) 번호면 한 단지로 본다. 1단지·2단지, S-5·S-6블록처럼 번호가 다르면 따로.
+    묶인 공고에는 grp(대표 공고 번호: 가장 진행 중인 것)와 lab(서로 다른 부분, 예: '지분적립형 분양주택')을 붙인다."""
+    g = defaultdict(list)
+    for x in items:
+        if x.get("rm"):
+            continue  # 무순위·잔여세대는 따로 보인다
+        blocks = tuple(sorted(b.replace(" ", "").upper() for b in BLOCK_RE.findall(x["n"] + " " + x["a"])))
+        g[(re.sub(r"\s+", "", x["a"]), x["pb"], blocks, bool(x.get("rent")))].append(x)
+    for L in g.values():
+        if len(L) < 2:
+            continue
+        names = [x["n"] for x in L]
+        pre = os.path.commonprefix(names)
+        suf = os.path.commonprefix([n[::-1] for n in names])[::-1]
+        if not re.search(r"[\s()]$", pre):  # 낱말 중간에서 자르지 않게
+            pre = pre[:max(pre.rfind(" "), pre.rfind("("), pre.rfind(")")) + 1]
+        if suf and not re.match(r"^[\s()]", suf):
+            cut = [i for i, ch in enumerate(suf) if ch in " ()"]
+            suf = suf[cut[0]:] if cut else ""
+        lead = min(L, key=lambda x: (order[x["st"]], -x.get("hh", 0)))
+        base = re.sub(r"[\s(]+$", "", pre).strip() or re.sub(
+            r"\s+", " ", re.sub(r"신혼희망타운|공공분양주택|공공분양|분양주택|지분적립형|\((?:본청약|국민|민영)\)|\(\s*\)", " ", lead["n"])).strip()
+        for x in L:
+            lab = x["n"][len(pre):len(x["n"]) - len(suf) if suf else None].strip(" ()") or x["n"]
+            lab += ")" * max(0, lab.count("(") - lab.count(")"))
+            if not pre:  # 앞부분 이름이 서로 다르면(서울공릉지구 / 서울공릉) 공급 방식만 뽑는다
+                m = re.search(r"신혼희망타운(?:\(공공분양\))?|지분적립형\s*분양주택|토지임대부\s*분양주택|공공분양주택|\((?:국민|민영)\)", x["n"])
+                lab = (m.group(0)[1:-1] if m.group(0).startswith("(") else m.group(0)) if m else lab
+            x.update({"grp": lead["no"], "lab": lab, "gn": base})
+
+
 def build_apply(regions, dongs, asof):
     """청약홈 공고 → 분양 중·예정 목록 (화면용). 최근 1년 공고 + 계약이 아직 안 끝난 공고."""
     pp, mp = os.path.join(DATA, "applyhome_pblanc.csv"), os.path.join(DATA, "applyhome_mdl.csv")
@@ -743,6 +779,7 @@ def build_apply(regions, dongs, asof):
     out += build_rent_apply(regions, dongs, today, since, asof)
     out += build_remndr_apply(regions, dongs, today, since)
     order = {"청약 중": 0, "청약 예정": 1, "청약 마감": 2, "계약 예정": 3, "계약 중": 4, "분양 완료": 5}
+    group_apply(out, order)
     out.sort(key=lambda x: (order[x["st"]], x["sp"] if x["st"] in ("청약 중", "청약 예정") else "", "" if x["st"] in ("청약 중", "청약 예정") else x["pb"]), reverse=False)
     done = [x for x in out if x["st"] == "분양 완료"]
     done.sort(key=lambda x: x["pb"], reverse=True)

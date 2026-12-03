@@ -172,6 +172,9 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .seg{display:inline-flex;background:#EDEFF2;border-radius:10px;padding:3px;gap:2px}
 .seg button{border:0;background:none;border-radius:8px;padding:5px 11px;color:var(--ink2);font-size:13px;cursor:pointer;min-height:32px;white-space:nowrap}
 .seg button.on{background:#fff;color:var(--teal-dk);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.aptab{display:flex;width:100%;margin:10px 0 2px}.aptab a{flex:1 1 0;border-radius:8px;padding:6px 8px;color:var(--ink2);font-size:13.5px;line-height:1.3;text-decoration:none;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;word-break:keep-all}
+.aptab a.on{background:#fff;color:var(--teal-dk);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}.aptab a small{font-size:12px;color:var(--ink3);font-weight:500}
+.gcnt{display:inline-block;font-size:11px;font-weight:700;color:var(--teal-dk);background:#E6F4F5;border-radius:5px;padding:1px 5px;margin-left:5px;vertical-align:1px}
 .dpk{position:relative;display:inline-block}
 .dpk>button{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
 .dpk>button svg{color:var(--teal)} .dpk>button i{font-style:normal;color:var(--ink3);font-size:11px}
@@ -773,7 +776,7 @@ function drawMap() {
     mapTag(`<b>${esc(name)}</b><span>${p ? short(p) : n + "곳"}</span>`, la, lo, go, `${kind} ${i === 0 ? "lt" : ""} ${extra || ""}`).style.background = HEAT[i]; };
   if (bun && !apTodo) setTimeout(locateApply, 0);
   if (lv >= 9) {
-    const cnt = {}; if (bun && applyData) applyData.forEach(x => { if (apSub(x) && !x.rent) cnt[x.g] = (cnt[x.g] || 0) + 1; });
+    const cnt = {}; if (bun && applyData) applyData.forEach(x => { if (apSub(x) && !x.rent && isLead(x)) cnt[x.g] = (cnt[x.g] || 0) + 1; });
     if (rentM) { rentals.forEach(k => { if (isRentK(k)) cnt[k[2]] = (cnt[k[2]] || 0) + 1; }); mapData.cx.forEach(c => { if (c[12]) cnt[c[3]] = (cnt[c[3]] || 0) + 1; }); }
     Object.entries(mapData.rg).forEach(([code, [la, lo, n, p]]) => { const r = byCode[code]; if (!r || !inB(la, lo)) return;
       if (bun || rentM) { if (cnt[code]) mapTag(`<b>${esc(r.name)}</b><span>${rentM ? "임대" : "청약"} ${cnt[code]}곳</span>`, la, lo, () => { map.setLevel(rentM ? 6 : 7); map.panTo(new kakao.maps.LatLng(la, lo)); }, rentM ? "rg rnt" : "rg ap"); return; }
@@ -784,12 +787,13 @@ function drawMap() {
   }
   if (lv <= 8) setTimeout(locateApply, 0);
   // 청약 예정·청약 중 = 큰 표시(넓게 봐도), 그 밖의 입주 전 단지 = 작은 표시(가까이 볼 때만; 분양 탭에선 조금 더 넓게)
-  if (lv <= 8) apMarks.forEach(({ x, la, lo, approx }) => { if (!inB(la, lo)) return;
-    if (x.no !== apFocus && (rentM ? !x.rent : !!x.rent)) return;  // 민간임대 공고는 임대 탭에서만
-    const sub = apSub(x) || x.no === apFocus; if (!sub && (lv > (tradeOff ? 8 : 6) || !apLive(x))) return;
-    const lo1 = (x.m || []).map(m => m.p).filter(Boolean), [tag, cls] = subTag(x);
+  if (lv <= 8) apMarks.forEach(({ x, la, lo, approx }) => { if (!inB(la, lo) || !isLead(x)) return;  // 묶인 공고는 대표 하나만
+    const grp = apGroup(x), foc = grp.some(y => y.no === apFocus);
+    if (!foc && (rentM ? !x.rent : !!x.rent)) return;  // 민간임대 공고는 임대 탭에서만
+    const sub = grp.some(apSub) || foc; if (!sub && (lv > (tradeOff ? 8 : 6) || !grp.some(apLive))) return;
+    const lo1 = grp.flatMap(y => y.m || []).map(m => m.p).filter(Boolean), [tag, cls] = subTag(x);
     if (!sub) return mapTag(`<span class="sd past">${tag}</span><b>${esc(cleanN(x.n.replace(/\(.*$/, "")))}</b>${lo1.length ? `<span class="sp">분양가 ${short(Math.min(...lo1))}~</span>` : ""}`, la, lo, () => { location.hash = `#/a/${x.no}`; }, "sub pre");
-    mapTag(`<span class="sd ${cls}">${tag}</span><b>${esc(cleanN(x.n.replace(/\(.*$/, "")))}</b><span class="sp">${lo1.length ? short(Math.min(...lo1)) + "~ · " : ""}${esc(x.ch === "민간참여" ? "공공" : x.ch || "")}${approx ? " · 대략 위치" : ""}</span>`, la, lo, () => { location.hash = `#/a/${x.no}`; }, `sub ${x.no === apFocus ? "on" : bun ? "hi" : ""}`); });
+    mapTag(`<span class="sd ${cls}">${tag}</span><b>${esc(cleanN(x.n.replace(/\(.*$/, "")))}</b><span class="sp">${lo1.length ? short(Math.min(...lo1)) + "~ · " : ""}${esc(x.ch === "민간참여" ? "공공" : x.ch || "")}${approx ? " · 대략 위치" : ""}</span>`, la, lo, () => { location.hash = `#/a/${x.no}`; }, `sub ${foc ? "on" : bun ? "hi" : ""}`); });
   if (placePin) mapTag(esc(placePin[2]), placePin[0], placePin[1], () => {}, "pin hi");
   if (rentM && lv <= 8) rentals.forEach(k => {  // 임대 탭: 임대·혼합 단지
     if (!isRentK(k) && k[0] !== rentFocus) return;  // 임대 단지: 매매가 없으니 가격 대신 '임대'와 세대수·준공
@@ -888,7 +892,7 @@ let pendingApply = null;
 async function focusApply(x) {
   if (!map || !mapData || !kakao.maps.services) { pendingApply = x; return; }
   apFocus = x.no; focusSeq = "";
-  const mk = await apLocate(x);
+  const mk = await apLocate(x.grp && applyData ? applyData.find(y => y.no === x.grp) || x : x);  // 묶인 공고는 대표 공고 위치로
   if (location.hash !== `#/a/${x.no}`) return;
   const note = $("#apx");
   if (!mk) {  // 위치를 못 찾으면 그 시·군·구로라도 이동
@@ -1094,10 +1098,20 @@ const priceRange = m => { const ps = m.map(x => x.p).filter(Boolean); if (!ps.le
 /* 청약 경쟁률 표기: 1순위 평균(일반공급), 미달이면 '1순위 미달' */
 const crText = (c, lo = "1순위 미달") => c == null ? "" : c < 1 ? lo : `${c >= 100 ? Math.round(c) : c.toFixed(c >= 10 ? 1 : 2)} : 1`;
 const rateTxt = r => !r || r === "-" ? "-" : /△/.test(r) ? `미달 ${r.replace(/[^\d]/g, "")}` : `${(+r) >= 100 ? Math.round(+r) : (+r).toFixed(2)} : 1`;
+/* 한 단지를 공급 방식별로 나눠 낸 공고(공공분양+지분적립형, 국민+민영 등)는 grp로 묶여 온다 → 목록·지도에선 한 줄·한 표시로 */
+const apGroup = x => x.grp && applyData ? applyData.filter(y => y.grp === x.grp).sort((a, b) => (b.no === b.grp) - (a.no === a.grp)) : [x];
+const isLead = x => !x.grp || x.grp === x.no;
+function groupRows(L) {
+  const seen = new Set(), out = [];
+  L.forEach(x => { if (!x.grp) return out.push(x); if (seen.has(x.grp)) return; seen.add(x.grp);
+    const mem = L.filter(y => y.grp === x.grp), b = mem.find(isLead) || x;  // 날짜·상태는 대표 공고(가장 먼저 진행되는 것) 기준
+    out.push(mem.length < 2 ? x : { ...b, n: b.gn, hh: mem.reduce((a, y) => a + (y.hh || 0), 0), m: mem.flatMap(y => y.m || []), cr: null, gc: mem.length }); });
+  return out;
+}
 function applyRows(L, showRegion) {
-  return L.map(x => { const reg = byCode[x.g], when = x.st === "청약 예정" || x.st === "청약 중" ? `청약 ${md2(x.sp || x.rb)}~${md2(x.re)}`
+  return groupRows(L).map(x => { const reg = byCode[x.g], when = x.st === "청약 예정" || x.st === "청약 중" ? `청약 ${md2(x.sp || x.rb)}~${md2(x.re)}`
       : x.st === "청약 마감" ? `청약 마감 · 계약 ${md2(x.cb)}~` : x.st === "계약 예정" || x.st === "계약 중" ? `계약 ${md2(x.cb)}~${md2(x.ce)}` : `공고 ${x.pb.slice(2, 4)}.${+x.pb.slice(5, 7)}`;
-    return `<a class="li" href="#/a/${x.no}"><span class="nm"><b>${esc(x.n)}</b><span><i class="chb ${(CH[x.ch] || CH["청약홈"])[1]}">${x.ch === "민간참여" ? "공공" : x.ch}</i>${showRegion ? (reg ? esc(reg.name) : esc(x.sido)) + " · " : ""}${x.hh ? x.hh.toLocaleString() + "세대 · " : ""}${when}${x.cr != null ? ` · <b class="crb ${x.cr < 1 ? "lo" : x.cr >= 10 ? "hi" : ""}">${x.cr < 1 ? "1순위 미달" : "경쟁률 " + crText(x.cr)}</b>` : ""}</span></span>
+    return `<a class="li" href="#/a/${x.no}"><span class="nm"><b>${esc(x.n)}</b>${x.gc ? `<i class="gcnt">공고 ${x.gc}개</i>` : ""}<span><i class="chb ${(CH[x.ch] || CH["청약홈"])[1]}">${x.ch === "민간참여" ? "공공" : x.ch}</i>${showRegion ? (reg ? esc(reg.name) : esc(x.sido)) + " · " : ""}${x.hh ? x.hh.toLocaleString() + "세대 · " : ""}${when}${x.cr != null ? ` · <b class="crb ${x.cr < 1 ? "lo" : x.cr >= 10 ? "hi" : ""}">${x.cr < 1 ? "1순위 미달" : "경쟁률 " + crText(x.cr)}</b>` : ""}</span></span>
       <span class="pr num"><b>${priceRange(x.m)}</b><span class="bdg ${AST[x.st]}">${x.st === "분양 완료" && x.mv && x.mv >= YM ? `입주 ${x.mv.slice(2, 4)}.${+x.mv.slice(4)} 예정` : stName(x)}</span></span></a>`; }).join("");
 }
 async function viewApply(no) {
@@ -1117,7 +1131,9 @@ async function viewApply(no) {
     if (v.length >= 3) near = { v: md(v), n: v.length, y0 }; } catch (e) {} }
   show(`
     <div class="crumb">${backBtn("#/bunyang")}<a href="#/">수도권</a><span>›</span>${reg ? `<a href="#/m/${reg.code}">${esc(reg.name)}</a>` : `<span>${esc(x.sido)}</span>`}<span>›</span><span>분양</span></div>
-    <h1>${esc(x.n)}</h1>
+    <h1>${esc(x.grp ? x.gn : x.n)}</h1>
+    ${x.grp ? `<div class="seg aptab">${apGroup(x).map(y => `<a href="#/a/${y.no}" class="${y.no === x.no ? "on" : ""}">${esc(y.lab)}<small>${y.hh ? y.hh.toLocaleString() + "세대" : ""}</small></a>`).join("")}</div>
+    <p class="sub" style="margin-top:4px">한 단지를 공급 방식별로 따로 공고했어요. 위에서 골라 보세요.</p>` : ""}
     <p class="sub">${esc(x.a)}</p><p class="sub" id="apx" style="color:#B25E00;margin-top:-4px"></p>
     <p class="facts">${[x.hh ? `<b class="num">${x.hh.toLocaleString()}</b>세대 공급` : "", x.mv ? `입주 <b class="num">${x.mv.slice(0, 4)}.${x.mv.slice(4)}</b> 예정` : "", x.kind ? esc(x.kind) : "", x.cap ? "분양가상한제" : ""].filter(Boolean).map(v => `<span>${v}</span>`).join("<i></i>")}</p>
     <p class="facts sm">${[x.bc ? `시공 ${esc(x.bc)}` : "", x.by ? `시행 ${esc(x.by)}` : "", `<a href="${esc(x.url)}" target="_blank" rel="noopener">청약홈 공고 ↗</a>`, x.hp && /^https?:/.test(x.hp) ? `<a href="${esc(x.hp)}" target="_blank" rel="noopener">분양 홈페이지 ↗</a>` : ""].filter(Boolean).map(v => `<span>${v}</span>`).join("<i></i>")}</p>
@@ -1157,13 +1173,13 @@ async function viewBunyang() {
   const draw = () => {
     const base = ap.filter(x => (!bunCh || (bunCh === "pub" ? !["청약홈", "LH", "민간임대", "무순위"].includes(x.ch) : x.ch === bunCh)) && (bunSido === "전체" || x.sido === bunSido));
     const on = base.filter(x => x.st !== "분양 완료"), done = base.filter(x => x.st === "분양 완료"), L = bunTab === "on" ? on : done;
-    const cnt = k => ap.filter(x => x.st !== "분양 완료" && (k === "" || (k === "pub" ? !["청약홈", "LH", "민간임대", "무순위"].includes(x.ch) : x.ch === k))).length;
+    const cnt = k => groupRows(ap.filter(x => x.st !== "분양 완료" && (k === "" || (k === "pub" ? !["청약홈", "LH", "민간임대", "무순위"].includes(x.ch) : x.ch === k)))).length;
     show(`
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h1 style="margin:0">수도권 분양 일정</h1><a class="tomap" href="#/map/bun">지도로 보기 ›</a></div>
       <p class="sub">청약홈 공고 기준 · 서울·경기·인천만 · 최근 1년 공고와 아직 입주 전인 단지 · 매일 갱신</p>
       <div class="chips" style="margin-top:12px" id="bch">${[["", "전체"], ["청약홈", "청약홈"], ["LH", "LH 청약플러스"], ["pub", "SH·GH·iH 등"], ["무순위", "무순위·잔여"], ["민간임대", "민간임대"]].map(([k, l]) => `<button class="chip ${k === bunCh ? "on" : ""}" data-k="${k}">${l} <small>${cnt(k)}</small></button>`).join("")}</div>
       <div class="chips" style="margin-top:6px" id="bsd">${["전체", "서울", "경기", "인천"].map(s => `<button class="chip ${s === bunSido ? "on" : ""}" data-s="${s}">${s}</button>`).join("")}</div>
-      <section class="card"><div class="card-h"><div class="seg" id="btab"><button data-k="on" class="${bunTab === "on" ? "on" : ""}">진행 중 <span class="num">${on.length}</span></button><button data-k="done" class="${bunTab === "done" ? "on" : ""}">분양 끝남·입주 전 <span class="num">${done.length}</span></button></div></div>
+      <section class="card"><div class="card-h"><div class="seg" id="btab"><button data-k="on" class="${bunTab === "on" ? "on" : ""}">진행 중 <span class="num">${groupRows(on).length}</span></button><button data-k="done" class="${bunTab === "done" ? "on" : ""}">분양 끝남·입주 전 <span class="num">${groupRows(done).length}</span></button></div></div>
         <div id="bl">${applyRows(L, true) || `<div class="msg">해당하는 분양이 없어요.</div>`}</div></section>
       <p class="foot">신청처: <b>청약홈</b>(applyhome.co.kr) — 민간 아파트 등 / <b>LH 청약플러스</b>(apply.lh.or.kr) — LH 공공분양·신혼희망타운 / <b>SH·GH·iH</b> — 서울·경기·인천 공사 공공분양, 시행사가 민간인 공공분양은 '민간참여'로 표시했어요. 공공분양 신청처는 공사마다 다를 수 있어 공고문에서 꼭 확인하세요. 자료: 한국부동산원 청약홈.</p>`);
     $("#bch").querySelectorAll("button").forEach(b => b.onclick = () => { bunCh = b.dataset.k; draw(); });
