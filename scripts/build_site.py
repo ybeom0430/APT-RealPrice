@@ -664,39 +664,102 @@ def build_rent_apply(regions, dongs, today, since, asof):
 
 
 BLOCK_RE = re.compile(r"[A-Z]*-?\d+(?:-\d+)?\s*(?:BL|블록)|\d+\s*단지", re.I)
+PHASE_RE = re.compile(r"사전청약|본청약|추가\s*입주자|추가|잔여세대|잔여|재공고")
+SUPPLY_RE = re.compile(r"신혼희망타운(?:\(공공분양\))?|지분적립형\s*분양주택|토지임대부\s*분양주택|공공분양주택|\((?:국민|민영)\)")
+NOISE_RE = re.compile(r"\((?:사전청약|본청약)\)|사전청약|본청약|추가\s*입주자\s*모집(?:공고)?|추가\s*모집|잔여세대(?:\s*입주자모집공고)?|입주자\s*모집(?:공고)?|재공고|\(\s*\)")
+
+
+def _blocks(x):
+    return frozenset(re.sub(r"\s|BL$|블록$", "", b.upper()).replace("블록", "") for b in BLOCK_RE.findall(x["n"] + " " + x["a"]))
+
+
+def _zones(x):
+    """지구·동 이름 조각: '수원당수 공공주택지구', '당수1지구', '당수동' → {'당수'} (시 이름·숫자는 뗀다)"""
+    t = x["n"] + " " + x["a"]
+    city = {c[:-1] for c in re.findall(r"(\S{2,}시)\s", x["a"])} | {c[:2] for c in re.findall(r"(\S{2,}시)\s", x["a"])}
+    raw = re.findall(r"(\S+?)\s*(?:공공주택지구|택지개발지구|도시개발구역|지구)", t) + re.findall(r"(\S{2,}?)동(?:[\s,)]|$)", x["a"])
+    out = set()
+    for w in raw:
+        w = re.sub(r"\d+$", "", re.sub(r"[^가-힣\d]", "", w))
+        for c in city:
+            if w.startswith(c) and len(w) > len(c) + 1:
+                w = w[len(c):]
+        if len(w) >= 2:
+            out.add(w)
+    return out
+
+
+def _clean(n):
+    return re.sub(r"\s+", " ", NOISE_RE.sub(" ", n)).strip(" -")
 
 
 def group_apply(items, order):
-    """한 단지를 공급 방식별로 나눠 같은 날 낸 공고(공공분양+지분적립형, 국민+민영, 공공분양+신혼희망타운 등)를 묶는다.
-    같은 주소·같은 공고일·같은 블록(단지) 번호면 한 단지로 본다. 1단지·2단지, S-5·S-6블록처럼 번호가 다르면 따로.
-    묶인 공고에는 grp(대표 공고 번호: 가장 진행 중인 것)와 lab(서로 다른 부분, 예: '지분적립형 분양주택')을 붙인다."""
-    g = defaultdict(list)
-    for x in items:
-        if x.get("rm"):
-            continue  # 무순위·잔여세대는 따로 보인다
-        blocks = tuple(sorted(b.replace(" ", "").upper() for b in BLOCK_RE.findall(x["n"] + " " + x["a"])))
-        g[(re.sub(r"\s+", "", x["a"]), x["pb"], blocks, bool(x.get("rent")))].append(x)
-    for L in g.values():
+    """한 단지에 공고가 여러 개면 묶는다. 묶인 공고에 grp(대표 공고 번호)·lab(탭 이름)·gn(단지 이름)을 붙인다.
+    1) 같은 날 공급 방식별로 나눈 공고: 같은 주소·같은 공고일·같은 블록 (공공분양+지분적립형, 국민+민영 …)
+    2) 같은 블록의 다른 날 공고: 사전청약 → 본청약, 추가모집·잔여세대 — 같은 시군구·같은 블록 번호·같은 지구 이름
+    3) 같은 단지 이름의 다른 날 공고(민간임대 반복 모집 등): 같은 시군구·같은 이름
+    1단지·2단지, S-5·S-6블록처럼 번호가 다르면 따로. 무순위·잔여세대(줍줍) 목록은 따로 둔다."""
+    xs = [x for x in items if not x.get("rm")]
+    par = list(range(len(xs)))
+
+    def find(i):
+        while par[i] != i:
+            par[i] = par[par[i]]
+            i = par[i]
+        return i
+
+    def join(L):
+        for k in L[1:]:
+            par[find(k)] = find(L[0])
+    keys = defaultdict(list)
+    for i, x in enumerate(xs):
+        b, rent = _blocks(x), bool(x.get("rent"))
+        keys[("day", re.sub(r"\s+", "", x["a"]), x["pb"], b, rent)].append(i)
+        if b and x.get("g"):
+            for z in _zones(x):
+                keys[("blk", x["g"], b, z, rent)].append(i)
+        if x.get("g"):
+            keys[("name", x["g"], re.sub(r"\s|\(.*?\)", "", _clean(x["n"])), b, rent)].append(i)  # 블록이 다르면(1BL·2BL) 따로
+    for L in keys.values():
+        if len(L) > 1:
+            join(L)
+    groups = defaultdict(list)
+    for i, x in enumerate(xs):
+        groups[find(i)].append(x)
+    for L in groups.values():
         if len(L) < 2:
             continue
-        names = [x["n"] for x in L]
-        pre = os.path.commonprefix(names)
-        suf = os.path.commonprefix([n[::-1] for n in names])[::-1]
-        if not re.search(r"[\s()]$", pre):  # 낱말 중간에서 자르지 않게
+        lead = min(L, key=lambda x: (order[x["st"]], "" if True else "", -int(x["pb"].replace("-", "") or 0), -x.get("hh", 0)))
+        same = [x for x in L if x["pb"] == lead["pb"]]
+        many_days = len({x["pb"] for x in L}) > 1
+        sup = {x["no"]: (SUPPLY_RE.search(x["n"]).group(0).strip("()") if SUPPLY_RE.search(x["n"]) else "") for x in L}
+        many_sup = len(set(sup.values())) > 1
+        # 단지 이름: 같은 날 공고끼리 앞부분이 같으면 그 부분, 아니면 대표 공고 이름에서 사전청약·공급 방식 같은 말을 뺀 것
+        names = [_clean(x["n"]) for x in same]
+        pre = os.path.commonprefix(names) if len(same) > 1 else names[0]
+        if len(same) > 1 and not re.search(r"[\s()]$", pre):
             pre = pre[:max(pre.rfind(" "), pre.rfind("("), pre.rfind(")")) + 1]
-        if suf and not re.match(r"^[\s()]", suf):
-            cut = [i for i, ch in enumerate(suf) if ch in " ()"]
-            suf = suf[cut[0]:] if cut else ""
-        lead = min(L, key=lambda x: (order[x["st"]], -x.get("hh", 0)))
-        base = re.sub(r"[\s(]+$", "", pre).strip() or re.sub(
-            r"\s+", " ", re.sub(r"신혼희망타운|공공분양주택|공공분양|분양주택|지분적립형|\((?:본청약|국민|민영)\)|\(\s*\)", " ", lead["n"])).strip()
+        base = re.sub(r"[\s(]+$", "", pre).strip()
+        if len(same) > 1 or not base:
+            base = base or _clean(lead["n"])
+        base = re.sub(r"\s+", " ", SUPPLY_RE.sub(" ", base)).strip() if many_sup else base
+        base = base.rstrip(" (") or lead["n"]
         for x in L:
-            lab = x["n"][len(pre):len(x["n"]) - len(suf) if suf else None].strip(" ()") or x["n"]
-            lab += ")" * max(0, lab.count("(") - lab.count(")"))
-            if not pre:  # 앞부분 이름이 서로 다르면(서울공릉지구 / 서울공릉) 공급 방식만 뽑는다
-                m = re.search(r"신혼희망타운(?:\(공공분양\))?|지분적립형\s*분양주택|토지임대부\s*분양주택|공공분양주택|\((?:국민|민영)\)", x["n"])
-                lab = (m.group(0)[1:-1] if m.group(0).startswith("(") else m.group(0)) if m else lab
-            x.update({"grp": lead["no"], "lab": lab, "gn": base})
+            parts = []
+            if many_sup and sup[x["no"]]:
+                parts.append(sup[x["no"]] + (")" if sup[x["no"]].count("(") > sup[x["no"]].count(")") else ""))
+            if many_days:
+                ph = PHASE_RE.search(x["n"])
+                parts.append(((re.sub(r"\s", "", ph.group(0)).replace("추가입주자", "추가모집").replace("잔여", "잔여세대").replace("세대세대", "세대") + " ") if ph else "")
+                             + f'{x["pb"][2:4]}.{int(x["pb"][5:7])} 공고')
+            if not parts:  # 같은 날, 공급 방식 말이 없을 때: 이름에서 서로 다른 부분
+                d = x["n"][len(os.path.commonprefix([y["n"] for y in same])):].strip(" ()")
+                parts.append(d or x["n"])
+            x.update({"grp": lead["no"], "lab": " · ".join(parts), "gn": base})
+        labs = [x["lab"] for x in L]
+        for x in L:  # 같은 달 공고가 둘이면 날짜까지
+            if labs.count(x["lab"]) > 1 and many_days:
+                x["lab"] = x["lab"].replace(f'{x["pb"][2:4]}.{int(x["pb"][5:7])} 공고', f'{x["pb"][2:4]}.{int(x["pb"][5:7])}.{int(x["pb"][8:10])} 공고')
 
 
 def build_apply(regions, dongs, asof):

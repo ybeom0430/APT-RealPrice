@@ -172,7 +172,7 @@ h2{font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0}
 .seg{display:inline-flex;background:#EDEFF2;border-radius:10px;padding:3px;gap:2px}
 .seg button{border:0;background:none;border-radius:8px;padding:5px 11px;color:var(--ink2);font-size:13px;cursor:pointer;min-height:32px;white-space:nowrap}
 .seg button.on{background:#fff;color:var(--teal-dk);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-.aptab{display:flex;width:100%;margin:10px 0 2px}.aptab a{flex:1 1 0;border-radius:8px;padding:6px 8px;color:var(--ink2);font-size:13.5px;line-height:1.3;text-decoration:none;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;word-break:keep-all}
+.aptab{display:flex;flex-wrap:wrap;width:100%;margin:10px 0 2px}.aptab a{flex:1 1 0;min-width:96px;border-radius:8px;padding:6px 8px;color:var(--ink2);font-size:13.5px;line-height:1.3;text-decoration:none;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;word-break:keep-all}
 .aptab a.on{background:#fff;color:var(--teal-dk);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}.aptab a small{font-size:12px;color:var(--ink3);font-weight:500}
 .gcnt{display:inline-block;font-size:11px;font-weight:700;color:var(--teal-dk);background:#E6F4F5;border-radius:5px;padding:1px 5px;margin-left:5px;vertical-align:1px}
 .dpk{position:relative;display:inline-block}
@@ -791,7 +791,7 @@ function drawMap() {
     const grp = apGroup(x), foc = grp.some(y => y.no === apFocus);
     if (!foc && (rentM ? !x.rent : !!x.rent)) return;  // 민간임대 공고는 임대 탭에서만
     const sub = grp.some(apSub) || foc; if (!sub && (lv > (tradeOff ? 8 : 6) || !grp.some(apLive))) return;
-    const lo1 = grp.flatMap(y => y.m || []).map(m => m.p).filter(Boolean), [tag, cls] = subTag(x);
+    const lo1 = apSame(x).flatMap(y => y.m || []).map(m => m.p).filter(Boolean), [tag, cls] = subTag(x);
     if (!sub) return mapTag(`<span class="sd past">${tag}</span><b>${esc(cleanN(x.n.replace(/\(.*$/, "")))}</b>${lo1.length ? `<span class="sp">분양가 ${short(Math.min(...lo1))}~</span>` : ""}`, la, lo, () => { location.hash = `#/a/${x.no}`; }, "sub pre");
     mapTag(`<span class="sd ${cls}">${tag}</span><b>${esc(cleanN(x.n.replace(/\(.*$/, "")))}</b><span class="sp">${lo1.length ? short(Math.min(...lo1)) + "~ · " : ""}${esc(x.ch === "민간참여" ? "공공" : x.ch || "")}${approx ? " · 대략 위치" : ""}</span>`, la, lo, () => { location.hash = `#/a/${x.no}`; }, `sub ${foc ? "on" : bun ? "hi" : ""}`); });
   if (placePin) mapTag(esc(placePin[2]), placePin[0], placePin[1], () => {}, "pin hi");
@@ -1099,13 +1099,14 @@ const priceRange = m => { const ps = m.map(x => x.p).filter(Boolean); if (!ps.le
 const crText = (c, lo = "1순위 미달") => c == null ? "" : c < 1 ? lo : `${c >= 100 ? Math.round(c) : c.toFixed(c >= 10 ? 1 : 2)} : 1`;
 const rateTxt = r => !r || r === "-" ? "-" : /△/.test(r) ? `미달 ${r.replace(/[^\d]/g, "")}` : `${(+r) >= 100 ? Math.round(+r) : (+r).toFixed(2)} : 1`;
 /* 한 단지를 공급 방식별로 나눠 낸 공고(공공분양+지분적립형, 국민+민영 등)는 grp로 묶여 온다 → 목록·지도에선 한 줄·한 표시로 */
-const apGroup = x => x.grp && applyData ? applyData.filter(y => y.grp === x.grp).sort((a, b) => (b.no === b.grp) - (a.no === a.grp)) : [x];
+const apGroup = x => x.grp && applyData ? applyData.filter(y => y.grp === x.grp).sort((a, b) => (b.no === b.grp) - (a.no === a.grp) || b.pb.localeCompare(a.pb)) : [x];
+const apSame = x => { const g = apGroup(x), b = g.find(isLead) || x; return g.filter(y => y.pb === b.pb); };  // 같은 날 낸 공고만(세대·분양가 합산용 — 사전청약·추가모집은 같은 집이라 더하면 안 됨)
 const isLead = x => !x.grp || x.grp === x.no;
 function groupRows(L) {
   const seen = new Set(), out = [];
   L.forEach(x => { if (!x.grp) return out.push(x); if (seen.has(x.grp)) return; seen.add(x.grp);
-    const mem = L.filter(y => y.grp === x.grp), b = mem.find(isLead) || x;  // 날짜·상태는 대표 공고(가장 먼저 진행되는 것) 기준
-    out.push(mem.length < 2 ? x : { ...b, n: b.gn, hh: mem.reduce((a, y) => a + (y.hh || 0), 0), m: mem.flatMap(y => y.m || []), cr: null, gc: mem.length }); });
+    const mem = L.filter(y => y.grp === x.grp), b = mem.find(isLead) || x, same = mem.filter(y => y.pb === b.pb);  // 날짜·상태는 대표 공고 기준
+    out.push(mem.length < 2 ? x : { ...b, n: b.gn, hh: same.reduce((a, y) => a + (y.hh || 0), 0), m: same.flatMap(y => y.m || []), cr: same.length > 1 ? null : b.cr, gc: mem.length }); });
   return out;
 }
 function applyRows(L, showRegion) {
@@ -1119,6 +1120,7 @@ async function viewApply(no) {
   const ap = await loadApply(), x = ap.find(a => a.no === no);
   if (!x) { show(`<div class="msg">공고를 찾을 수 없어요. <a href="#/">처음으로</a></div>`); return; }
   const reg = byCode[x.g];
+  const lead0 = x.grp ? ap.find(a => a.no === x.grp) : null, oldAp = lead0 && lead0.pb > x.pb ? lead0 : null;  // 사전청약처럼 예전 공고를 보는 중
   document.title = `${x.n} 분양 · 집도장`;
   focusApply(x);
   const steps = x.rent ? [["청약 접수", x.rb && `${x.rb}${x.re && x.re !== x.rb ? " ~ " + x.re : ""}`], ["계약", x.cb && `${x.cb}${x.ce && x.ce !== x.cb ? " ~ " + x.ce : ""}`]].filter(z => z[1]) : [["특별공급", x.sp], ["1순위~ 청약", x.rb && `${x.rb}${x.re && x.re !== x.rb ? " ~ " + x.re : ""}`], ["계약", x.cb && `${x.cb}${x.ce && x.ce !== x.cb ? " ~ " + x.ce : ""}`]].filter(z => z[1]);
@@ -1133,13 +1135,13 @@ async function viewApply(no) {
     <div class="crumb">${backBtn("#/bunyang")}<a href="#/">수도권</a><span>›</span>${reg ? `<a href="#/m/${reg.code}">${esc(reg.name)}</a>` : `<span>${esc(x.sido)}</span>`}<span>›</span><span>분양</span></div>
     <h1>${esc(x.grp ? x.gn : x.n)}</h1>
     ${x.grp ? `<div class="seg aptab">${apGroup(x).map(y => `<a href="#/a/${y.no}" class="${y.no === x.no ? "on" : ""}">${esc(y.lab)}<small>${y.hh ? y.hh.toLocaleString() + "세대" : ""}</small></a>`).join("")}</div>
-    <p class="sub" style="margin-top:4px">한 단지를 공급 방식별로 따로 공고했어요. 위에서 골라 보세요.</p>` : ""}
+    <p class="sub" style="margin-top:4px">${oldAp ? `<b style="color:#B25E00">지금 보는 건 예전 공고예요.</b> 최신 내용은 '${esc(oldAp.lab)}' 탭에서 보세요.` : apSame(x).length === apGroup(x).length ? "한 단지를 공급 방식별로 따로 공고했어요. 위에서 골라 보세요." : "같은 단지의 공고가 여러 개예요(사전청약·본청약·추가모집 등). 위에서 골라 보세요."}</p>` : ""}
     <p class="sub">${esc(x.a)}</p><p class="sub" id="apx" style="color:#B25E00;margin-top:-4px"></p>
     <p class="facts">${[x.hh ? `<b class="num">${x.hh.toLocaleString()}</b>세대 공급` : "", x.mv ? `입주 <b class="num">${x.mv.slice(0, 4)}.${x.mv.slice(4)}</b> 예정` : "", x.kind ? esc(x.kind) : "", x.cap ? "분양가상한제" : ""].filter(Boolean).map(v => `<span>${v}</span>`).join("<i></i>")}</p>
     <p class="facts sm">${[x.bc ? `시공 ${esc(x.bc)}` : "", x.by ? `시행 ${esc(x.by)}` : "", `<a href="${esc(x.url)}" target="_blank" rel="noopener">청약홈 공고 ↗</a>`, x.hp && /^https?:/.test(x.hp) ? `<a href="${esc(x.hp)}" target="_blank" rel="noopener">분양 홈페이지 ↗</a>` : ""].filter(Boolean).map(v => `<span>${v}</span>`).join("<i></i>")}</p>
     <div class="hero"><span class="lbl">지금 단계 · 신청: <b style="color:var(--ink)">${(CH[x.ch] || CH["청약홈"])[0]}</b>${x.ch === "LH" ? ` <a href="https://apply.lh.or.kr" target="_blank" rel="noopener" style="color:var(--teal-dk)">apply.lh.or.kr ↗</a>` : x.ch === "청약홈" || x.ch === "민간임대" ? ` <a href="https://www.applyhome.co.kr" target="_blank" rel="noopener" style="color:var(--teal-dk)">applyhome.co.kr ↗</a>` : " (공고문에서 신청처 확인)"}</span><div class="price" style="font-size:30px">${stName(x)}</div>
       <div class="tl">${steps.map(([k, v]) => { const d = v.slice(0, 10), past = d < today; return `<div class="${past ? "past" : ""}"><span>${k}</span><b class="num">${v.replace(/-/g, ".")}</b></div>`; }).join("")}</div></div>
-    ${p84 && near && !x.rent ? `<div class="brief"><h3>주변 새 아파트와 비교</h3><ul><li>이 단지 84㎡ 최고 분양가는 <b>${won(p84)}</b>이에요. ${esc(reg.name)}에서 ${near.y0}년 이후 준공한 아파트 ${near.n}곳의 84㎡ 최근 거래가 중간값은 <b>${won(Math.round(near.v))}</b>로, 분양가가 <b class="${p84 > near.v ? "up" : "dn"}">${Math.abs((p84 / near.v - 1) * 100).toFixed(0)}% ${p84 > near.v ? "높아요" : "낮아요"}</b>.</li><li>입지·브랜드·입주 시기가 달라 단순 비교는 참고용이에요. 단지별 시세는 <a href="#/r/${reg.code}">${esc(reg.name)} 단지 목록</a>에서 볼 수 있어요.</li></ul></div>` : ""}
+    ${p84 && near && !x.rent && !oldAp ? `<div class="brief"><h3>주변 새 아파트와 비교</h3><ul><li>이 단지 84㎡ 최고 분양가는 <b>${won(p84)}</b>이에요. ${esc(reg.name)}에서 ${near.y0}년 이후 준공한 아파트 ${near.n}곳의 84㎡ 최근 거래가 중간값은 <b>${won(Math.round(near.v))}</b>로, 분양가가 <b class="${p84 > near.v ? "up" : "dn"}">${Math.abs((p84 / near.v - 1) * 100).toFixed(0)}% ${p84 > near.v ? "높아요" : "낮아요"}</b>.</li><li>입지·브랜드·입주 시기가 달라 단순 비교는 참고용이에요. 단지별 시세는 <a href="#/r/${reg.code}">${esc(reg.name)} 단지 목록</a>에서 볼 수 있어요.</li></ul></div>` : ""}
     ${(() => { const ms = x.m.filter(m => m.g || m.s), G = ms.reduce((a, m) => a + (m.g || 0), 0), Q1 = ms.reduce((a, m) => a + (m.q1 || 0), 0), Q2 = ms.reduce((a, m) => a + (m.q2 || 0), 0),
         S = ms.reduce((a, m) => a + (m.s || 0), 0), SQ = ms.reduce((a, m) => a + (m.sq || 0), 0), hasG = ms.some(m => m.q1 != null);
       if (!ms.length) return `<section class="card"><div class="card-h"><h2>청약 경쟁률</h2></div><p class="sub" style="margin:0">${x.st === "청약 예정" ? "청약 접수가 끝나면 경쟁률이 나와요." : "청약홈 경쟁률 자료에 이 공고가 아직 없어요."}</p></section>`;
