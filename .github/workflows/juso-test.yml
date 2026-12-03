@@ -26,5 +26,5 @@ jobs:
           javac -encoding UTF-8 -cp ADSClient-1.1.jar JusoFetch.java
           java -cp ADSClient-1.1.jar:. JusoFetch "$CNTC" "$FROM" "$TO" /tmp/juso || true
           find /tmp/juso -type f | head -40
-          for f in $(find /tmp/juso -type f -name '*.ZIP' -o -type f -name '*.zip' | head -3); do unzip -o -q "$f" -d "${f%.*}_x"; done
-          for f in $(find /tmp/juso -type f \( -name '*.TXT' -o -name '*.txt' \) | head -4); do echo "== $f $(wc -l < "$f")줄"; head -3 "$f" | iconv -f cp949 -t utf-8 2>/dev/null || head -3 "$f"; done
+          for f in $(find /tmp/juso -type f \( -name '*.ZIP' -o -name '*.zip' \) | sort | head -1); do unzip -o -q "$f" -d "${f%.*}_x"; ls -la "${f%.*}_x"; done
+          for f in $(find /tmp/juso -type f \( -name '*.TXT' -o -name '*.txt' -o -name '*.dbf' \) | sort); do echo "== $f $(wc -l < "$f")줄"; head -c 600 "$f" | iconv -f cp949 -t utf-8 -c | head -3; echo; done
