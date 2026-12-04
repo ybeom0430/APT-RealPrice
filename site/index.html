@@ -254,7 +254,7 @@ details.foot summary{cursor:pointer;font-weight:700;color:var(--ink2);list-style
 .src{font-size:11.5px;color:var(--ink3);margin:8px 0 0;text-align:right} .src a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 /* 홈 */
 .home{max-width:960px;margin:0 auto}
-.tr-top{margin:6px 0 16px} .tr-top h1{font-size:26px;margin:0 0 6px} .tr-top .say{font-size:15px;color:var(--ink2);margin:0;word-break:keep-all} .tr-top .say b{color:var(--ink)}
+.tr-top{margin:6px 0 16px} .tr-top h1{font-size:26px;margin:0 0 6px} .tr-h{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap} .tr-h .seg{margin-bottom:6px} .tr-top .say{font-size:15px;color:var(--ink2);margin:0;word-break:keep-all} .tr-top .say b{color:var(--ink)}
 .hm-top{padding:8px 0 4px} .hm-top .dt{font-size:13px;font-weight:700;color:var(--teal-dk)}
 .hm-top h1{font-size:30px;line-height:1.35;margin:6px 0 16px;letter-spacing:-.6px;word-break:keep-all} .hm-top h1 .num{color:var(--teal)}
 .hm-q{display:flex;align-items:center;gap:10px;width:100%;height:54px;border:1.5px solid var(--line);border-radius:14px;background:#fff;padding:0 16px;font-size:16px;color:var(--ink3);cursor:text;text-align:left;font-family:inherit}
@@ -414,7 +414,7 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
 </head>
 <body>
 <header class="top">
-  <a class="logo" href="#/" aria-label="집도장 처음으로"><span class="mark" aria-hidden="true">집</span><span class="txt">집도장</span><span class="tag">수도권 아파트 실거래가</span></a>
+  <a class="logo" href="#/" aria-label="집도장 처음으로"><span class="mark" aria-hidden="true">집</span><span class="txt">집도장</span><span class="tag" id="tagline">아파트 실거래가</span></a>
   <nav class="ttabs" id="ttabs" aria-label="보기 선택"><a href="#/" data-t="home" class="on">홈</a><a href="#/map" data-t="map">지도</a><a href="#/bunyang" data-t="bun" class="bun">분양</a></nav>
   <div class="sch" id="tsch"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="단지·지하철역·학교·주소 (예: 지제역)" autocomplete="off" aria-label="검색"><div class="sug"></div></div>
   <span class="asof num" id="asof"></span>
@@ -448,7 +448,22 @@ const KAKAO_KEY = "6e49006244497ee32a695633cfa8030f";
 const $ = (s, el = document) => el.querySelector(s);
 const pv = $("#pv"), panel = $("#panel");
 const cache = {};
-const SIDO = ["서울", "경기", "인천"];
+/* 시·도 목록: 자료(regions.json)에 있는 시·도만, 이 순서로. 전체 범위 이름(SCOPE)도 여기서 정한다 */
+const SIDO_ORDER = ["서울", "경기", "인천", "부산", "대구", "광주", "대전", "울산", "세종", "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주"];
+const SIDO = [];
+let SCOPE = "수도권";
+function setSidos(regions) {
+  const have = new Set(regions.map(r => r.sido));
+  SIDO.splice(0, SIDO.length, ...SIDO_ORDER.filter(s => have.has(s)), ...[...have].filter(s => !SIDO_ORDER.includes(s)));
+  SCOPE = SIDO.length > 9 ? "전국" : SIDO.length > 3 ? "수도권·광역시" : "수도권";
+  // 시장 흐름 그래프·순위는 묶음(수도권 / 광역시 / 도)별로 — 한 그래프에 선이 너무 많아지지 않게
+  GROUPS.splice(0, GROUPS.length, ...[["cap", "수도권", ["서울", "경기", "인천"]], ["met", "광역시", ["부산", "대구", "광주", "대전", "울산", "세종"]],
+    ["do", "도", ["강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주"]]].map(([k, l, L]) => [k, l, L.filter(x => have.has(x))]).filter(g => g[2].length));
+  GROUPS.forEach(([, , L]) => L.forEach((sd, i) => { SC[sd] = PAL[i % PAL.length]; }));
+}
+const GROUPS = [], PAL = ["#0E7C86", "#22252A", "#D08A1E", "#7B5EA7", "#E5383B", "#3B82C4", "#6B8E23", "#B5651D"];
+let trGroup = "cap";
+const grpSidos = () => (GROUPS.find(g => g[0] === trGroup) || GROUPS[0] || [, , SIDO])[2];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const mobile = () => matchMedia("(max-width:1023px)").matches;
 
@@ -711,7 +726,7 @@ async function viewHighs(day, code, sd) {
   const md_ = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`, reg = byCode[code];
   const all = recent.items.filter(x => x.k === day && x.h && !x.x && byCode[x.g]);
   const L = all.filter(x => (!code || x.g === code) && (!sd || byCode[x.g].sido === sd));
-  const title = reg ? reg.name : sd || "수도권";
+  const title = reg ? reg.name : sd || SCOPE;
   document.title = `${title} 신고가 ${md_(day)} · 집도장`;
   const pct = x => x.pv ? (x.v / x.pv - 1) * 100 : null;
   const sorter = hiSort === "price" ? (a, b) => b.v - a.v : hiSort === "date" ? (a, b) => b.dt - a.dt : (a, b) => (pct(b) ?? -1) - (pct(a) ?? -1);
@@ -729,7 +744,7 @@ async function viewHighs(day, code, sd) {
       ${days.length > 1 ? dayPicker("hdays", days, day) : ""}
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px">
-      <div class="chips" style="margin:0">${[["", "수도권"], ...SIDO.map(k => [k, k])].map(([k, l]) => `<a class="chip ${!code && sd === k ? "on" : ""}" href="#/hi/${day}${k ? "/s/" + k : ""}">${l} <small>${k ? all.filter(x => byCode[x.g].sido === k).length : all.length}</small></a>`).join("")}${reg ? `<span class="chip on">${esc(reg.name)}</span>` : ""}</div>
+      <div class="chips" style="margin:0">${[["", SCOPE], ...SIDO.map(k => [k, k])].map(([k, l]) => `<a class="chip ${!code && sd === k ? "on" : ""}" href="#/hi/${day}${k ? "/s/" + k : ""}">${l} <small>${k ? all.filter(x => byCode[x.g].sido === k).length : all.length}</small></a>`).join("")}${reg ? `<span class="chip on">${esc(reg.name)}</span>` : ""}</div>
       <select id="hsort" aria-label="정렬"><option value="pct">상승률 높은 순</option><option value="price">가격 높은 순</option><option value="date">계약일 최근 순</option></select>
     </div>
     ${!code && order.length > 1 ? `<div class="gochips" style="margin-top:12px">${order.map(g => `<a href="#/hi/${day}/${g}">${esc(byCode[g].name)} <small style="color:var(--up);font-weight:700">${groups[g].length}</small></a>`).join("")}</div>` : ""}
@@ -1032,7 +1047,7 @@ async function viewRental(code) {
 async function viewPlace(la, lo, name) {
   document.title = `${name} 주변 · 집도장`;
   const up = mode === "bun" ? "#/map/bun" : "#/map";
-  show(`<div class="crumb">${backBtn(up)}<a href="${up}">수도권</a><span>›</span><span>검색</span></div><h1>${esc(name)} 주변</h1><div class="msg">불러오는 중…</div>`);
+  show(`<div class="crumb">${backBtn(up)}<a href="${up}">${SCOPE}</a><span>›</span><span>검색</span></div><h1>${esc(name)} 주변</h1><div class="msg">불러오는 중…</div>`);
   await mapReady; await loadApply();
   placePin = [la, lo, name]; apFocus = ""; focusSeq = "";
   map.setLevel(5); map.setCenter(new kakao.maps.LatLng(la, lo)); drawMap();
@@ -1048,7 +1063,7 @@ async function viewPlace(la, lo, name) {
     <div class="plist">${cx.length ? cx.slice(0, 60).map(([d, c]) => `<a href="#/c/${c[3]}/${encodeURIComponent(c[4])}"><span><b>${esc(c[2])}</b><small>${esc(byCode[c[3]]?.name || "")} ${esc(c[9] || "")}${c[8] ? ` · ${c[8].toLocaleString()}세대` : ""} · ${dist(d)}</small></span><span class="r num"><b>${short(c[5])}</b><small>최근 ${sqp(c[6])}</small></span></a>`).join("") : `<div class="msg">1km 안에 거래된 아파트가 없어요.</div>`}</div></section>`;
   const secB = `<section class="card"><div class="card-h"><h2>분양·입주 예정</h2><span class="sub" style="margin:0">반경 2km · ${locs.length}곳</span></div>
     ${locs.length ? applyRows(locs.map(([, x]) => x), true) : `<div class="msg">2km 안에 분양 중이거나 입주 예정인 단지가 없어요.</div>`}</section>`;
-  show(`<div class="crumb">${backBtn(up)}<a href="${up}">수도권</a><span>›</span><span>검색</span></div>
+  show(`<div class="crumb">${backBtn(up)}<a href="${up}">${SCOPE}</a><span>›</span><span>검색</span></div>
     <h1>${esc(name)} 주변</h1><p class="sub">지도에 검은 표시가 검색한 곳이에요. 거리는 직선거리예요.</p>
     ${mode === "bun" ? secB + secA : secA + secB}`);
 }
@@ -1056,7 +1071,7 @@ async function viewPlace(la, lo, name) {
 async function boot() {
   try {
     [regions, meta] = await Promise.all([getJSON("data/regions.json"), getJSON("data/meta.json")]);
-    regions.forEach(r => (byCode[r.code] = r));
+    regions.forEach(r => (byCode[r.code] = r)); setSidos(regions);
     $("#asof").textContent = `${ymd(meta.asof)} 계약분까지`;
     route();
   } catch (e) { fail(); }
@@ -1103,7 +1118,7 @@ function route() {
   else if (H === "map" && h[1] === "rent") setMode("rent");
   else if ((H === "c" && !keepRent) || H === "s" || H === "p") setMode("deal");
   keepRent = false;
-  if (H === "trend") { viewTrend(); if (mobile()) setSnap("half"); return; }
+  if (H === "trend") { if (h[1] && GROUPS.some(g => g[0] === h[1])) trGroup = h[1]; viewTrend(); if (mobile()) setSnap("half"); return; }
   if (H === "hi") { setLayout("home", true); viewHighs(h[1] || "", h[2] === "s" ? "" : h[2] || "", h[2] === "s" ? decodeURIComponent(h[3] || "") : ""); return; }
   if (H === "m" && h[1] === "s" && SIDO.includes(decodeURIComponent(h[2] || ""))) { viewSido(decodeURIComponent(h[2])); return; }
   if (H === "m" && isLocal(h[1])) { location.replace(`#/map/r/${h[1]}${h[2] ? "/" + h[2] : ""}`); return; }
@@ -1298,7 +1313,7 @@ async function viewBunyang() {
   draw();
 }
 
-const SC = { 서울: "#0E7C86", 경기: "#22252A", 인천: "#D08A1E" };
+const SC = { 서울: "#0E7C86", 경기: "#22252A", 인천: "#D08A1E" };  // setSidos에서 시·도마다 채운다
 function trendFig(el, series, colors, opt = {}) {  // series: {이름: [36개월 값|null]} · opt: 거래량처럼 다른 단위일 때
   const fmtA = opt.axis || wonS, fmtT = opt.tip || won, what = opt.what || "84㎡ 중간값", ok = p => opt.zero ? p != null : !!p;
   mountFig(el, (W, H) => {
@@ -1340,10 +1355,10 @@ async function mountVol() {
   const nav = $("#vnav"), fig = $("#hv"); if (!nav || !fig) return;
   const S = volSel, sv = meta.sv || {}, chips = (L, on, key) => `<div class="chips vrow">${L.map(([v, t]) => `<button class="chip ${v === on ? "on" : ""}" data-${key}="${esc(v)}">${esc(t)}</button>`).join("")}</div>`;
   const sum = rs => meta.months.map((_, i) => rs.reduce((a, r) => a + ((r.vol || [])[i] || 0), 0));
-  let rows = chips([["", "수도권"], ...["서울", "경기", "인천"].map(k => [k, k])], S.sd, "sd");
+  let rows = chips([["", (GROUPS.find(g => g[0] === trGroup) || [, SCOPE])[1]], ...grpSidos().map(k => [k, k])], S.sd, "sd");
   let series, colors = SC, name = "";
   const gs = S.sd ? cityGroups(S.sd) : [], g = gs.find(x => x.k === S.g), reg = S.code && byCode[S.code];
-  if (!S.sd) series = Object.fromEntries(["서울", "경기", "인천"].filter(k => sv[k]).map(k => [k, sv[k]]));
+  if (!S.sd) series = Object.fromEntries(grpSidos().filter(k => sv[k]).map(k => [k, sv[k]]));
   else {
     rows += chips([["", `${S.sd} 전체`], ...gs.map(x => [x.k, x.multi ? gName(x) + " ›" : rName(x.rs[0])])], S.g, "g");
     if (g && g.multi) rows += chips([["", `${gName(g)} 전체`], ...g.rs.map(r => [r.code, r.name])], S.code, "code");
@@ -1421,12 +1436,16 @@ const srcFoot = (keys, note) => `<p class="srcs"><b>출처</b>${keys.map(srcLink
 const srcIn = (...keys) => `<p class="src">출처 ${keys.map(srcLink).join(" · ")}</p>`;
 
 /* 홈: 꼭 필요한 것만 — 검색, 오늘 숫자 3개, 오늘의 신고가, 다가오는 청약, 더 보기 바로가기 */
+/* 홈 숫자 칸 아래 줄: 수도권은 시·도마다, 광역시·도는 묶어서 한 칸 (누르면 시장 흐름의 그 묶음) */
+const kpiSplit = (val, href) => GROUPS.map(([k, l, L], i) => i === 0
+  ? L.map(sd => `<a href="${href(sd)}">${sd} <b class="num">${val(sd).toLocaleString()}</b></a>`).join("")
+  : `<a href="#/trend/${k}">${l} <b class="num">${L.reduce((a, sd) => a + val(sd), 0).toLocaleString()}</b></a>`).join("");
 let homeTop = "jump", homeBand = "", homeReg = (() => { try { return localStorage.getItem("hmReg") || ""; } catch (e) { return ""; } })();  // 지역: "" | "s:서울" | 시군구 코드
 /* 가격대: 20~30대가 많이 보는 기준 — 6억(보금자리론 등 대출 기준선), 12억 */
 const BANDS = [["", "전체"], ["a", "6억 이하"], ["b", "6~12억"], ["c", "12억 초과"]];
 const inBand = (v, b) => !b || (b === "a" ? v <= 60000 : b === "b" ? v > 60000 && v <= 120000 : v > 120000);
 async function viewHome() {
-  document.title = "집도장 · 수도권 아파트 실거래가";
+  document.title = `집도장 · ${SCOPE} 아파트 실거래가`;
   let recent; try { recent = await getJSON("data/recent.json"); } catch (e) { return fail(); }
   const ap = await loadApply(), DD = await getDays();
   const days = [...new Set([...Object.keys(DD), ...recent.items.map(x => x.k)])].sort().reverse();
@@ -1439,19 +1458,19 @@ async function viewHome() {
   show(`<div class="home-wrap"><div class="home">
     <div class="hm-top">
       <span class="dt">${has ? `${md_(day)} 국토교통부 공개분` : `${ymd(meta.asof)} 계약분까지`}</span>
-      <h1>${has ? `수도권 아파트 거래 <span class="num">${S.ok.length.toLocaleString()}건</span>이<br>새로 신고됐어요` : `지난 7일, 수도권 아파트<br><span class="num">${meta.n7.toLocaleString()}건</span>이 거래됐어요`}</h1>
+      <h1>${has ? `${SCOPE} 아파트 거래 <span class="num">${S.ok.length.toLocaleString()}건</span>이<br>새로 신고됐어요` : `지난 7일, ${SCOPE} 아파트<br><span class="num">${meta.n7.toLocaleString()}건</span>이 거래됐어요`}</h1>
       <button class="hm-q" id="hmq" type="button"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>단지 이름, 동네, 지하철역으로 찾기</button>
       <div class="hm-k">
         <div><a class="hk-main" href="${has ? `#/hi/${day}` : "#/trend"}"><span>신고가</span><b class="num" style="color:var(--up)">${(has ? S.H.length : meta.h7).toLocaleString()}</b><small>건</small></a>
-          <p class="hk-sd">${SIDO.map(sd => `<a href="${has ? `#/hi/${day}/s/${encodeURIComponent(sd)}` : `#/m/s/${sd}`}">${sd} <b class="num">${(has ? S.ok.filter(x => x.h && byCode[x.g]?.sido === sd).length : (meta.n7s?.[sd] || [0, 0])[1]).toLocaleString()}</b></a>`).join("")}</p></div>
+          <p class="hk-sd">${kpiSplit(sd => has ? S.ok.filter(x => x.h && byCode[x.g]?.sido === sd).length : (meta.n7s?.[sd] || [0, 0])[1], sd => has ? `#/hi/${day}/s/${encodeURIComponent(sd)}` : `#/m/s/${sd}`)}</p></div>
         <div><a class="hk-main" href="#/trend"><span>지난 7일 거래</span><b class="num">${meta.n7.toLocaleString()}</b><small>건</small></a>
-          <p class="hk-sd">${SIDO.map(sd => `<a href="#/m/s/${sd}">${sd} <b class="num">${meta.n7s ? (meta.n7s[sd] || [0])[0].toLocaleString() : "›"}</b></a>`).join("")}</p></div>
+          <p class="hk-sd">${kpiSplit(sd => (meta.n7s?.[sd] || [0])[0], sd => `#/m/s/${sd}`)}</p></div>
         <div><a class="hk-main" href="#/bunyang"><span>전국 청약</span><b class="num" style="color:#F06A00">${soon.length}</b><small>곳</small></a>
           <p class="hk-sd"><a href="#/bunyang">${live ? `지금 접수 <b class="num">${live}</b>` : "접수 예정"} ›</a></p></div>
       </div>
     </div>
     <div class="hm-2">
-      ${has ? `<section class="card"><div class="card-h"><h2 class="hm-h">오늘의 거래<select id="hmr" class="hm-reg" aria-label="시·도 고르기"><option value="">수도권 전체</option>${SIDO.map(sd => `<option value="${sd}">${sd}</option>`).join("")}</select><select id="hmr2" class="hm-reg" aria-label="시·군·구 고르기" hidden></select></h2><div class="seg"><button data-ht="jump" class="${homeTop === "jump" ? "on" : ""}">많이 오른 신고가</button><button data-ht="busy" class="${homeTop === "busy" ? "on" : ""}">거래 몰린 단지</button></div></div>
+      ${has ? `<section class="card"><div class="card-h"><h2 class="hm-h">오늘의 거래<select id="hmr" class="hm-reg" aria-label="시·도 고르기"><option value="">전체 지역</option>${SIDO.map(sd => `<option value="${sd}">${sd}</option>`).join("")}</select><select id="hmr2" class="hm-reg" aria-label="시·군·구 고르기" hidden></select></h2><div class="seg"><button data-ht="jump" class="${homeTop === "jump" ? "on" : ""}">많이 오른 신고가</button><button data-ht="busy" class="${homeTop === "busy" ? "on" : ""}">거래 몰린 단지</button></div></div>
         <div class="chips hm-band">${BANDS.map(([k, l]) => `<button class="chip ${k === homeBand ? "on" : ""}" data-hb="${k}">${l}</button>`).join("")}</div>
         <div id="hmt"></div><a class="more" id="hml" href="#/hi/${day}" style="display:flex;align-items:center;justify-content:center"></a></section>` : ""}
       <section class="card"><div class="card-h"><h2>다가오는 청약 <small style="font-size:13px;color:var(--ink3);font-weight:600">전국</small></h2><a href="#/bunyang" class="lnk">전체 ›</a></div>
@@ -1498,7 +1517,7 @@ async function viewHome() {
   const sel = $("#hmr"), sel2 = $("#hmr2");
   const sdOf = v => v.startsWith("s:") ? v.slice(2) : v ? byCode[v]?.sido || "" : "";
   const fill2 = sd => { sel2.hidden = !sd; if (!sd) return;
-    sel2.innerHTML = `<option value="s:${sd}">${sd} 전체</option>` + regions.filter(r => r.sido === sd && !r.lc).sort((a, b) => a.name.localeCompare(b.name, "ko")).map(r => `<option value="${r.code}">${esc(r.name)}</option>`).join(""); };
+    sel2.innerHTML = `<option value="s:${sd}">${sd} 전체</option>` + regions.filter(r => r.sido === sd).sort((a, b) => a.name.localeCompare(b.name, "ko")).map(r => `<option value="${r.code}">${esc(r.name)}</option>`).join(""); };
   const save = () => { try { localStorage.setItem("hmReg", homeReg); } catch (e) {} drawTop(); };
   if (sel) {
     if (homeReg && !SIDO.includes(sdOf(homeReg))) homeReg = "";
@@ -1511,23 +1530,23 @@ async function viewHome() {
 }
 
 async function viewTrend() {
-  document.title = "수도권 아파트 시장 흐름 · 집도장";
+  document.title = `${SCOPE} 아파트 시장 흐름 · 집도장`;
   let recent; try { recent = await getJSON("data/recent.json"); } catch (e) { return fail(); }
   const isNew = recent.mode === "new", sp = meta.sp || {};
   // 지난달(마감된 달) 84㎡ 중간값과 1년 전 비교 — 시·도별
-  const i0 = meta.months.length - 2, sg = meta.sg || {}, cmp = ["서울", "경기", "인천"].filter(k => sp[k] && sp[k][i0]).map(k => [k, sp[k][i0], sg[k]]);
+  const i0 = meta.months.length - 2, sg = meta.sg || {}, cmp = grpSidos().filter(k => sp[k] && sp[k][i0]).map(k => [k, sp[k][i0], sg[k]]);
   const lm = meta.months[i0] % 100;
   show(`
     ${scopeBar("", "")}
-    <div class="tr-top"><h1>시장 흐름</h1>
-      <p class="say">${cmp.length ? `${lm}월 84㎡ 거래가 중간값은 ${cmp.map(([k, v]) => `${k} <b>${wonS(v)}</b>`).join(", ")}. ` : ""}${Object.keys(sg).length ? `같은 단지끼리 비교한 1년 변동은 ${["서울", "경기", "인천"].filter(k => sg[k] != null).map(k => `${k} <b class="${sg[k] > 0 ? "up" : sg[k] < 0 ? "dn" : ""}">${sg[k] > 0 ? "+" : ""}${sg[k]}%</b>`).join(", ")}.` : ""}</p></div>
+    <div class="tr-top"><div class="tr-h"><h1>시장 흐름</h1>${GROUPS.length > 1 ? `<div class="seg" id="tgrp">${GROUPS.map(([k, l]) => `<button data-g="${k}" class="${k === trGroup ? "on" : ""}">${l}</button>`).join("")}</div>` : ""}</div>
+      <p class="say">${cmp.length ? `${lm}월 84㎡ 거래가 중간값은 ${cmp.map(([k, v]) => `${k} <b>${wonS(v)}</b>`).join(", ")}. ` : ""}${Object.keys(sg).length ? `같은 단지끼리 비교한 1년 변동은 ${grpSidos().filter(k => sg[k] != null).map(k => `${k} <b class="${sg[k] > 0 ? "up" : sg[k] < 0 ? "dn" : ""}">${sg[k] > 0 ? "+" : ""}${sg[k]}%</b>`).join(", ")}.` : ""}</p></div>
     <div class="hgrid">
-      <section class="card s12"><div class="card-h"><h2>84㎡ 거래가 흐름</h2><div class="lg">${Object.keys(SC).filter(k => sp[k]).map(k => `<span><i style="background:${SC[k]}"></i>${k}</span>`).join("")}</div></div>
+      <section class="card s12"><div class="card-h"><h2>84㎡ 거래가 흐름</h2><div class="lg">${grpSidos().filter(k => sp[k]).map(k => `<span><i style="background:${SC[k]}"></i>${k}</span>`).join("")}</div></div>
         ${figHTML("hp", 230)}<p class="sub" style="margin:6px 0 0;font-size:12px">월별 전용 84㎡ 거래가 중간값 · 신고 중인 이번 달 제외</p></section>
       <section class="card s12"><div class="card-h"><h2>월별 거래량 흐름</h2><div class="lg" id="vlg"></div></div>
         <div id="vnav"></div>${figHTML("hv", 210)}<p class="sub" style="margin:6px 0 0;font-size:12px">월별 매매 건수(취소 제외) · 신고 중인 이번 달 제외, 지난달은 조금 더 늘 수 있음</p></section>
       <section class="card s12"><div class="card-h"><h2>지역 순위</h2><select id="rks" aria-label="순위 기준">${RANK.map(([k, l]) => `<option value="${k}" ${k === rankKey ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-        <div class="cols3">${["서울", "경기", "인천"].map(k => `<div><h3>${k}</h3><div id="rk-${k}"></div></div>`).join("")}</div></section>
+        <div class="cols3">${grpSidos().map(k => `<div><h3>${k}</h3><div id="rk-${k}"></div></div>`).join("")}</div></section>
       ${isNew ? `<section class="card s12" id="today"></section>` : ""}
       <section class="card s12">
         <div class="card-h"><h2>${isNew ? "새로 신고된 거래" : "최근 계약된 거래"}</h2><div class="seg"><button data-hi="0" class="${!recentHi ? "on" : ""}">전체</button><button data-hi="1" class="${recentHi ? "on" : ""}">신고가</button></div></div>
@@ -1538,9 +1557,10 @@ async function viewTrend() {
         <div class="scroll"><table><thead><tr>${SUMCOLS.map(([k, l]) => `<th class="${k === "name" ? "" : "r "}sortable" data-k="${k}">${l}</th>`).join("")}</tr></thead><tbody id="sumt"></tbody></table></div></div></details>
     </div>
     <details class="foot"><summary>계산 기준</summary>계약일 기준이고 신고 기한이 30일이라 최근 거래는 더 늘어요. 취소·시세와 크게 다른 거래는 가격 계산에서 뺐어요. 신고가는 최근 3년 안 같은 평형의 이전 최고가를 넘은 거래, 1년 변동은 같은 단지끼리 비교한 변동률의 중간값이에요. 비교 단지가 적은 곳은 <span class="few">거래 적음</span>으로 표시했어요.</details>${srcFoot(["rt", "ap"])}`);
-  if (Object.keys(sp).length) trendFig($("#hp"), Object.fromEntries(Object.keys(SC).filter(k => sp[k]).map(k => [k, sp[k]])));
+  if (Object.keys(sp).length) trendFig($("#hp"), Object.fromEntries(grpSidos().filter(k => sp[k]).map(k => [k, sp[k]])));
   mountVol();
-  const drawRank = () => ["서울", "경기", "인천"].forEach(sd => {
+  if ($("#tgrp")) $("#tgrp").querySelectorAll("button").forEach(b => b.onclick = () => { trGroup = b.dataset.g; volSel.sd = ""; volSel.g = volSel.code = volSel.dong = ""; viewTrend(); });
+  const drawRank = () => grpSidos().forEach(sd => {
     const list = regions.filter(r => r.sido === sd && rv(r, rankKey) != null).sort((a, b) => rv(b, rankKey) - rv(a, rankKey));
     const mx = Math.max(...list.map(r => Math.abs(rv(r, rankKey))), 1);
     $(`#rk-${sd}`).innerHTML = list.slice(0, 10).map((r, i) => { const v = rv(r, rankKey);
@@ -1570,14 +1590,14 @@ async function viewTrend() {
   pv.querySelectorAll("[data-hi]").forEach(b => b.onclick = () => { recentHi = b.dataset.hi === "1"; shown = 8; pv.querySelectorAll("[data-hi]").forEach(x => x.classList.toggle("on", x === b)); drawRecent(); });
   $("#rm").onclick = () => { shown += 15; drawRecent(); };
   pv.querySelectorAll("th.sortable").forEach(th => th.onclick = () => { sumKey = th.dataset.k; drawSum(); });
-  drawRank(); drawRecent(); drawSum(); mountScope(); mountToday(recent.items, "수도권");
+  drawRank(); drawRecent(); drawSum(); mountScope(); mountToday(recent.items, SCOPE);
 }
 
 /* 보는 범위 고르기: 수도권 › 시·군·구 › 동 */
 let dongList = null;
 const loadDongs = async () => dongList || (dongList = await loadSearch().then(l => { const m = new Map(); l.forEach(([, , d, g]) => d && m.set(g + "|" + d, [g, d])); return [...m.values()]; }));
 const scopeBar = (code, dong, sido) => { const r = byCode[code], sd = r ? r.sido : sido;
-  const path = [`<a href="#/trend">수도권</a>`];
+  const path = [`<a href="#/trend">${SCOPE}</a>`];
   if (sd) path.push(r ? `<a href="#/m/s/${sd}">${sd}</a>` : `<b>${sd}</b>`);
   if (r) path.push(dong ? `<a href="#/m/${code}">${esc(r.name)}</a>` : `<b>${esc(r.name)}</b>`);
   if (dong) path.push(`<b>${esc(dong)}</b>`);
@@ -1727,7 +1747,7 @@ async function viewScope(code, dong) {
 const GUN = new Set(["가평", "양평", "연천"]);
 const SIDO_C0 = { 서울: [37.55, 126.99, 10], 경기: [37.42, 127.1, 11], 인천: [37.47, 126.66, 10] };
 const LOCAL = ["부산", "대구", "광주", "대전", "울산", "세종"];  // 지방 거점 도시: 지금은 지도에서만
-const isLocal = code => !!(byCode[code] && byCode[code].lc);
+const isLocal = () => false;  // 예전 "지방 거점(지도만)" 구분 — 이제 광역시도 시장 흐름까지 다 있다
 const sidoC = sd => SIDO_C0[sd] || (rs => { const c = rs.length && avgLL(rs); return c ? [c[0], c[1], sd === "세종" ? 8 : 9] : null; })(regions.filter(r => r.sido === sd));
 function cityGroups(sd) {  // 경기의 구가 있는 시(고양덕양·고양일산동…)를 '고양' 하나로 묶는다
   const L = regions.filter(r => r.sido === sd), cnt = {};
@@ -1867,7 +1887,7 @@ async function viewMapHome(h) {
   }
   show(`<h1>지도로 찾기</h1>
     <p class="sub">지역을 고르거나 지도를 움직여 보세요. 오른쪽 버튼으로 <b>실거래</b>·<b>분양</b>·<b>임대</b>를 바꿔 볼 수 있어요.</p>
-    <section class="card"><div class="sido3">${["서울", "경기", "인천"].map(sd => `<a href="#/map/s/${sd}"><b>${sd}</b><small>${sd === "경기" ? cityGroups(sd).length + "개 시·군" : regions.filter(r => r.sido === sd).length + "개 구·군"}</small></a>`).join("")}</div></section>
+    <section class="card"><div class="sido3">${SIDO.map(sd => `<a href="#/map/s/${sd}"><b>${sd}</b><small>${sd === "경기" ? cityGroups(sd).length + "개 시·군" : regions.filter(r => r.sido === sd).length + "개 구·군"}</small></a>`).join("")}</div></section>
     ${LOCAL.some(sd => regions.some(r => r.sido === sd)) ? `<section class="card"><h2 style="font-size:15px;margin:0 0 8px">지방 거점 도시 <span class="sub" style="display:inline;margin:0;font-size:12px">지도에서 단지 실거래가만 먼저 보여드려요</span></h2>
       <div class="sido3 sm">${LOCAL.filter(sd => regions.some(r => r.sido === sd)).map(sd => { const rs = regions.filter(r => r.sido === sd); return `<a href="${rs.length === 1 ? `#/map/r/${rs[0].code}` : `#/map/s/${sd}`}"><b>${sd}</b><small>${rs.length === 1 ? "시 전체" : rs.length + "개 구·군"}</small></a>`; }).join("")}</div></section>` : ""}${legend}${srcFoot(["rt", "ad"])}`);
 }

@@ -208,8 +208,7 @@ def main():
 
     with open(os.path.join(ROOT, "data", "regions.json"), encoding="utf-8") as f:
         regions = json.load(f)
-    # 지방 거점 도시(lc=1)는 우선 지도용 매매만 받는다(전월세·분양권은 수도권만)
-    codes = args.codes or [r["code"] for r in regions if args.kind == "trade" or not r.get("lc")]
+    codes = args.codes or [r["code"] for r in regions]  # 수도권·광역시 모두 매매·분양권·전월세
     months = month_list(args.months)
     recent = set(months[:RECENT_MONTHS])
     key = ct.load_key()

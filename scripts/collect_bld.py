@@ -68,14 +68,7 @@ def main():
         with open(OUT, encoding="utf-8") as f:
             done = {r["aptSeq"]: r for r in csv.DictReader(f)}
     todo = []
-    rp = os.path.join(ROOT, "data", "regions.json")
-    local = set()  # 지방은 아직 지도만 → 건축물대장 조회는 수도권만
-    if os.path.exists(rp):
-        with open(rp, encoding="utf-8") as f:
-            local = {r["code"] for r in json.load(f) if r.get("lc")}
     for path in sorted(glob.glob(os.path.join(ROOT, "data", "complexes", "*.csv"))):
-        if os.path.basename(path)[:5] in local:
-            continue
         with open(path, encoding="utf-8") as f:
             todo += [r for r in csv.DictReader(f) if r["aptSeq"] not in done and r.get("bonbun")]
 

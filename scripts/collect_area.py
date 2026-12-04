@@ -108,14 +108,7 @@ def main():
                 area[r["aptSeq"]].append(r)
 
     cx = {}
-    rp = os.path.join(ROOT, "data", "regions.json")
-    local = set()
-    if os.path.exists(rp):
-        with open(rp, encoding="utf-8") as f:
-            local = {r["code"] for r in json.load(f) if r.get("lc")}
     for path in glob.glob(os.path.join(ROOT, "data", "complexes", "*.csv")):
-        if os.path.basename(path)[:5] in local:
-            continue
         with open(path, encoding="utf-8") as f:
             for r in csv.DictReader(f):
                 if r.get("bonbun") and r["aptSeq"] not in done:

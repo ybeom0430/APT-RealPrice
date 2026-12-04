@@ -910,7 +910,7 @@ def main():
     months.reverse()
     midx = {ym: i for i, ym in enumerate(months)}
     total_vol = [0] * 36
-    local = {r["code"] for r in regions if r.get("lc")}  # 지방 거점 도시: 지도에만 (수도권 합계·순위·최근 목록에서 뺌)
+    local = set()  # 예전엔 지방 거점 도시를 지도에만 뒀다. 이제 광역시도 합계·순위·최근 목록에 함께 넣는다
     sido_g = defaultdict(list)                         # 시·도별 단지 1년 변동률(같은 단지끼리 비교)
     sido_vol = defaultdict(lambda: [0] * 36)          # 시·도별 월 거래량
     sido_p84 = defaultdict(lambda: [[] for _ in range(36)])  # 시·도별 월 84㎡ 거래가(취소·시세 제외 거래 빼고)

@@ -50,7 +50,7 @@ def clean(v):
 
 def regions():
     with open(os.path.join(DATA, "regions.json"), encoding="utf-8") as f:
-        return [r["code"] for r in json.load(f) if not r.get("lc")]  # 지방은 아직 지도만 → 세대수 조회는 수도권만
+        return [r["code"] for r in json.load(f)]  # 수도권·광역시 모두
 
 
 def main():
