@@ -267,6 +267,8 @@ details.foot summary{cursor:pointer;font-weight:700;color:var(--ink2);list-style
 .hm-go{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
 .hm-go a{display:flex;flex-direction:column;justify-content:center;background:#fff;border-radius:14px;box-shadow:var(--sh);padding:14px 16px;min-height:72px}
 .hm-go b{font-size:15px} .hm-go span{font-size:12.5px;color:var(--ink3);margin-top:2px} .hm-go a:hover b{color:var(--teal-dk)}
+.hm-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hm-reg{height:36px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:0 30px 0 12px;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235B616B' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;max-width:150px}
 .hm-band{margin:0 0 4px;gap:6px} .hm-band .chip{min-height:34px;padding:5px 12px;font-size:13px}
 .card-h .lnk{font-size:13px;font-weight:700;color:var(--teal-dk)}
 @media (max-width:760px){.hm-top h1{font-size:23px} .hm-2,.hm-go{grid-template-columns:1fr} .hm-k{gap:8px} .hm-k a{padding:12px} .hm-k b{font-size:21px} .hm-k span{font-size:12px} .hm-go a{min-height:60px}}
@@ -1320,7 +1322,7 @@ const srcFoot = (keys, note) => `<p class="srcs"><b>출처</b>${keys.map(srcLink
 const srcIn = (...keys) => `<p class="src">출처 ${keys.map(srcLink).join(" · ")}</p>`;
 
 /* 홈: 꼭 필요한 것만 — 검색, 오늘 숫자 3개, 오늘의 신고가, 다가오는 청약, 더 보기 바로가기 */
-let homeTop = "jump", homeBand = "";
+let homeTop = "jump", homeBand = "", homeReg = (() => { try { return localStorage.getItem("hmReg") || ""; } catch (e) { return ""; } })();  // 지역: "" | "s:서울" | 시군구 코드
 /* 가격대: 20~30대가 많이 보는 기준 — 6억(보금자리론 등 대출 기준선), 12억 */
 const BANDS = [["", "전체"], ["a", "6억 이하"], ["b", "6~12억"], ["c", "12억 초과"]];
 const inBand = (v, b) => !b || (b === "a" ? v <= 60000 : b === "b" ? v > 60000 && v <= 120000 : v > 120000);
@@ -1346,9 +1348,9 @@ async function viewHome() {
       </div>
     </div>
     <div class="hm-2">
-      ${has ? `<section class="card"><div class="card-h"><h2>오늘의 거래</h2><div class="seg"><button data-ht="jump" class="${homeTop === "jump" ? "on" : ""}">많이 오른 신고가</button><button data-ht="busy" class="${homeTop === "busy" ? "on" : ""}">거래 몰린 단지</button></div></div>
+      ${has ? `<section class="card"><div class="card-h"><h2 class="hm-h">오늘의 거래<select id="hmr" class="hm-reg" aria-label="지역 고르기"><option value="">수도권 전체</option>${SIDO.map(sd => `<optgroup label="${sd}"><option value="s:${sd}">${sd} 전체</option>${regions.filter(r => r.sido === sd && !r.lc).sort((a, b) => a.name.localeCompare(b.name, "ko")).map(r => `<option value="${r.code}">${esc(r.name)}</option>`).join("")}</optgroup>`).join("")}</select></h2><div class="seg"><button data-ht="jump" class="${homeTop === "jump" ? "on" : ""}">많이 오른 신고가</button><button data-ht="busy" class="${homeTop === "busy" ? "on" : ""}">거래 몰린 단지</button></div></div>
         <div class="chips hm-band">${BANDS.map(([k, l]) => `<button class="chip ${k === homeBand ? "on" : ""}" data-hb="${k}">${l}</button>`).join("")}</div>
-        <div id="hmt"></div><a class="more" href="#/hi/${day}" style="display:flex;align-items:center;justify-content:center">신고가 ${S.H.length}건 지역별로 보기</a></section>` : ""}
+        <div id="hmt"></div><a class="more" id="hml" href="#/hi/${day}" style="display:flex;align-items:center;justify-content:center"></a></section>` : ""}
       <section class="card"><div class="card-h"><h2>다가오는 청약</h2><a href="#/bunyang" class="lnk">전체 ›</a></div>
         ${applyRows(soon.slice(0, 4), true) || `<div class="msg">예정된 청약이 없어요.</div>`}</section>
     </div>
@@ -1363,7 +1365,11 @@ async function viewHome() {
   const yymm = d => `${String(d).slice(2, 4)}.${+String(d).slice(4, 6)}`;
   const drawTop = () => {
     if (!has) return;
-    const L = S.ok.filter(x => inBand(x.v, homeBand));
+    const inReg = x => !homeReg || (homeReg.startsWith("s:") ? byCode[x.g]?.sido === homeReg.slice(2) : x.g === homeReg);
+    const L = S.ok.filter(x => inBand(x.v, homeBand) && inReg(x));
+    const nH = S.ok.filter(x => x.h && inReg(x)).length, rn = homeReg.startsWith("s:") ? homeReg.slice(2) : homeReg ? byCode[homeReg]?.name : "";
+    $("#hml").href = `#/hi/${day}${homeReg.startsWith("s:") ? `/s/${encodeURIComponent(homeReg.slice(2))}` : homeReg ? `/${homeReg}` : ""}`;
+    $("#hml").textContent = `${rn ? rn + " " : ""}신고가 ${nH}건 ${homeReg ? "전체" : "지역별로"} 보기`;
     let html = "";
     if (homeTop === "jump") {  // 같은 단지·같은 평형은 한 줄로(가장 많이 오른 거래 + 건수)
       const g = new Map();
@@ -1380,9 +1386,12 @@ async function viewHome() {
         `<a class="trow" href="${lnk(o.x)}"><span class="rk">${i + 1}</span><span class="nm"><b title="${esc(o.x.n)}">${esc(cleanN(o.x.n))}</b><small>${esc(byCode[o.x.g]?.name || "")}${o.h ? ` · <span style="color:var(--up)">신고가 ${o.h}건</span>` : ""}</small></span>
         <span class="rt num"><b>${o.n}건</b><small>${o.lo === o.hi ? won(o.lo) : `${wonS(o.lo)}~${wonS(o.hi)}`}</small></span></a>`).join("");
     }
-    $("#hmt").innerHTML = html || `<div class="msg">이 가격대에는 해당 거래가 없어요.</div>`;
+    $("#hmt").innerHTML = html || `<div class="msg">${homeReg ? "이 지역·" : "이 "}가격대에는 해당 거래가 없어요.</div>`;
   };
   pv.querySelectorAll("[data-ht]").forEach(b => b.onclick = () => { homeTop = b.dataset.ht; pv.querySelectorAll("[data-ht]").forEach(x => x.classList.toggle("on", x === b)); drawTop(); });
+  const sel = $("#hmr");
+  if (sel) { if (![...sel.options].some(o => o.value === homeReg)) homeReg = ""; sel.value = homeReg;
+    sel.onchange = () => { homeReg = sel.value; try { localStorage.setItem("hmReg", homeReg); } catch (e) {} drawTop(); }; }
   pv.querySelectorAll("[data-hb]").forEach(b => b.onclick = () => { homeBand = b.dataset.hb; pv.querySelectorAll("[data-hb]").forEach(x => x.classList.toggle("on", x === b)); drawTop(); });
   drawTop();
 }
