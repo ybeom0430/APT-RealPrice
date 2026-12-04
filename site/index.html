@@ -247,6 +247,27 @@ th.sortable{cursor:pointer}th.sortable.on{color:var(--teal-dk);font-weight:700}
 .up{color:var(--up);font-weight:700}.dn{color:var(--down);font-weight:700}
 .msg{padding:40px 10px;text-align:center;color:var(--ink2)}
 .foot{font-size:12px;color:var(--ink3);margin:18px 2px 0;line-height:1.6}
+/* 출처 */
+.srcs{font-size:12px;color:var(--ink3);margin:20px 2px 4px;padding-top:12px;border-top:1px solid var(--line);line-height:1.7;word-break:keep-all}
+.srcs b{color:var(--ink2);margin-right:6px} .srcs a{color:var(--ink2);text-decoration:underline;text-underline-offset:2px;text-decoration-color:#C9CDD2} .srcs .sep{margin:0 5px;color:#C9CDD2}
+.src{font-size:11.5px;color:var(--ink3);margin:8px 0 0;text-align:right} .src a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+/* 홈 */
+.home{max-width:960px;margin:0 auto}
+.tr-top{margin:6px 0 16px} .tr-top h1{font-size:26px;margin:0 0 6px} .tr-top .say{font-size:15px;color:var(--ink2);margin:0;word-break:keep-all} .tr-top .say b{color:var(--ink)}
+.hm-top{padding:8px 0 4px} .hm-top .dt{font-size:13px;font-weight:700;color:var(--teal-dk)}
+.hm-top h1{font-size:30px;line-height:1.35;margin:6px 0 16px;letter-spacing:-.6px;word-break:keep-all} .hm-top h1 .num{color:var(--teal)}
+.hm-q{display:flex;align-items:center;gap:10px;width:100%;height:54px;border:1.5px solid var(--line);border-radius:14px;background:#fff;padding:0 16px;font-size:16px;color:var(--ink3);cursor:text;text-align:left;font-family:inherit}
+.hm-q:hover{border-color:var(--teal)} .hm-q svg{width:20px;height:20px;stroke:var(--ink2);flex:none}
+.hm-k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.hm-k a{display:block;background:#fff;border-radius:14px;box-shadow:var(--sh);padding:14px 16px;min-height:44px}
+.hm-k span{display:block;font-size:13px;color:var(--ink2)} .hm-k b{font-size:26px;font-weight:800;letter-spacing:-.6px} .hm-k small{font-size:13px;color:var(--ink3);margin-left:2px}
+.hm-k em{display:block;font-style:normal;font-size:12px;color:var(--ink3);margin-top:2px}
+.hm-2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start} .hm-2>.card{margin:0}
+.hm-go{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.hm-go a{display:flex;flex-direction:column;justify-content:center;background:#fff;border-radius:14px;box-shadow:var(--sh);padding:14px 16px;min-height:72px}
+.hm-go b{font-size:15px} .hm-go span{font-size:12.5px;color:var(--ink3);margin-top:2px} .hm-go a:hover b{color:var(--teal-dk)}
+.card-h .lnk{font-size:13px;font-weight:700;color:var(--teal-dk)}
+@media (max-width:760px){.hm-top h1{font-size:23px} .hm-2,.hm-go{grid-template-columns:1fr} .hm-k{gap:8px} .hm-k a{padding:12px} .hm-k b{font-size:21px} .hm-k span{font-size:12px} .hm-go a{min-height:60px}}
 @media (max-width:1023px){
   :root{--top:52px}
   .top{gap:10px;padding:0 12px}
@@ -330,7 +351,7 @@ svg.crown{width:1em;height:1em;vertical-align:-0.1em;margin-right:3px;flex:none}
 <body>
 <header class="top">
   <a class="logo" href="#/" aria-label="집도장 처음으로"><span class="mark" aria-hidden="true">집</span><span class="txt">집도장</span><span class="tag">수도권 아파트 실거래가</span></a>
-  <nav class="ttabs" id="ttabs" aria-label="보기 선택"><a href="#/" data-t="home" class="on">시장 흐름</a><a href="#/map" data-t="map">지도</a><a href="#/bunyang" data-t="bun" class="bun">분양</a></nav>
+  <nav class="ttabs" id="ttabs" aria-label="보기 선택"><a href="#/" data-t="home" class="on">홈</a><a href="#/map" data-t="map">지도</a><a href="#/bunyang" data-t="bun" class="bun">분양</a></nav>
   <div class="sch" id="tsch"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="단지·지하철역·학교·주소 (예: 지제역)" autocomplete="off" aria-label="검색"><div class="sug"></div></div>
   <span class="asof num" id="asof"></span>
 </header>
@@ -648,7 +669,7 @@ async function viewHighs(day, code, sd) {
       <span class="r"><b class="num">${won(x.v)}</b>${p != null ? `<small><span class="p">+${p.toFixed(1)}%</span> · 이전 ${won(x.pv)}</small>` : `<small>첫 기록 대비 비교 없음</small>`}</span></a>`; };
   const grp = g => `<div class="hig"><h3><a href="#/m/${g}">${esc(byCode[g].name)} ›</a><small>신고가 ${groups[g].length}건</small></h3>${groups[g].slice().sort(sorter).map(row).join("")}</div>`;
   const bySd = SIDO.map(k => [k, order.filter(g => byCode[g].sido === k)]).filter(([, gs]) => gs.length);
-  show(`<div class="crumb">${backBtn(reg ? `#/m/${code}` : sd ? `#/m/s/${sd}` : "#/")}<a href="#/">시장 흐름</a><span>›</span>${reg ? `<a href="#/hi/${day}/s/${reg.sido}">${reg.sido}</a><span>›</span>` : ""}<span>신고가 전체</span></div>
+  show(`<div class="crumb">${backBtn(reg ? `#/m/${code}` : sd ? `#/m/s/${sd}` : "#/trend")}<a href="#/trend">시장 흐름</a><span>›</span>${reg ? `<a href="#/hi/${day}/s/${reg.sido}">${reg.sido}</a><span>›</span>` : ""}<span>신고가 전체</span></div>
     <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap">
       <div><h1 style="margin:0">${esc(title)} 신고가 <span class="num" style="color:var(--up)">${L.length}건</span></h1>
         <p class="sub">${md_(day)} 새로 신고된 거래 중 같은 평형 이전 최고가를 넘은 거래 · ${order.length}개 시·군·구</p></div>
@@ -660,7 +681,7 @@ async function viewHighs(day, code, sd) {
     </div>
     ${!code && order.length > 1 ? `<div class="gochips" style="margin-top:12px">${order.map(g => `<a href="#/hi/${day}/${g}">${esc(byCode[g].name)} <small style="color:var(--up);font-weight:700">${groups[g].length}</small></a>`).join("")}</div>` : ""}
     <section class="card">${L.length ? bySd.map(([k, gs]) => `${!code && !sd ? `<div class="sdhead">${k} · ${gs.reduce((a, g) => a + groups[g].length, 0)}건</div>` : ""}${gs.map(grp).join("")}`).join("") : `<div class="msg">이 날 신고가가 없어요.</div>`}</section>
-    <p class="foot">국토교통부에 그날 새로 올라온 신고 기준(계약일은 그 전)입니다. 신고가는 최근 3년 자료 안에서 같은 평형(전용면적 정수 기준)의 이전 정상 거래 최고가를 넘은 거래이고, 취소·시세와 크게 다른 거래는 비교에서 뺐습니다.</p>`);
+    <p class="foot">국토교통부에 그날 새로 올라온 신고 기준(계약일은 그 전)입니다. 신고가는 최근 3년 자료 안에서 같은 평형(전용면적 정수 기준)의 이전 정상 거래 최고가를 넘은 거래이고, 취소·시세와 크게 다른 거래는 비교에서 뺐습니다.</p>${srcFoot(["rt"])}`);
   $("#hsort").value = hiSort; $("#hsort").onchange = e => { hiSort = e.target.value; viewHighs(day, code, sd); };
   const hcnt = {}; recent.items.forEach(x => { if (x.h && !x.x && byCode[x.g] && (!code || x.g === code) && (!sd || byCode[x.g].sido === sd)) hcnt[x.k] = (hcnt[x.k] || 0) + 1; });
   if (!code) Object.entries(DD).forEach(([d, v]) => { hcnt[d] = sd ? (v.s[sd] || [0, 0])[1] : v.h; });
@@ -928,7 +949,7 @@ async function viewRental(code) {
     <section class="card"><div class="card-h"><h2>단지 정보</h2><span class="sub" style="margin:0">공동주택관리정보시스템(K-apt)</span></div>
       <table style="width:100%">${row("세대수", k[5] ? k[5].toLocaleString() + "세대" : "")}${row("동수", k[6] ? k[6] + "개 동" : "")}${row("최고층", k[7] ? k[7] + "층" : "")}${row("사용승인", ym ? `${ym.slice(0, 4)}년 ${+ym.slice(4, 6)}월` : "")}${row("시공사", esc(k[9]))}${row("난방", esc(k[10]))}${row("복도", esc(k[11]))}${row("분양·임대 구분", k[12])}</table></section>
     <section class="card"><p class="sub" style="margin:0">${rk ? "매매 실거래가 없는 임대 단지라 가격 대신 단지 정보만 보여드려요. 임대 조건(보증금·월세·자격)은 단지 임대관리센터나 공고문에서 확인하세요. K-apt는 공공임대와 민간임대를 따로 구분하지 않아요." : "최근 3년 동안 국토부에 신고된 매매 거래가 없어 가격 대신 단지 정보만 보여드려요. 새로 입주한 단지라면 분양권 거래는 따로 있을 수 있어요."}</p>
-      <p style="margin:10px 0 0"><a href="#/map/r/${k[2]}" style="color:var(--teal-dk);font-weight:700">${reg ? esc(reg.name) : "이 지역"} 실거래 단지 비교 ›</a></p></section>`);
+      <p style="margin:10px 0 0"><a href="#/map/r/${k[2]}" style="color:var(--teal-dk);font-weight:700">${reg ? esc(reg.name) : "이 지역"} 실거래 단지 비교 ›</a></p></section>${srcFoot(["ka", "bd", "ad"])}`);
 }
 
 /* 검색한 장소(역·학교·주소) 주변 */
@@ -994,11 +1015,12 @@ function route() {
   else if (navStack.length > 1 && navStack[navStack.length - 2] === location.hash) navStack.pop(); else if (navStack[navStack.length - 1] !== location.hash) navStack.push(location.hash);
   const h = location.hash.replace(/^#\/?/, "").split("/");
   const H = h[0];
-  setLayout(H === "" || H === "m" || H === "hi" ? "home" : H === "bunyang" || H === "a" ? "bun" : "map", H === "" || H === "bunyang" || H === "m" || H === "hi");
+  setLayout(H === "" || H === "trend" || H === "m" || H === "hi" ? "home" : H === "bunyang" || H === "a" ? "bun" : "map", H === "" || H === "trend" || H === "bunyang" || H === "m" || H === "hi");
   if (H === "bunyang" || H === "a" || (H === "p" && h[4] === "bun") || (H === "map" && h[1] === "bun")) setMode("bun");
   else if (H === "map" && h[1] === "rent") setMode("rent");
   else if ((H === "c" && !keepRent) || H === "s" || H === "p") setMode("deal");
   keepRent = false;
+  if (H === "trend") { viewTrend(); if (mobile()) setSnap("half"); return; }
   if (H === "hi") { setLayout("home", true); viewHighs(h[1] || "", h[2] === "s" ? "" : h[2] || "", h[2] === "s" ? decodeURIComponent(h[3] || "") : ""); return; }
   if (H === "m" && h[1] === "s" && SIDO.includes(decodeURIComponent(h[2] || ""))) { viewSido(decodeURIComponent(h[2])); return; }
   if (H === "m" && isLocal(h[1])) { location.replace(`#/map/r/${h[1]}${h[2] ? "/" + h[2] : ""}`); return; }
@@ -1163,7 +1185,7 @@ async function viewApply(no) {
       </tbody></table></div>
       <div class="planbox"><b>평면도 보기</b><span>주택형별 평면도는 사업주체가 올린 분양 홈페이지와 모집공고 자료에서 확인할 수 있어요.</span>
         <div>${x.hp && /^https?:/.test(x.hp) ? `<a class="tomap" href="${esc(x.hp)}" target="_blank" rel="noopener">분양 홈페이지 ↗</a>` : ""}<a class="tomap ghost" href="${esc(x.url)}" target="_blank" rel="noopener">청약홈 모집공고 ↗</a></div></div></section>
-    <p class="foot">${x.rent ? "자료: 한국부동산원 청약홈 공공지원민간임대 공고. 공급금액은 청약홈에 적힌 주택형별 최고 금액(만원, 부가세 포함)으로, 임대보증금·월임대료 구성과 층별 금액은 사업주체의 입주자모집공고문에서 확인하세요. 공공지원민간임대는 무주택 등 자격 요건이 있습니다." : `자료: 한국부동산원 청약홈 분양정보. 분양가는 주택형별 최고 금액(보통 고층)이며 층·향에 따라 낮을 수 있습니다. 평당 분양가는 공급면적 기준입니다. 공급세대는 일반공급과 특별공급을 더한 수로, 조합원 몫은 빠져 있습니다. 정확한 내용은 청약홈 공고문을 확인하세요.`}</p>`);
+    <p class="foot">${x.rent ? "자료: 한국부동산원 청약홈 공공지원민간임대 공고. 공급금액은 청약홈에 적힌 주택형별 최고 금액(만원, 부가세 포함)으로, 임대보증금·월임대료 구성과 층별 금액은 사업주체의 입주자모집공고문에서 확인하세요. 공공지원민간임대는 무주택 등 자격 요건이 있습니다." : `자료: 한국부동산원 청약홈 분양정보. 분양가는 주택형별 최고 금액(보통 고층)이며 층·향에 따라 낮을 수 있습니다. 평당 분양가는 공급면적 기준입니다. 공급세대는 일반공급과 특별공급을 더한 수로, 조합원 몫은 빠져 있습니다. 정확한 내용은 청약홈 공고문을 확인하세요.`}</p>${srcFoot(["ap"])}`);
 }
 
 const CH = { "무순위": ["무순위·잔여세대", "c-rm"], "청약홈": ["청약홈", "c-ah"], LH: ["LH 청약플러스", "c-lh"], SH: ["SH 공공분양", "c-pub"], GH: ["GH 공공분양", "c-pub"], iH: ["iH 공공분양", "c-pub"], "민간참여": ["공공분양(민간참여)", "c-pub"], "민간임대": ["청약홈(공공지원민간임대)", "c-rent"] };
@@ -1183,7 +1205,7 @@ async function viewBunyang() {
       <div class="chips" style="margin-top:6px" id="bsd">${["전체", "서울", "경기", "인천"].map(s => `<button class="chip ${s === bunSido ? "on" : ""}" data-s="${s}">${s}</button>`).join("")}</div>
       <section class="card"><div class="card-h"><div class="seg" id="btab"><button data-k="on" class="${bunTab === "on" ? "on" : ""}">진행 중 <span class="num">${groupRows(on).length}</span></button><button data-k="done" class="${bunTab === "done" ? "on" : ""}">분양 끝남·입주 전 <span class="num">${groupRows(done).length}</span></button></div></div>
         <div id="bl">${applyRows(L, true) || `<div class="msg">해당하는 분양이 없어요.</div>`}</div></section>
-      <p class="foot">신청처: <b>청약홈</b>(applyhome.co.kr) — 민간 아파트 등 / <b>LH 청약플러스</b>(apply.lh.or.kr) — LH 공공분양·신혼희망타운 / <b>SH·GH·iH</b> — 서울·경기·인천 공사 공공분양, 시행사가 민간인 공공분양은 '민간참여'로 표시했어요. 공공분양 신청처는 공사마다 다를 수 있어 공고문에서 꼭 확인하세요. 자료: 한국부동산원 청약홈.</p>`);
+      <p class="foot">신청처: <b>청약홈</b>(applyhome.co.kr) — 민간 아파트 등 / <b>LH 청약플러스</b>(apply.lh.or.kr) — LH 공공분양·신혼희망타운 / <b>SH·GH·iH</b> — 서울·경기·인천 공사 공공분양, 시행사가 민간인 공공분양은 '민간참여'로 표시했어요. 공공분양 신청처는 공사마다 다를 수 있어 공고문에서 꼭 확인하세요. 자료: 한국부동산원 청약홈.</p>${srcFoot(["ap"])}`);
     $("#bch").querySelectorAll("button").forEach(b => b.onclick = () => { bunCh = b.dataset.k; draw(); });
     $("#bsd").querySelectorAll("button").forEach(b => b.onclick = () => { bunSido = b.dataset.s; draw(); });
     $("#btab").querySelectorAll("button").forEach(b => b.onclick = () => { bunTab = b.dataset.k; draw(); });
@@ -1264,49 +1286,93 @@ async function mountVol() {
   fig.outerHTML = figHTML("hv", 210);  // 새 그림판(이전 그래프의 크기 감시를 끊음)
   trendFig($("#hv"), series, colors, { zero: true, axis: v => v.toLocaleString(), tip: v => v.toLocaleString() + "건", what: "매매 거래량" });
 }
+/* 출처: 화면마다 맨 아래에 어떤 자료를 썼는지 표시 */
+const SRC = {
+  rt: ["국토교통부 실거래가 공개시스템", "https://rt.molit.go.kr"],
+  ap: ["한국부동산원 청약홈", "https://www.applyhome.co.kr"],
+  ka: ["공동주택관리정보시스템(K-apt)", "https://www.k-apt.go.kr"],
+  bd: ["국토교통부 건축HUB 건축물대장", "https://www.data.go.kr/data/15134735/openapi.do"],
+  ad: ["행정안전부 도로명주소", "https://www.juso.go.kr"],
+};
+const srcLink = k => `<a href="${SRC[k][1]}" target="_blank" rel="noopener">${SRC[k][0]}</a>`;
+const srcFoot = (keys, note) => `<p class="srcs"><b>출처</b>${keys.map(srcLink).join('<span class="sep">·</span>')}<span class="sep">·</span>공공데이터포털(data.go.kr) 제공 자료${keys.includes("rt") && meta && meta.asof ? `<br>실거래 ${ymd(meta.asof)} 계약분까지 · 매일 새벽 갱신` : ""}${note ? `<br>${note}` : ""}</p>`;
+const srcIn = (...keys) => `<p class="src">출처 ${keys.map(srcLink).join(" · ")}</p>`;
+
+/* 홈: 꼭 필요한 것만 — 검색, 오늘 숫자 3개, 오늘의 신고가, 다가오는 청약, 더 보기 바로가기 */
+let homeTop = "jump";
 async function viewHome() {
   document.title = "집도장 · 수도권 아파트 실거래가";
   let recent; try { recent = await getJSON("data/recent.json"); } catch (e) { return fail(); }
-  const ap = await loadApply(), today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-  const isNew = recent.mode === "new", sp = meta.sp || {}, sv = meta.sv || {};
+  const ap = await loadApply(), DD = await getDays();
+  const days = [...new Set([...Object.keys(DD), ...recent.items.map(x => x.k)])].sort().reverse();
+  const day = recent.mode === "new" ? days[0] : "", S = day ? daySummary(recent.items, day) : null, has = S && S.ok.length;
+  const soon = groupRows(ap.filter(x => ["청약 예정", "청약 중"].includes(x.st)).sort((a, b) => (a.rb || a.sp || "").localeCompare(b.rb || b.sp || "")));
+  const live = soon.filter(x => x.st === "청약 중").length;
+  const md_ = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
+  const lnk = x => `#/c/${x.g}/${encodeURIComponent(x.s)}/${typeOf(x.a)}`, where = x => `${esc(byCode[x.g]?.name || "")} · ${sqp(typeOf(x.a))} · ${x.f}층`;
+  show(`<div class="home">
+    <div class="hm-top">
+      <span class="dt">${has ? `${md_(day)} 국토교통부 공개분` : `${ymd(meta.asof)} 계약분까지`}</span>
+      <h1>${has ? `수도권 아파트 거래 <span class="num">${S.ok.length.toLocaleString()}건</span>이<br>새로 신고됐어요` : `지난 7일, 수도권 아파트<br><span class="num">${meta.n7.toLocaleString()}건</span>이 거래됐어요`}</h1>
+      <button class="hm-q" id="hmq" type="button"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>단지 이름, 동네, 지하철역으로 찾기</button>
+      <div class="hm-k">
+        <a href="${has ? `#/hi/${day}` : "#/trend"}"><span>신고가</span><b class="num" style="color:var(--up)">${(has ? S.H.length : meta.h7).toLocaleString()}</b><small>건</small><em>${has ? "이전 최고가를 넘은 거래" : "지난 7일"}</em></a>
+        <a href="#/trend"><span>지난 7일 거래</span><b class="num">${meta.n7.toLocaleString()}</b><small>건</small><em>계약일 기준</em></a>
+        <a href="#/bunyang"><span>청약</span><b class="num" style="color:#F06A00">${soon.length}</b><small>곳</small><em>${live ? `지금 접수 ${live}곳` : "접수 예정"}</em></a>
+      </div>
+    </div>
+    <div class="hm-2">
+      ${has ? `<section class="card"><div class="card-h"><h2>오늘의 거래</h2><div class="seg"><button data-ht="jump" class="${homeTop === "jump" ? "on" : ""}">많이 오른 신고가</button><button data-ht="top" class="${homeTop === "top" ? "on" : ""}">비싼 거래</button></div></div>
+        <div id="hmt"></div><a class="more" href="#/hi/${day}" style="display:flex;align-items:center;justify-content:center">신고가 ${S.H.length}건 전체 보기</a></section>` : ""}
+      <section class="card"><div class="card-h"><h2>다가오는 청약</h2><a href="#/bunyang" class="lnk">전체 ›</a></div>
+        ${applyRows(soon.slice(0, 4), true) || `<div class="msg">예정된 청약이 없어요.</div>`}</section>
+    </div>
+    <div class="hm-go">
+      <a href="#/trend"><b>시장 흐름 ›</b><span>가격·거래량 그래프, 지역 순위</span></a>
+      <a href="#/map"><b>지도에서 찾기 ›</b><span>동네별 단지와 최근 거래가</span></a>
+      <a href="#/m/s/서울"><b>서울 · 경기 · 인천 ›</b><span>시·도별로 보기</span></a>
+    </div>
+    ${srcFoot(["rt", "ap"], "신고 기한이 계약 후 30일이라 최근 거래는 며칠에 걸쳐 늘어나요.")}
+  </div>`);
+  $("#hmq").onclick = () => { const q = $("#q"); q.focus(); q.scrollIntoView({ block: "nearest" }); };
+  const drawTop = () => {
+    if (!has) return;
+    const T = homeTop === "jump" ? S.H.filter(x => x.pv).sort((a, b) => b.v / b.pv - a.v / a.pv).slice(0, 5) : S.ok.slice().sort((a, b) => b.v - a.v).slice(0, 5);
+    $("#hmt").innerHTML = T.map((x, i) => `<a class="trow" href="${lnk(x)}"><span class="rk">${i + 1}</span><span class="nm"><b title="${esc(x.n)}">${esc(cleanN(x.n))}</b><small>${where(x)}</small></span>
+      <span class="rt num">${homeTop === "jump" ? `<b style="color:var(--up)">+${((x.v / x.pv - 1) * 100).toFixed(1)}%</b><small>${won(x.pv)} → ${won(x.v)}</small>` : `<b>${won(x.v)}</b>${x.h ? `<small style="color:var(--up)">신고가</small>` : ""}`}</span></a>`).join("") || `<div class="msg">해당 거래가 없어요.</div>`;
+  };
+  pv.querySelectorAll("[data-ht]").forEach(b => b.onclick = () => { homeTop = b.dataset.ht; pv.querySelectorAll("[data-ht]").forEach(x => x.classList.toggle("on", x === b)); drawTop(); });
+  drawTop();
+}
+
+async function viewTrend() {
+  document.title = "수도권 아파트 시장 흐름 · 집도장";
+  let recent; try { recent = await getJSON("data/recent.json"); } catch (e) { return fail(); }
+  const isNew = recent.mode === "new", sp = meta.sp || {};
   // 지난달(마감된 달) 84㎡ 중간값과 1년 전 비교 — 시·도별
   const i0 = meta.months.length - 2, sg = meta.sg || {}, cmp = ["서울", "경기", "인천"].filter(k => sp[k] && sp[k][i0]).map(k => [k, sp[k][i0], sg[k]]);
   const lm = meta.months[i0] % 100;
-  const soon = ap.filter(x => ["청약 예정", "청약 중"].includes(x.st)).sort((a, b) => (a.rb || "").localeCompare(b.rb || ""));
-  const live = soon.filter(x => x.st === "청약 중").length;
   show(`
     ${scopeBar("", "")}
-    <div class="hero2">
-      <div><p class="sub" style="color:var(--teal-dk);font-weight:700;margin:0">계약서에 도장 찍힌 진짜 거래값</p>
-        <h1>지난 7일, 수도권 아파트<br><span class="num" style="color:var(--teal)">${meta.n7.toLocaleString()}건</span>이 거래됐어요</h1>
-        <p class="say">${cmp.length ? `${lm}월 84㎡ 거래가 중간값은 ${cmp.map(([k, v]) => `${k} <b>${wonS(v)}</b>`).join(", ")}이에요. ` : ""}${Object.keys(sg).length ? `같은 단지끼리 비교하면 1년 동안 ${["서울", "경기", "인천"].filter(k => sg[k] != null).map(k => `${k} <b class="${sg[k] > 0 ? "up" : sg[k] < 0 ? "dn" : ""}">${sg[k] > 0 ? "+" : ""}${sg[k]}%</b>`).join(", ")} 움직였어요. ` : ""}청약은 <b>${soon.length}곳</b>이 예정·접수 중${live ? `(지금 접수 ${live}곳)` : ""}이에요.</p>
-        <p class="sub" style="margin-top:8px">${ymd(meta.asof)} 계약분까지 · 국토교통부 신고 자료 · 매일 새벽 갱신</p></div>
-      <div class="kpis">
-        <div class="kpi"><span>지난 7일 거래</span><b class="num">${meta.n7.toLocaleString()}</b><small>건</small></div>
-        <div class="kpi"><span>지난 7일 신고가</span><b class="num" style="color:var(--up)">${meta.h7.toLocaleString()}</b><small>건</small></div>
-        <div class="kpi"><span>84㎡ 중간값 · 3개월</span><b class="num">${wonS(meta.m84)}</b></div>
-        <div class="kpi"><span>청약 예정·접수 중</span><b class="num" style="color:#F06A00">${soon.length}</b><small>곳</small></div>
-      </div>
-    </div>
+    <div class="tr-top"><h1>시장 흐름</h1>
+      <p class="say">${cmp.length ? `${lm}월 84㎡ 거래가 중간값은 ${cmp.map(([k, v]) => `${k} <b>${wonS(v)}</b>`).join(", ")}. ` : ""}${Object.keys(sg).length ? `같은 단지끼리 비교한 1년 변동은 ${["서울", "경기", "인천"].filter(k => sg[k] != null).map(k => `${k} <b class="${sg[k] > 0 ? "up" : sg[k] < 0 ? "dn" : ""}">${sg[k] > 0 ? "+" : ""}${sg[k]}%</b>`).join(", ")}.` : ""}</p></div>
     <div class="hgrid">
-      ${isNew ? `<section class="card s12" id="today"></section>` : ""}
       <section class="card s12"><div class="card-h"><h2>84㎡ 거래가 흐름</h2><div class="lg">${Object.keys(SC).filter(k => sp[k]).map(k => `<span><i style="background:${SC[k]}"></i>${k}</span>`).join("")}</div></div>
         ${figHTML("hp", 230)}<p class="sub" style="margin:6px 0 0;font-size:12px">달마다 거래된 전용 84㎡의 중간 가격 · 그달 어떤 단지가 거래됐는지에 따라 흔들릴 수 있어요 · 신고 중인 이번 달은 빼고 그렸어요</p></section>
       <section class="card s12"><div class="card-h"><h2>월별 거래량 흐름</h2><div class="lg" id="vlg"></div></div>
         <div id="vnav"></div>${figHTML("hv", 210)}<p class="sub" style="margin:6px 0 0;font-size:12px">달마다 계약된 아파트 매매 건수(취소 제외) · 신고 기한이 30일이라 지난달도 조금 더 늘어날 수 있어요 · 신고 중인 이번 달은 빼고 그렸어요</p></section>
       <section class="card s12"><div class="card-h"><h2>지역 순위</h2><select id="rks" aria-label="순위 기준">${RANK.map(([k, l]) => `<option value="${k}" ${k === rankKey ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div class="cols3">${["서울", "경기", "인천"].map(k => `<div><h3>${k}</h3><div id="rk-${k}"></div></div>`).join("")}</div></section>
-      <section class="card s7">
+      ${isNew ? `<section class="card s12" id="today"></section>` : ""}
+      <section class="card s12">
         <div class="card-h"><h2>${isNew ? "새로 신고된 거래" : "최근 계약된 거래"}</h2><div class="seg"><button data-hi="0" class="${!recentHi ? "on" : ""}">전체</button><button data-hi="1" class="${recentHi ? "on" : ""}">신고가</button></div></div>
         <div id="rl"></div><button class="more" id="rm">더 보기</button></section>
-      <section class="card s5"><div class="card-h"><h2>청약 일정</h2><a href="#/bunyang" class="sub" style="margin:0;color:var(--teal-dk);font-weight:700">전체 보기 ›</a></div>
-        ${applyRows(soon.slice(0, 8), true) || `<div class="msg">예정된 청약이 없어요.</div>`}</section>
       <details class="card s12"><summary><h2>시·군·구 요약표 · 최근 1년</h2></summary><div class="in">
         <div class="chips" id="sido">${SIDO.map(s => `<button class="chip ${s === homeSido ? "on" : ""}" data-s="${s}">${s}</button>`).join("")}</div>
         <p class="sub" style="margin:8px 0">해제 거래 제외 · 평당가 = 거래금액 ÷ 전용면적(평), 만원 · 제목을 누르면 정렬</p>
         <div class="scroll"><table><thead><tr>${SUMCOLS.map(([k, l]) => `<th class="${k === "name" ? "" : "r "}sortable" data-k="${k}">${l}</th>`).join("")}</tr></thead><tbody id="sumt"></tbody></table></div></div></details>
     </div>
-    <p class="foot">자료: 국토교통부 아파트 매매·전월세·분양권 실거래가, 한국부동산원 청약홈(공공데이터포털). 계약일 기준이며 신고 기한이 30일이라 최근 거래는 더 늘어납니다. 취소된 거래와 시세와 크게 다른 거래는 가격 계산에서 뺐습니다. 신고가는 최근 3년 자료 안에서 같은 평형의 이전 최고가를 넘은 거래, 지역 1년 변동은 같은 단지끼리 비교한 변동률의 중간값이며, 비교할 수 있는 단지가 적은 곳은 <span class="few">거래 적음</span>으로 표시했습니다(몇 건에 크게 흔들릴 수 있음).</p>`);
+    <p class="foot">자료: 국토교통부 아파트 매매·전월세·분양권 실거래가, 한국부동산원 청약홈(공공데이터포털). 계약일 기준이며 신고 기한이 30일이라 최근 거래는 더 늘어납니다. 취소된 거래와 시세와 크게 다른 거래는 가격 계산에서 뺐습니다. 신고가는 최근 3년 자료 안에서 같은 평형의 이전 최고가를 넘은 거래, 지역 1년 변동은 같은 단지끼리 비교한 변동률의 중간값이며, 비교할 수 있는 단지가 적은 곳은 <span class="few">거래 적음</span>으로 표시했습니다(몇 건에 크게 흔들릴 수 있음).</p>${srcFoot(["rt", "ap"])}`);
   if (Object.keys(sp).length) trendFig($("#hp"), Object.fromEntries(Object.keys(SC).filter(k => sp[k]).map(k => [k, sp[k]])));
   mountVol();
   const drawRank = () => ["서울", "경기", "인천"].forEach(sd => {
@@ -1346,7 +1412,7 @@ async function viewHome() {
 let dongList = null;
 const loadDongs = async () => dongList || (dongList = await loadSearch().then(l => { const m = new Map(); l.forEach(([, , d, g]) => d && m.set(g + "|" + d, [g, d])); return [...m.values()]; }));
 const scopeBar = (code, dong, sido) => { const r = byCode[code], sd = r ? r.sido : sido;
-  const path = [`<a href="#/">수도권</a>`];
+  const path = [`<a href="#/trend">수도권</a>`];
   if (sd) path.push(r ? `<a href="#/m/s/${sd}">${sd}</a>` : `<b>${sd}</b>`);
   if (r) path.push(dong ? `<a href="#/m/${code}">${esc(r.name)}</a>` : `<b>${esc(r.name)}</b>`);
   if (dong) path.push(`<b>${esc(dong)}</b>`);
@@ -1405,7 +1471,7 @@ async function viewSido(sd) {
       <section class="card s5"><div class="card-h"><h2>청약 일정</h2><a href="#/bunyang" class="sub" style="margin:0;color:var(--teal-dk);font-weight:700">전체 보기 ›</a></div>${applyRows(soon.slice(0, 8), true) || `<div class="msg">예정된 청약이 없어요.</div>`}</section>
       <section class="card s12"><div class="card-h"><h2>새로 신고된 거래</h2></div><div id="srl"></div><button class="more" id="srm">더 보기</button></section>
     </div>
-    <p class="foot">자료: 국토교통부 실거래가, 한국부동산원 청약홈. 84㎡ 시세는 시·군·구마다 단지별 대표 거래가의 중간값, 1년은 같은 단지끼리 비교한 변동률의 중간값입니다.</p>`);
+    <p class="foot">자료: 국토교통부 실거래가, 한국부동산원 청약홈. 84㎡ 시세는 시·군·구마다 단지별 대표 거래가의 중간값, 1년은 같은 단지끼리 비교한 변동률의 중간값입니다.</p>${srcFoot(["rt", "ap"])}`);
   mountScope(); mountToday(items, sd);
   const ser = {}, col = {}; SIDO.forEach(k => { if ((meta.sp || {})[k]) { ser[k] = meta.sp[k]; col[k] = k === sd ? SC[k] : "#B9BFC7"; } });
   if (sp) trendFig($("#sp3"), ser, col);
@@ -1481,7 +1547,7 @@ async function viewScope(code, dong) {
       <section class="card ${dong ? "s5" : "s7"}"><div class="card-h"><h2>최근 거래</h2><span class="sub" style="margin:0">계약일 순 · 60일</span></div><div id="srl"></div><button class="more" id="srm">더 보기</button></section>
       <section class="card ${dong ? "s12" : "s5"}"><div class="card-h"><h2>분양·입주 예정</h2></div>${applyRows(apL.slice(0, 10), false) || `<div class="msg">분양 중이거나 입주 예정인 단지가 없어요.</div>`}</section>
     </div>
-    <p class="foot">자료: 국토교통부 실거래가, 한국부동산원 청약홈. 취소된 거래와 시세와 크게 다른 거래는 가격 계산에서 뺐습니다. 1년 변동은 같은 단지끼리 비교한 변동률의 중간값입니다.</p>`);
+    <p class="foot">자료: 국토교통부 실거래가, 한국부동산원 청약홈. 취소된 거래와 시세와 크게 다른 거래는 가격 계산에서 뺐습니다. 1년 변동은 같은 단지끼리 비교한 변동률의 중간값입니다.</p>${srcFoot(["rt", "ap"])}`);
   mountScope();
   trendFig($("#sp2"), sdS ? { [dong || reg.name]: med84, [reg.sido + " 전체"]: sdS } : { [dong || reg.name]: med84 }, { [dong || reg.name]: SC[reg.sido] === "#22252A" ? "#0E7C86" : SC[reg.sido] || "#0E7C86", [reg.sido + " 전체"]: "#B9BFC7" });
   let shown = 10;
@@ -1606,7 +1672,7 @@ async function viewMapHome(h) {
         <div class="findrow"><input class="find" id="lq" placeholder="단지명 찾기" aria-label="단지명 찾기"></div>
         <p class="sub" style="margin:2px 0 4px">84㎡(없으면 가장 가까운 평형)의 가장 최근 거래 · 지도 위 면적·세대수·준공 조건이 목록에도 적용돼요<span id="mfn"></span></p>
         <div id="cl"></div><button class="more" id="more">더 보기</button>
-      </section>`);
+      </section>${srcFoot(["rt", "ka", "ad"])}`);
     let shown = 30;
     const render = () => {
       const src = (regionTab === "apt" ? L : sl.list.filter(c => !dong || c.d === dong)).filter(c => c.p);
@@ -1635,7 +1701,7 @@ async function viewMapHome(h) {
     <p class="sub">지역을 차례로 고르거나, 지도를 움직이거나, 위에서 단지·역·학교·주소를 검색하세요. 지도 오른쪽 버튼으로 <b>실거래</b>·<b>분양</b>·<b>임대</b> 중 무엇을 앞에 보일지 고를 수 있어요.</p>
     <section class="card"><div class="sido3">${["서울", "경기", "인천"].map(sd => `<a href="#/map/s/${sd}"><b>${sd}</b><small>${sd === "경기" ? cityGroups(sd).length + "개 시·군" : regions.filter(r => r.sido === sd).length + "개 구·군"}</small></a>`).join("")}</div></section>
     ${LOCAL.some(sd => regions.some(r => r.sido === sd)) ? `<section class="card"><h2 style="font-size:15px;margin:0 0 8px">지방 거점 도시 <span class="sub" style="display:inline;margin:0;font-size:12px">지도에서 단지 실거래가만 먼저 보여드려요</span></h2>
-      <div class="sido3 sm">${LOCAL.filter(sd => regions.some(r => r.sido === sd)).map(sd => { const rs = regions.filter(r => r.sido === sd); return `<a href="${rs.length === 1 ? `#/map/r/${rs[0].code}` : `#/map/s/${sd}`}"><b>${sd}</b><small>${rs.length === 1 ? "시 전체" : rs.length + "개 구·군"}</small></a>`; }).join("")}</div></section>` : ""}${legend}`);
+      <div class="sido3 sm">${LOCAL.filter(sd => regions.some(r => r.sido === sd)).map(sd => { const rs = regions.filter(r => r.sido === sd); return `<a href="${rs.length === 1 ? `#/map/r/${rs[0].code}` : `#/map/s/${sd}`}"><b>${sd}</b><small>${rs.length === 1 ? "시 전체" : rs.length + "개 구·군"}</small></a>`; }).join("")}</div></section>` : ""}${legend}${srcFoot(["rt", "ad"])}`);
 }
 
 /* 단지 화면 */
@@ -1701,7 +1767,7 @@ async function viewComplex(code, seq, wantType, kind) {
       <div class="scroll"><table><thead><tr><th>면적</th><th class="r">건수</th><th class="r">평균가</th><th class="r">최고가</th><th class="r">최저가</th><th class="r">최근</th></tr></thead><tbody id="at"></tbody></table></div></div></details>
     <details class="card"><summary><h2>월별 추이</h2></summary><div class="in"><p class="sub" id="mdesc" style="margin:0 0 6px"></p>
       <div class="scroll"><table><thead><tr><th>월</th><th class="r">건수</th><th class="r">평균가</th><th class="r">최고</th><th class="r">최저</th><th class="r">평당가</th><th class="r">지역</th><th class="r">대비</th></tr></thead><tbody id="mt"></tbody></table></div></div></details>
-    <p class="foot">면적은 실거래 신고서의 <b>전용면적</b> 기준입니다. 평형은 전용면적으로 어림한 관례 표기(84㎡ ≒ 34평형)라 분양 공고의 공급면적 평수와 1평 안팎 다를 수 있습니다. 같은 평형 안에 전용면적이 다른 타입이 있으면 '타입'에서 따로 볼 수 있습니다.<br>시세 제외: 같은 평형의 앞뒤 3개월 거래 중간값보다 30% 넘게 싸거나 45% 넘게 비싼 거래, 또는 15% 넘게 싼 직거래는 가족 간 거래 등일 수 있어 평균·최고가·그래프 계산에서 뺍니다. 거래 목록에는 그대로 보입니다.<br>가격 단위 만원. 평당가 = 거래금액 ÷ 전용면적(평). 지역 평균은 같은 면적대(${BAND.join(" / ")})의 아파트 거래끼리 비교합니다. 최고가·최저가에 손을 올리면 계약일이 보입니다.${rents.length ? " 전세가율 = 같은 면적 전세 보증금 중간값 ÷ 매매 중간값(최근 6개월, 거래가 적으면 1년). 갱신 계약 보증금 변화는 신고서의 종전 보증금과 비교한 값입니다." : ""}</p>`);
+    <p class="foot">면적은 실거래 신고서의 <b>전용면적</b> 기준입니다. 평형은 전용면적으로 어림한 관례 표기(84㎡ ≒ 34평형)라 분양 공고의 공급면적 평수와 1평 안팎 다를 수 있습니다. 같은 평형 안에 전용면적이 다른 타입이 있으면 '타입'에서 따로 볼 수 있습니다.<br>시세 제외: 같은 평형의 앞뒤 3개월 거래 중간값보다 30% 넘게 싸거나 45% 넘게 비싼 거래, 또는 15% 넘게 싼 직거래는 가족 간 거래 등일 수 있어 평균·최고가·그래프 계산에서 뺍니다. 거래 목록에는 그대로 보입니다.<br>가격 단위 만원. 평당가 = 거래금액 ÷ 전용면적(평). 지역 평균은 같은 면적대(${BAND.join(" / ")})의 아파트 거래끼리 비교합니다. 최고가·최저가에 손을 올리면 계약일이 보입니다.${rents.length ? " 전세가율 = 같은 면적 전세 보증금 중간값 ÷ 매매 중간값(최근 6개월, 거래가 적으면 1년). 갱신 계약 보증금 변화는 신고서의 종전 보증금과 비교한 값입니다." : ""}</p>${srcFoot(["rt", "bd", "ka", "ad"])}`);
   const regionPPA = (b, from) => {
     const by = {};
     for (const s in trades) {
