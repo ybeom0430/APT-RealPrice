@@ -388,7 +388,13 @@ body.wide .pfold,body.wide .mzoom{display:none}
 .mpill{background:var(--ink)}
 .h1btns{display:flex;gap:6px;flex:none} .favbtn{color:var(--ink2)} .favbtn.on{color:#E8A400;border-color:#F3D27A;background:#FFF8E6} .favbtn.on svg{fill:#F5B700;stroke:#E8A400}
 .sharebtn{color:var(--ink)} .sharebtn:hover{background:var(--soft)}
-.hm-side{display:flex;flex-direction:column;gap:16px} .hm-side>.card{margin:0}
+/* 관심 단지: 넓은 화면은 본문 오른쪽 빈 곳에 붙어 따라오는 칸, 좁은 화면은 본문 안 */
+body.wide .pv:has(.home-wrap){max-width:1400px}
+.home-wrap{display:grid;grid-template-columns:minmax(0,960px) 300px;gap:32px;justify-content:center;align-items:start}
+.home-wrap .home{margin:0;width:100%}
+.hm-rail{position:sticky;top:12px} .hm-rail>.card{margin:22px 0 0;border-top:0;background:var(--soft);border-radius:14px;padding:16px 14px 8px} .hm-rail .fav-row{border-top-color:#E3E6EA}
+.hm-favin{display:none}
+@media (max-width:1359px){.home-wrap{display:block} .home-wrap .home{margin:0 auto} .hm-rail{display:none} .hm-favin{display:block;margin-top:16px}}
 .lnk-s{font-size:12px;color:var(--ink3)}
 .fav-row{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line)} .fav-row:first-child{border-top:0} .fav-row .trow{flex:1;border:0}
 .fav-x{flex:none;width:32px;height:32px;border:0;background:none;color:var(--ink3);font-size:18px;cursor:pointer;border-radius:8px} .fav-x:hover{background:var(--soft);color:var(--ink)}
@@ -1389,7 +1395,7 @@ async function mountFavs(el) {  // 홈 오른쪽: 관심 단지 최근 거래가
     return `<div class="fav-row"><a class="trow" href="#/c/${f.g}/${encodeURIComponent(f.s)}"><span class="nm"><b>${esc(cleanN(c ? c.n : f.n))}</b><small>${esc(byCode[f.g]?.name || "")}${c && c.d ? " " + esc(c.d) : ""}${p ? ` · ${sqp(typeOf(p.a))}` : ""}</small></span>
       <span class="rt num">${p ? `<b>${won(p.v)}</b><small>${String(p.dt).slice(2, 4)}.${+String(p.dt).slice(4, 6)}.${+String(p.dt).slice(6)}${g != null && Math.abs(g) >= 0.5 ? ` · 1년 <span style="color:var(${g > 0 ? "--up" : "--down"})">${g > 0 ? "▲" : "▼"}${Math.abs(g).toFixed(1)}%</span>` : ""}</small>` : `<small>최근 거래 없음</small>`}</span></a>
       <button class="fav-x" data-g="${f.g}" data-s="${esc(f.s)}" aria-label="관심 단지에서 빼기">×</button></div>`; }).join("");
-  el.querySelectorAll(".fav-x").forEach(b => b.onclick = () => { toggleFav(b.dataset.g, b.dataset.s); mountFavs(el); });
+  el.querySelectorAll(".fav-x").forEach(b => b.onclick = () => { toggleFav(b.dataset.g, b.dataset.s); document.querySelectorAll(".hmf").forEach(x => mountFavs(x)); });
 }
 
 /* 출처: 화면마다 맨 아래에 어떤 자료를 썼는지 표시 */
@@ -1419,7 +1425,8 @@ async function viewHome() {
   const live = soon.filter(x => x.st === "청약 중").length;
   const md_ = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
   const lnk = x => `#/c/${x.g}/${encodeURIComponent(x.s)}/${typeOf(x.a)}`, where = x => `${esc(byCode[x.g]?.name || "")} · ${sqp(typeOf(x.a))} · ${x.f}층`;
-  show(`<div class="home">
+  const favHead = `<div class="card-h"><h2>관심 단지</h2><span class="lnk-s">이 기기에 저장</span></div>`;
+  show(`<div class="home-wrap"><div class="home">
     <div class="hm-top">
       <span class="dt">${has ? `${md_(day)} 국토교통부 공개분` : `${ymd(meta.asof)} 계약분까지`}</span>
       <h1>${has ? `수도권 아파트 거래 <span class="num">${S.ok.length.toLocaleString()}건</span>이<br>새로 신고됐어요` : `지난 7일, 수도권 아파트<br><span class="num">${meta.n7.toLocaleString()}건</span>이 거래됐어요`}</h1>
@@ -1437,20 +1444,18 @@ async function viewHome() {
       ${has ? `<section class="card"><div class="card-h"><h2 class="hm-h">오늘의 거래<select id="hmr" class="hm-reg" aria-label="시·도 고르기"><option value="">수도권 전체</option>${SIDO.map(sd => `<option value="${sd}">${sd}</option>`).join("")}</select><select id="hmr2" class="hm-reg" aria-label="시·군·구 고르기" hidden></select></h2><div class="seg"><button data-ht="jump" class="${homeTop === "jump" ? "on" : ""}">많이 오른 신고가</button><button data-ht="busy" class="${homeTop === "busy" ? "on" : ""}">거래 몰린 단지</button></div></div>
         <div class="chips hm-band">${BANDS.map(([k, l]) => `<button class="chip ${k === homeBand ? "on" : ""}" data-hb="${k}">${l}</button>`).join("")}</div>
         <div id="hmt"></div><a class="more" id="hml" href="#/hi/${day}" style="display:flex;align-items:center;justify-content:center"></a></section>` : ""}
-      <div class="hm-side">
-        <section class="card"><div class="card-h"><h2>관심 단지</h2><span class="lnk-s">이 기기에 저장</span></div><div id="hmf"></div></section>
-        <section class="card"><div class="card-h"><h2>다가오는 청약 <small style="font-size:13px;color:var(--ink3);font-weight:600">전국</small></h2><a href="#/bunyang" class="lnk">전체 ›</a></div>
-          ${applyRows(soon.slice(0, 4), true) || `<div class="msg">예정된 청약이 없어요.</div>`}</section>
-      </div>
+      <section class="card"><div class="card-h"><h2>다가오는 청약 <small style="font-size:13px;color:var(--ink3);font-weight:600">전국</small></h2><a href="#/bunyang" class="lnk">전체 ›</a></div>
+        ${applyRows(soon.slice(0, 4), true) || `<div class="msg">예정된 청약이 없어요.</div>`}</section>
     </div>
+    <section class="card hm-favin">${favHead}<div class="hmf"></div></section>
     <div class="hm-go">
       <a href="#/trend"><b>시장 흐름 ›</b><span>가격·거래량 그래프, 지역 순위</span></a>
       <a href="#/map"><b>지도에서 찾기 ›</b><span>동네별 단지와 최근 거래가</span></a>
       <a href="#/m/s/서울"><b>서울 · 경기 · 인천 ›</b><span>시·도별로 보기</span></a>
     </div>
     ${srcFoot(["rt", "ap"], "신고 기한이 계약 후 30일이라 최근 거래는 며칠에 걸쳐 늘어나요.")}
-  </div>`);
-  mountFavs($("#hmf"));
+  </div><aside class="hm-rail"><section class="card">${favHead}<div class="hmf"></div></section></aside></div>`);
+  pv.querySelectorAll(".hmf").forEach(el => mountFavs(el));  // 넓은 화면은 오른쪽 빈 곳(hm-rail), 좁은 화면은 본문 안(hm-favin)
   $("#hmq").onclick = () => { const q = $("#q"); q.focus(); q.scrollIntoView({ block: "nearest" }); };
   const yymm = d => `${String(d).slice(2, 4)}.${+String(d).slice(4, 6)}`;
   const drawTop = () => {
