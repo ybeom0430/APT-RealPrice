@@ -263,7 +263,7 @@ details.foot summary{cursor:pointer;font-weight:700;color:var(--ink2);list-style
 .hm-k>div{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:14px 16px 10px}
 .hk-main{display:block;min-height:44px} .hk-main:hover span{color:var(--ink)}
 .hk-sd{display:flex;flex-wrap:wrap;gap:2px 10px;margin:6px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink2)}
-.hk-sd a{display:inline-flex;align-items:center;gap:3px;min-height:28px} .hk-sd a:hover{color:var(--teal-dk)} .hk-sd b{color:var(--ink);font-weight:700}
+.hk-sd a{display:inline-flex;align-items:center;gap:3px;min-height:28px} .hk-sd a:hover{color:var(--teal-dk)} .hm-k .hk-sd b{color:var(--ink);font-weight:700;font-size:14px;letter-spacing:0}
 .hm-k span{display:block;font-size:13px;color:var(--ink2)} .hm-k b{font-size:26px;font-weight:800;letter-spacing:-.6px} .hm-k small{font-size:13px;color:var(--ink3);margin-left:2px}
 .hm-2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start} .hm-2>.card{margin:0}
 .hm-go{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
@@ -1180,7 +1180,7 @@ async function viewApply(no) {
     const v = cl.filter(c => +c.y >= y0 && c.p && c.p.a >= 84 && c.p.a < 86).map(c => c.p.v);
     if (v.length >= 3) near = { v: md(v), n: v.length, y0 }; } catch (e) {} }
   show(`
-    <div class="crumb">${backBtn("#/bunyang")}<a href="#/bunyang">분양</a><span>›</span>${reg ? `<a href="#/m/${reg.code}">${esc(reg.name)}</a>` : `<span>${esc(x.sido)}</span>`}<span>›</span><span>분양</span></div>
+    <div class="crumb">${backBtn("#/bunyang")}<a href="#/bunyang">분양</a><span>›</span>${reg ? `<a href="#/m/${reg.code}">${esc(reg.name)}</a>` : `<span>${esc(x.sido)}</span>`}</div>
     <h1>${esc(x.grp ? x.gn : x.n)}</h1>
     ${x.grp ? `<div class="seg aptab">${apGroup(x).map(y => `<a href="#/a/${y.no}" class="${y.no === x.no ? "on" : ""}">${esc(y.lab)}<small>${y.hh ? y.hh.toLocaleString() + "세대" : ""}</small></a>`).join("")}</div>
     <p class="sub" style="margin-top:4px">${oldAp ? `<b style="color:#B25E00">지금 보는 건 예전 공고예요.</b> 최신 내용은 '${esc(oldAp.lab)}' 탭에서 보세요.` : apSame(x).length === apGroup(x).length ? "공급 방식별로 따로 낸 공고예요." : "같은 단지의 공고 모음이에요."}</p>` : ""}
