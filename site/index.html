@@ -410,6 +410,10 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
 .ctabbar{display:flex;width:100%;margin:16px 0 4px;position:sticky;top:0;z-index:5} .ctabbar button{flex:1;min-height:40px;font-size:14px}
 .ctab-p [data-tab]:not([data-tab=p]),.ctab-t [data-tab]:not([data-tab=t]),.ctab-i [data-tab]:not([data-tab=i]){display:none}
 .info{display:grid;grid-template-columns:72px 1fr;gap:8px 12px;margin:0;font-size:14px} .info dt{color:var(--ink3)} .info dd{margin:0;color:var(--ink)} .info a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+.sido3 .sgl{grid-column:1/-1;margin:10px 2px 0;font-size:12.5px;font-weight:700;color:var(--ink3)} .sido3 .sgl:first-child{margin-top:0}
+.gochips.fold>a:nth-child(n+15){display:none} .gmore{margin:8px 0 0;border:0;background:none;color:var(--teal-dk);font-weight:700;font-size:13px;cursor:pointer;min-height:32px;padding:0 4px}
+/* 휴대폰: 시·도 칩이 많으면 한 줄로 밀어 보기 */
+@media (max-width:760px){#bsd,#bch{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px} #bsd::-webkit-scrollbar,#bch::-webkit-scrollbar{display:none} #bsd .chip,#bch .chip{flex:none}}
 </style>
 </head>
 <body>
@@ -463,6 +467,7 @@ function setSidos(regions) {
 }
 const GROUPS = [], PAL = ["#0E7C86", "#22252A", "#D08A1E", "#7B5EA7", "#E5383B", "#3B82C4", "#6B8E23", "#B5651D"];
 let trGroup = "cap";
+const sameGroup = sd => (GROUPS.find(g => g[2].includes(sd)) || [, , SIDO])[2];  // 그 시·도가 속한 묶음(수도권·광역시·도)
 const grpSidos = () => (GROUPS.find(g => g[0] === trGroup) || GROUPS[0] || [, , SIDO])[2];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const mobile = () => matchMedia("(max-width:1023px)").matches;
@@ -747,7 +752,7 @@ async function viewHighs(day, code, sd) {
       <div class="chips" style="margin:0">${[["", SCOPE], ...SIDO.map(k => [k, k])].map(([k, l]) => `<a class="chip ${!code && sd === k ? "on" : ""}" href="#/hi/${day}${k ? "/s/" + k : ""}">${l} <small>${k ? all.filter(x => byCode[x.g].sido === k).length : all.length}</small></a>`).join("")}${reg ? `<span class="chip on">${esc(reg.name)}</span>` : ""}</div>
       <select id="hsort" aria-label="정렬"><option value="pct">상승률 높은 순</option><option value="price">가격 높은 순</option><option value="date">계약일 최근 순</option></select>
     </div>
-    ${!code && order.length > 1 ? `<div class="gochips" style="margin-top:12px">${order.map(g => `<a href="#/hi/${day}/${g}">${esc(byCode[g].name)} <small style="color:var(--up);font-weight:700">${groups[g].length}</small></a>`).join("")}</div>` : ""}
+    ${!code && order.length > 1 ? `<div class="gochips${order.length > 14 ? " fold" : ""}" id="gch" style="margin-top:12px">${order.map(g => `<a href="#/hi/${day}/${g}">${esc(byCode[g].name)} <small style="color:var(--up);font-weight:700">${groups[g].length}</small></a>`).join("")}</div>${order.length > 14 ? `<button class="gmore" onclick="this.previousElementSibling.classList.remove('fold');this.remove()">시·군·구 ${order.length}곳 모두 보기</button>` : ""}` : ""}
     <section class="card">${L.length ? bySd.map(([k, gs]) => `${!code && !sd ? `<div class="sdhead">${k} · ${gs.reduce((a, g) => a + groups[g].length, 0)}건</div>` : ""}${gs.map(grp).join("")}`).join("") : `<div class="msg">이 날 신고가가 없어요.</div>`}</section>
     <p class="foot">신고가: 최근 3년 안에서 같은 평형의 이전 최고가를 넘은 거래(취소·시세 제외 거래는 비교에서 뺌)</p>${srcFoot(["rt"])}`);
   $("#hsort").value = hiSort; $("#hsort").onchange = e => { hiSort = e.target.value; viewHighs(day, code, sd); };
@@ -1649,7 +1654,7 @@ async function viewSido(sd) {
     </div>
     <div class="hgrid">
       ${recent.mode === "new" ? `<section class="card s12" id="today"></section>` : ""}
-      <section class="card s12"><div class="card-h"><h2>84㎡ 거래가 흐름</h2><div class="lg">${SIDO.filter(k => (meta.sp || {})[k]).map(k => `<span><i style="background:${k === sd ? SC[k] : "#B9BFC7"}"></i>${k}</span>`).join("")}</div></div>
+      <section class="card s12"><div class="card-h"><h2>84㎡ 거래가 흐름</h2><div class="lg">${sameGroup(sd).filter(k => (meta.sp || {})[k]).map(k => `<span><i style="background:${k === sd ? SC[k] : "#B9BFC7"}"></i>${k}</span>`).join("")}</div></div>
         ${figHTML("sp3", 230)}<p class="sub" style="margin:6px 0 0;font-size:12px">회색 점선은 다른 시·도 · 신고 중인 이번 달은 빼고 그렸어요</p></section>
       <section class="card s7"><div class="card-h"><h2>시·군·구 비교</h2><span class="sub" style="margin:0">누르면 그 지역 시장 흐름 · 제목을 누르면 정렬</span></div>
         <div class="dl" id="sdt"></div></section>
@@ -1658,7 +1663,7 @@ async function viewSido(sd) {
     </div>
     <p class="foot">84㎡ 시세 = 단지별 대표 거래가의 중간값 · 1년 변동 = 같은 단지끼리 비교한 변동률의 중간값</p>${srcFoot(["rt", "ap"])}`);
   mountScope(); mountToday(items, sd);
-  const ser = {}, col = {}; SIDO.forEach(k => { if ((meta.sp || {})[k]) { ser[k] = meta.sp[k]; col[k] = k === sd ? SC[k] : "#B9BFC7"; } });
+  const ser = {}, col = {}; sameGroup(sd).forEach(k => { if ((meta.sp || {})[k]) { ser[k] = meta.sp[k]; col[k] = k === sd ? SC[k] : "#B9BFC7"; } });
   if (sp) trendFig($("#sp3"), ser, col);
   const drawT = () => {
     const v = (r, k) => k === "name" ? r.name : k === "v3" ? r.v3 : r[k];
@@ -1746,7 +1751,6 @@ async function viewScope(code, dong) {
    주소: #/map  #/map/s/경기  #/map/s/경기/고양  #/map/r/41220  #/map/r/41220/동삭동 */
 const GUN = new Set(["가평", "양평", "연천"]);
 const SIDO_C0 = { 서울: [37.55, 126.99, 10], 경기: [37.42, 127.1, 11], 인천: [37.47, 126.66, 10] };
-const LOCAL = ["부산", "대구", "광주", "대전", "울산", "세종"];  // 지방 거점 도시: 지금은 지도에서만
 const isLocal = () => false;  // 예전 "지방 거점(지도만)" 구분 — 이제 광역시도 시장 흐름까지 다 있다
 const sidoC = sd => SIDO_C0[sd] || (rs => { const c = rs.length && avgLL(rs); return c ? [c[0], c[1], sd === "세종" ? 8 : 9] : null; })(regions.filter(r => r.sido === sd));
 function cityGroups(sd) {  // 경기의 구가 있는 시(고양덕양·고양일산동…)를 '고양' 하나로 묶는다
@@ -1887,9 +1891,9 @@ async function viewMapHome(h) {
   }
   show(`<h1>지도로 찾기</h1>
     <p class="sub">지역을 고르거나 지도를 움직여 보세요. 오른쪽 버튼으로 <b>실거래</b>·<b>분양</b>·<b>임대</b>를 바꿔 볼 수 있어요.</p>
-    <section class="card"><div class="sido3">${SIDO.map(sd => `<a href="#/map/s/${sd}"><b>${sd}</b><small>${sd === "경기" ? cityGroups(sd).length + "개 시·군" : regions.filter(r => r.sido === sd).length + "개 구·군"}</small></a>`).join("")}</div></section>
-    ${LOCAL.some(sd => regions.some(r => r.sido === sd)) ? `<section class="card"><h2 style="font-size:15px;margin:0 0 8px">지방 거점 도시 <span class="sub" style="display:inline;margin:0;font-size:12px">지도에서 단지 실거래가만 먼저 보여드려요</span></h2>
-      <div class="sido3 sm">${LOCAL.filter(sd => regions.some(r => r.sido === sd)).map(sd => { const rs = regions.filter(r => r.sido === sd); return `<a href="${rs.length === 1 ? `#/map/r/${rs[0].code}` : `#/map/s/${sd}`}"><b>${sd}</b><small>${rs.length === 1 ? "시 전체" : rs.length + "개 구·군"}</small></a>`; }).join("")}</div></section>` : ""}${legend}${srcFoot(["rt", "ad"])}`);
+    <section class="card"><div class="sido3">${GROUPS.map(([, l, L]) => `<p class="sgl">${l}</p>` + L.map(sd => { const rs = regions.filter(r => r.sido === sd);
+      return `<a href="${rs.length === 1 ? `#/map/r/${rs[0].code}` : `#/map/s/${sd}`}"><b>${sd}</b><small>${rs.length === 1 ? "시 전체" : sd === "경기" ? cityGroups(sd).length + "개 시·군" : rs.length + "개 구·군"}</small></a>`; }).join("")).join("")}</div></section>
+${legend}${srcFoot(["rt", "ad"])}`);
 }
 
 /* 단지 화면 */
