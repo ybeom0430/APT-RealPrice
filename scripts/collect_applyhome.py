@@ -4,7 +4,7 @@
   data/applyhome_pblanc.csv  공고: 주택관리번호, 단지명, 공급위치, 지역, 공고일, 입주예정월, 시공사, 총공급세대, 공고 링크
   data/applyhome_mdl.csv     주택형: 주택관리번호, 주택형, 공급면적, 공급세대(일반+특별), 분양가(최고)
   data/applyhome_stat/*.csv  시도별 월간 청약 통계(신청자·당첨자 연령, 경쟁률, 가점제 당첨 점수)
-수도권(서울·경기·인천)만 남긴다.
+분양 공고는 전국을 남기고(사이트 '분양'은 전국), 시도별 통계만 수도권으로 거른다.
 
 사용: python scripts/collect_applyhome.py
 """
@@ -27,7 +27,7 @@ CMPET = "https://api.odcloud.kr/api/ApplyhomeInfoCmpetRtSvc/v1/"  # 청약접수
 SP_KIND = {"nwwds": "NWWDS_NMTW", "lfe": "LFE_FRST", "mnych": "MNYCH", "ops": "OPS", "nwbb": "NWBB_NWBBSHR", "ygmn": "YGMN"}  # 신혼·생애최초·다자녀·노부모·신생아·청년
 C_COLS = ["HOUSE_MANAGE_NO", "HOUSE_TY", "SUBSCRPT_RANK_CODE", "RESIDE_SENM", "SUPLY_HSHLDCO", "REQ_CNT", "CMPET_RATE"]
 S_COLS = ["HOUSE_MANAGE_NO", "HOUSE_TY", "SPSPLY_HSHLDCO", "REQ_TOTAL", "SUBSCRPT_RESULT_NM"] + [f"{k}_n" for k in SP_KIND] + [f"{k}_req" for k in SP_KIND]
-AREAS = {"서울", "경기", "인천"}
+AREAS = {"서울", "경기", "인천"}  # 시도별 청약 통계만 이 지역으로 거른다
 P_COLS = ["HOUSE_MANAGE_NO", "HOUSE_NM", "HSSPLY_ADRES", "SUBSCRPT_AREA_CODE_NM", "RCRIT_PBLANC_DE",
           "MVN_PREARNGE_YM", "CNSTRCT_ENTRPS_NM", "TOT_SUPLY_HSHLDCO", "HOUSE_DTL_SECD_NM", "PBLANC_URL",
           "SPSPLY_RCEPT_BGNDE", "RCEPT_BGNDE", "RCEPT_ENDDE", "PRZWNER_PRESNATN_DE", "CNTRCT_CNCLS_BGNDE", "CNTRCT_CNCLS_ENDDE",
@@ -56,7 +56,7 @@ def write(path, cols, rows):
 
 
 def main():
-    pb = [r for r in fetch_all("getAPTLttotPblancDetail") if (r.get("SUBSCRPT_AREA_CODE_NM") or "").strip() in AREAS]
+    pb = fetch_all("getAPTLttotPblancDetail")
     keep = {r["HOUSE_MANAGE_NO"] for r in pb}
     md = [r for r in fetch_all("getAPTLttotPblancMdl") if r.get("HOUSE_MANAGE_NO") in keep]
     pb.sort(key=lambda r: (r.get("RCRIT_PBLANC_DE") or "", r["HOUSE_MANAGE_NO"]))
@@ -65,7 +65,7 @@ def main():
     write(os.path.join(DATA, "applyhome_mdl.csv"), M_COLS, md)
     # 공공지원민간임대 공고·주택형·경쟁률 (아파트 분양과 따로 받는다)
     try:
-        rp = [r for r in fetch_all("getPblPvtRentLttotPblancDetail") if (r.get("SUBSCRPT_AREA_CODE_NM") or "").strip() in AREAS]
+        rp = fetch_all("getPblPvtRentLttotPblancDetail")
         rkeep = {r["HOUSE_MANAGE_NO"] for r in rp}
         rm = [r for r in fetch_all("getPblPvtRentLttotPblancMdl") if r.get("HOUSE_MANAGE_NO") in rkeep]
         rc = [r for r in fetch_all("getPblPvtRentLttotPblancCmpet", CMPET) if r.get("HOUSE_MANAGE_NO") in rkeep]
@@ -78,8 +78,7 @@ def main():
         print("오류 민간임대", str(e)[:120])
     # 무순위·잔여세대(불법행위 재공급 포함) 공고·주택형 — 청약홈 달력의 'APT 잔여세대'
     try:
-        area_of = lambda r: (r.get("SUBSCRPT_AREA_CODE_NM") or r.get("HSSPLY_ADRES") or "").strip()[:2]
-        rr = [r for r in fetch_all("getRemndrLttotPblancDetail") if area_of(r) in AREAS]
+        rr = fetch_all("getRemndrLttotPblancDetail")
         rkeep2 = {r["HOUSE_MANAGE_NO"] for r in rr}
         rmd = [r for r in fetch_all("getRemndrLttotPblancMdl") if r.get("HOUSE_MANAGE_NO") in rkeep2]
         rr.sort(key=lambda r: (r.get("RCRIT_PBLANC_DE") or "", r["HOUSE_MANAGE_NO"], str(r.get("PBLANC_NO"))))
@@ -129,7 +128,7 @@ def main():
         write(os.path.join(DATA, "applyhome_stat", f"{nm}.csv"), cols, rows)
         stat_n += len(rows)
     ct.write_status("applyhome", done=len(pb), pblanc=len(pb), models=len(md), stat_rows=stat_n, errors=errors)
-    print(f"수도권 분양 공고 {len(pb)}건, 주택형 {len(md)}건")
+    print(f"전국 분양 공고 {len(pb)}건, 주택형 {len(md)}건")
 
 
 if __name__ == "__main__":

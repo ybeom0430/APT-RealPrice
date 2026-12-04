@@ -260,9 +260,11 @@ details.foot summary{cursor:pointer;font-weight:700;color:var(--ink2);list-style
 .hm-q{display:flex;align-items:center;gap:10px;width:100%;height:54px;border:1.5px solid var(--line);border-radius:14px;background:#fff;padding:0 16px;font-size:16px;color:var(--ink3);cursor:text;text-align:left;font-family:inherit}
 .hm-q:hover{border-color:var(--teal)} .hm-q svg{width:20px;height:20px;stroke:var(--ink2);flex:none}
 .hm-k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
-.hm-k a{display:block;background:#fff;border-radius:14px;box-shadow:var(--sh);padding:14px 16px;min-height:44px}
+.hm-k>div{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:14px 16px 10px}
+.hk-main{display:block;min-height:44px} .hk-main:hover span{color:var(--ink)}
+.hk-sd{display:flex;flex-wrap:wrap;gap:2px 10px;margin:6px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink2)}
+.hk-sd a{display:inline-flex;align-items:center;gap:3px;min-height:28px} .hk-sd a:hover{color:var(--teal-dk)} .hk-sd b{color:var(--ink);font-weight:700}
 .hm-k span{display:block;font-size:13px;color:var(--ink2)} .hm-k b{font-size:26px;font-weight:800;letter-spacing:-.6px} .hm-k small{font-size:13px;color:var(--ink3);margin-left:2px}
-.hm-k em{display:block;font-style:normal;font-size:12px;color:var(--ink3);margin-top:2px}
 .hm-2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start} .hm-2>.card{margin:0}
 .hm-go{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
 .hm-go a{display:flex;flex-direction:column;justify-content:center;background:#fff;border-radius:14px;box-shadow:var(--sh);padding:14px 16px;min-height:72px}
@@ -272,7 +274,7 @@ details.foot summary{cursor:pointer;font-weight:700;color:var(--ink2);list-style
 .hm-reg[hidden]{display:none}
 .hm-band{margin:0 0 4px;gap:6px} .hm-band .chip{min-height:34px;padding:5px 12px;font-size:13px}
 .card-h .lnk{font-size:13px;font-weight:700;color:var(--teal-dk)}
-@media (max-width:760px){.hm-top h1{font-size:23px} .hm-2,.hm-go{grid-template-columns:1fr} .hm-k{gap:8px} .hm-k a{padding:12px} .hm-k b{font-size:21px} .hm-k span{font-size:12px} .hm-go a{min-height:60px}}
+@media (max-width:760px){.hm-top h1{font-size:23px} .hm-2,.hm-go{grid-template-columns:1fr} .hm-k{gap:8px;grid-template-columns:1fr} .hm-k>div{padding:12px 14px 8px} .hk-main{display:flex;align-items:baseline;gap:6px} .hk-main span{margin-right:auto} .hm-k b{font-size:21px} .hm-k span{font-size:12px} .hm-go a{min-height:60px}}
 @media (max-width:1023px){
   :root{--top:52px}
   .top{gap:10px;padding:0 12px}
@@ -362,7 +364,7 @@ svg.crown{width:1em;height:1em;vertical-align:-0.1em;margin-right:3px;flex:none}
 #panel{background:#fff}
 .card{background:transparent;border-radius:0;padding:22px 0 6px;margin-top:6px;border-top:1px solid var(--line)}
 .hgrid>.card{margin:0}
-.kpi,.hm-k a,.hm-go a{background:var(--soft)}
+.kpi,.hm-k>div,.hm-go a{background:var(--soft)} .hk-sd{border-top-color:#E3E6EA}
 .hero{background:transparent;padding:16px 0 4px;border-radius:0;border-top:1px solid var(--line)}
 .brief{background:var(--soft);border-left:3px solid var(--ink)} .brief h3{color:var(--ink)}
 .scope{background:transparent;padding:0 0 14px;border-radius:0;border-bottom:1px solid var(--line)} .scope .pick input{background:var(--soft);border-color:transparent}
@@ -1178,7 +1180,7 @@ async function viewApply(no) {
     const v = cl.filter(c => +c.y >= y0 && c.p && c.p.a >= 84 && c.p.a < 86).map(c => c.p.v);
     if (v.length >= 3) near = { v: md(v), n: v.length, y0 }; } catch (e) {} }
   show(`
-    <div class="crumb">${backBtn("#/bunyang")}<a href="#/">수도권</a><span>›</span>${reg ? `<a href="#/m/${reg.code}">${esc(reg.name)}</a>` : `<span>${esc(x.sido)}</span>`}<span>›</span><span>분양</span></div>
+    <div class="crumb">${backBtn("#/bunyang")}<a href="#/bunyang">분양</a><span>›</span>${reg ? `<a href="#/m/${reg.code}">${esc(reg.name)}</a>` : `<span>${esc(x.sido)}</span>`}<span>›</span><span>분양</span></div>
     <h1>${esc(x.grp ? x.gn : x.n)}</h1>
     ${x.grp ? `<div class="seg aptab">${apGroup(x).map(y => `<a href="#/a/${y.no}" class="${y.no === x.no ? "on" : ""}">${esc(y.lab)}<small>${y.hh ? y.hh.toLocaleString() + "세대" : ""}</small></a>`).join("")}</div>
     <p class="sub" style="margin-top:4px">${oldAp ? `<b style="color:#B25E00">지금 보는 건 예전 공고예요.</b> 최신 내용은 '${esc(oldAp.lab)}' 탭에서 보세요.` : apSame(x).length === apGroup(x).length ? "공급 방식별로 따로 낸 공고예요." : "같은 단지의 공고 모음이에요."}</p>` : ""}
@@ -1214,6 +1216,8 @@ async function viewApply(no) {
 
 const CH = { "무순위": ["무순위·잔여세대", "c-rm"], "청약홈": ["청약홈", "c-ah"], LH: ["LH 청약플러스", "c-lh"], SH: ["SH 공공분양", "c-pub"], GH: ["GH 공공분양", "c-pub"], iH: ["iH 공공분양", "c-pub"], "민간참여": ["공공분양(민간참여)", "c-pub"], "민간임대": ["청약홈(공공지원민간임대)", "c-rent"] };
 let bunCh = "", bunTab = "on", bunSido = "전체";
+/* 분양 시도 칩: 수도권 먼저, 그다음 공고 많은 순 */
+const apSidos = ap => Object.entries(ap.reduce((o, x) => (x.sido && (o[x.sido] = (o[x.sido] || 0) + 1), o), {})).sort((a, b) => b[1] - a[1]).map(([k]) => k);
 async function viewBunyang() {
   document.title = "분양 일정 · 집도장";
   show(`<div class="msg">불러오는 중…</div>`);
@@ -1223,10 +1227,10 @@ async function viewBunyang() {
     const on = base.filter(x => x.st !== "분양 완료"), done = base.filter(x => x.st === "분양 완료"), L = bunTab === "on" ? on : done;
     const cnt = k => groupRows(ap.filter(x => x.st !== "분양 완료" && (k === "" || (k === "pub" ? !["청약홈", "LH", "민간임대", "무순위"].includes(x.ch) : x.ch === k)))).length;
     show(`
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h1 style="margin:0">수도권 분양 일정</h1><a class="tomap" href="#/map/bun">지도로 보기 ›</a></div>
-      <p class="sub">서울·경기·인천 · 최근 1년 공고와 입주 전 단지</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h1 style="margin:0">전국 분양 일정</h1><a class="tomap" href="#/map/bun">지도로 보기 ›</a></div>
+      <p class="sub">최근 1년 공고와 입주 전 단지</p>
       <div class="chips" style="margin-top:12px" id="bch">${[["", "전체"], ["청약홈", "청약홈"], ["LH", "LH 청약플러스"], ["pub", "SH·GH·iH 등"], ["무순위", "무순위·잔여"], ["민간임대", "민간임대"]].map(([k, l]) => `<button class="chip ${k === bunCh ? "on" : ""}" data-k="${k}">${l} <small>${cnt(k)}</small></button>`).join("")}</div>
-      <div class="chips" style="margin-top:6px" id="bsd">${["전체", "서울", "경기", "인천"].map(s => `<button class="chip ${s === bunSido ? "on" : ""}" data-s="${s}">${s}</button>`).join("")}</div>
+      <div class="chips" style="margin-top:6px" id="bsd">${["전체", ...SIDO, ...apSidos(ap).filter(s => !SIDO.includes(s))].map(s => `<button class="chip ${s === bunSido ? "on" : ""}" data-s="${s}">${s === "전체" ? "전국" : s}</button>`).join("")}</div>
       <section class="card"><div class="card-h"><div class="seg" id="btab"><button data-k="on" class="${bunTab === "on" ? "on" : ""}">진행 중 <span class="num">${groupRows(on).length}</span></button><button data-k="done" class="${bunTab === "done" ? "on" : ""}">분양 끝남·입주 전 <span class="num">${groupRows(done).length}</span></button></div></div>
         <div id="bl">${applyRows(L, true) || `<div class="msg">해당하는 분양이 없어요.</div>`}</div></section>
       <p class="foot">신청처 — 민간: 청약홈 · LH 공공분양·신혼희망타운: LH 청약플러스 · 공사 공공분양: SH·GH·iH (공고문에서 꼭 확인)</p>${srcFoot(["ap"])}`);
@@ -1343,16 +1347,19 @@ async function viewHome() {
       <h1>${has ? `수도권 아파트 거래 <span class="num">${S.ok.length.toLocaleString()}건</span>이<br>새로 신고됐어요` : `지난 7일, 수도권 아파트<br><span class="num">${meta.n7.toLocaleString()}건</span>이 거래됐어요`}</h1>
       <button class="hm-q" id="hmq" type="button"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>단지 이름, 동네, 지하철역으로 찾기</button>
       <div class="hm-k">
-        <a href="${has ? `#/hi/${day}` : "#/trend"}"><span>신고가</span><b class="num" style="color:var(--up)">${(has ? S.H.length : meta.h7).toLocaleString()}</b><small>건</small><em>${has ? "이전 최고가를 넘은 거래" : "지난 7일"}</em></a>
-        <a href="#/trend"><span>지난 7일 거래</span><b class="num">${meta.n7.toLocaleString()}</b><small>건</small><em>계약일 기준</em></a>
-        <a href="#/bunyang"><span>청약</span><b class="num" style="color:#F06A00">${soon.length}</b><small>곳</small><em>${live ? `지금 접수 ${live}곳` : "접수 예정"}</em></a>
+        <div><a class="hk-main" href="${has ? `#/hi/${day}` : "#/trend"}"><span>신고가</span><b class="num" style="color:var(--up)">${(has ? S.H.length : meta.h7).toLocaleString()}</b><small>건</small></a>
+          <p class="hk-sd">${SIDO.map(sd => `<a href="${has ? `#/hi/${day}/s/${encodeURIComponent(sd)}` : `#/m/s/${sd}`}">${sd} <b class="num">${(has ? S.ok.filter(x => x.h && byCode[x.g]?.sido === sd).length : (meta.n7s?.[sd] || [0, 0])[1]).toLocaleString()}</b></a>`).join("")}</p></div>
+        <div><a class="hk-main" href="#/trend"><span>지난 7일 거래</span><b class="num">${meta.n7.toLocaleString()}</b><small>건</small></a>
+          <p class="hk-sd">${SIDO.map(sd => `<a href="#/m/s/${sd}">${sd} <b class="num">${meta.n7s ? (meta.n7s[sd] || [0])[0].toLocaleString() : "›"}</b></a>`).join("")}</p></div>
+        <div><a class="hk-main" href="#/bunyang"><span>전국 청약</span><b class="num" style="color:#F06A00">${soon.length}</b><small>곳</small></a>
+          <p class="hk-sd"><a href="#/bunyang">${live ? `지금 접수 <b class="num">${live}</b>` : "접수 예정"} ›</a></p></div>
       </div>
     </div>
     <div class="hm-2">
       ${has ? `<section class="card"><div class="card-h"><h2 class="hm-h">오늘의 거래<select id="hmr" class="hm-reg" aria-label="시·도 고르기"><option value="">수도권 전체</option>${SIDO.map(sd => `<option value="${sd}">${sd}</option>`).join("")}</select><select id="hmr2" class="hm-reg" aria-label="시·군·구 고르기" hidden></select></h2><div class="seg"><button data-ht="jump" class="${homeTop === "jump" ? "on" : ""}">많이 오른 신고가</button><button data-ht="busy" class="${homeTop === "busy" ? "on" : ""}">거래 몰린 단지</button></div></div>
         <div class="chips hm-band">${BANDS.map(([k, l]) => `<button class="chip ${k === homeBand ? "on" : ""}" data-hb="${k}">${l}</button>`).join("")}</div>
         <div id="hmt"></div><a class="more" id="hml" href="#/hi/${day}" style="display:flex;align-items:center;justify-content:center"></a></section>` : ""}
-      <section class="card"><div class="card-h"><h2>다가오는 청약</h2><a href="#/bunyang" class="lnk">전체 ›</a></div>
+      <section class="card"><div class="card-h"><h2>다가오는 청약 <small style="font-size:13px;color:var(--ink3);font-weight:600">전국</small></h2><a href="#/bunyang" class="lnk">전체 ›</a></div>
         ${applyRows(soon.slice(0, 4), true) || `<div class="msg">예정된 청약이 없어요.</div>`}</section>
     </div>
     <div class="hm-go">

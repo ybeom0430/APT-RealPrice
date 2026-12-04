@@ -535,6 +535,18 @@ def asof_today():
     return (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9)).date()
 
 
+SIDO_FULL = {"서울특별시": "서울", "부산광역시": "부산", "대구광역시": "대구", "인천광역시": "인천", "광주광역시": "광주", "대전광역시": "대전",
+             "울산광역시": "울산", "세종특별자치시": "세종", "경기도": "경기", "강원도": "강원", "강원특별자치도": "강원", "충청북도": "충북",
+             "충청남도": "충남", "전라북도": "전북", "전북특별자치도": "전북", "전라남도": "전남", "경상북도": "경북", "경상남도": "경남",
+             "제주특별자치도": "제주", "제주도": "제주"}
+
+
+def sido_short(s):
+    """'충청남도' → '충남' (청약홈 지역 이름과 같은 짧은 이름)"""
+    s = (s or "").strip()
+    return SIDO_FULL.get(s, s[:2] if s not in SIDO_FULL.values() else s)
+
+
 def region_of_address(addr, sido, regions, dongs):
     """공고 주소 → 우리 지역코드. 시·구 이름이 모두 주소에 들어 있는 지역 중 가장 구체적인 것,
     같은 시에 구가 여럿인데 주소에 구가 없으면(새로 생긴 구 등) 주소의 법정동이 그 구 단지에 있는지로 고른다."""
@@ -604,7 +616,7 @@ def build_remndr_apply(regions, dongs, today, since):
             st = ("청약 예정" if rb and today < rb else "청약 중" if re_ and today <= re_ else
                   "청약 마감" if pz and today < pz else "계약 예정" if cb and today < cb else
                   "계약 중" if ce and today <= ce else "분양 완료")
-            sido = g("SUBSCRPT_AREA_CODE_NM") or g("HSSPLY_ADRES")[:2]
+            sido = sido_short(g("SUBSCRPT_AREA_CODE_NM") or g("HSSPLY_ADRES").split(" ")[0])
             no = g("HOUSE_MANAGE_NO")
             out.append({"no": no + ("-" + g("PBLANC_NO") if g("PBLANC_NO") and g("PBLANC_NO") != no else "") + "r",
                         "n": g("HOUSE_NM"), "a": g("HSSPLY_ADRES"), "g": region_of_address(g("HSSPLY_ADRES"), sido, regions, dongs),
@@ -715,11 +727,12 @@ def group_apply(items, order):
     for i, x in enumerate(xs):
         b, rent = _blocks(x), bool(x.get("rent"))
         keys[("day", re.sub(r"\s+", "", x["a"]), x["pb"], b, rent)].append(i)
-        if b and x.get("g"):
+        rg = x.get("g") or " ".join(x["a"].split()[:2])  # 시군구 코드가 없는 지방 공고는 주소 앞 두 낱말(예: 부산 강서구)
+        if b and rg:
             for z in _zones(x):
-                keys[("blk", x["g"], b, z, rent)].append(i)
-        if x.get("g"):
-            keys[("name", x["g"], re.sub(r"\s|\(.*?\)", "", _clean(x["n"])), b, rent)].append(i)  # 블록이 다르면(1BL·2BL) 따로
+                keys[("blk", rg, b, z, rent)].append(i)
+        if rg:
+            keys[("name", rg, re.sub(r"\s|\(.*?\)", "", _clean(x["n"])), b, rent)].append(i)  # 블록이 다르면(1BL·2BL) 따로
     for L in keys.values():
         if len(L) > 1:
             join(L)
@@ -1000,13 +1013,18 @@ def main():
 
     cut7 = int((asof - dt.timedelta(days=RECENT_DAYS)).strftime("%Y%m%d"))
     n7 = h7 = 0
+    sido_of = {r["code"]: r["sido"] for r in regions}
+    n7s = defaultdict(lambda: [0, 0])  # 시도별 지난 7일 [거래, 신고가]
     for seq, rows in all_trades.items():
         if codes[seq] in local:
             continue
         for r in rows:
             if r[0] >= cut7 and not r[4]:
+                hi = int(is_new_high(rows, r))
                 n7 += 1
-                h7 += int(is_new_high(rows, r))
+                h7 += hi
+                n7s[sido_of.get(codes[seq], "")][0] += 1
+                n7s[sido_of.get(codes[seq], "")][1] += hi
     all84_now, all84_ago = [], []
     for code in per_region:
         if code in local:
@@ -1078,7 +1096,7 @@ def main():
                                           "sv": {k: v for k, v in sido_vol.items()},
                                           "sp": {k: [median(x) if len(x) >= 30 else None for x in v] for k, v in sido_p84.items()},
                                           "sg": {k: round(median([x * 10 for x in v]) / 10, 1) for k, v in sido_g.items() if len(v) >= 30},
-                                          "n7": n7, "h7": h7, "m84": m84_all,
+                                          "n7": n7, "h7": h7, "n7s": dict(n7s), "m84": m84_all,
                                           "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                                           "trades": sum(len(v) for k, v in all_trades.items() if codes[k] not in local),
                                           "complexes": sum(1 for k in all_trades if codes[k] not in local), "rents": n_rent})
