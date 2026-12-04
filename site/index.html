@@ -1807,7 +1807,8 @@ async function viewMapHome(h) {
     const dong = a2 && cl.some(c => c.d === a2) ? a2 : "";
     const L = dong ? cl.filter(c => c.d === dong) : cl;
     const center = X => { const v = X.filter(c => c.la); return v.length ? [md(v.map(c => +c.la)), md(v.map(c => +c.lo))] : null; };
-    const cc = dong ? center(L) : (mapData && mapData.rg[a1]) || center(cl); if (cc && !followNoPan)  // 처음 바로 열 때는 지도 자료가 아직 없어 단지 좌표로 panTo(cc[0], cc[1], dong ? 5 : 7);
+    // 처음 바로 열 때는 지도 자료(map.json)가 아직 없을 수 있어 단지 좌표 가운데로
+    const cc = dong ? center(L) : (mapData && mapData.rg[a1]) || center(cl); if (cc && !followNoPan) panTo(cc[0], cc[1], dong ? 5 : 7);
     followNoPan = false;
     setScope(a1, dong, L).then(nm => { const el = $("#bndn"); if (el && nm && dong && nm !== dong) el.textContent = ` · 지도 범위는 ${nm} 전체`; });
     const dongs = [...new Set(cl.map(c => c.d).filter(Boolean))].sort();
