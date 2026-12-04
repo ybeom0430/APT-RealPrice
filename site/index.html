@@ -268,7 +268,8 @@ details.foot summary{cursor:pointer;font-weight:700;color:var(--ink2);list-style
 .hm-go a{display:flex;flex-direction:column;justify-content:center;background:#fff;border-radius:14px;box-shadow:var(--sh);padding:14px 16px;min-height:72px}
 .hm-go b{font-size:15px} .hm-go span{font-size:12.5px;color:var(--ink3);margin-top:2px} .hm-go a:hover b{color:var(--teal-dk)}
 .hm-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.hm-reg{height:36px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:0 30px 0 12px;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235B616B' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;max-width:150px}
+.hm-reg{height:36px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:0 30px 0 12px;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235B616B' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;max-width:140px}
+.hm-reg[hidden]{display:none}
 .hm-band{margin:0 0 4px;gap:6px} .hm-band .chip{min-height:34px;padding:5px 12px;font-size:13px}
 .card-h .lnk{font-size:13px;font-weight:700;color:var(--teal-dk)}
 @media (max-width:760px){.hm-top h1{font-size:23px} .hm-2,.hm-go{grid-template-columns:1fr} .hm-k{gap:8px} .hm-k a{padding:12px} .hm-k b{font-size:21px} .hm-k span{font-size:12px} .hm-go a{min-height:60px}}
@@ -1348,7 +1349,7 @@ async function viewHome() {
       </div>
     </div>
     <div class="hm-2">
-      ${has ? `<section class="card"><div class="card-h"><h2 class="hm-h">오늘의 거래<select id="hmr" class="hm-reg" aria-label="지역 고르기"><option value="">수도권 전체</option>${SIDO.map(sd => `<optgroup label="${sd}"><option value="s:${sd}">${sd} 전체</option>${regions.filter(r => r.sido === sd && !r.lc).sort((a, b) => a.name.localeCompare(b.name, "ko")).map(r => `<option value="${r.code}">${esc(r.name)}</option>`).join("")}</optgroup>`).join("")}</select></h2><div class="seg"><button data-ht="jump" class="${homeTop === "jump" ? "on" : ""}">많이 오른 신고가</button><button data-ht="busy" class="${homeTop === "busy" ? "on" : ""}">거래 몰린 단지</button></div></div>
+      ${has ? `<section class="card"><div class="card-h"><h2 class="hm-h">오늘의 거래<select id="hmr" class="hm-reg" aria-label="시·도 고르기"><option value="">수도권 전체</option>${SIDO.map(sd => `<option value="${sd}">${sd}</option>`).join("")}</select><select id="hmr2" class="hm-reg" aria-label="시·군·구 고르기" hidden></select></h2><div class="seg"><button data-ht="jump" class="${homeTop === "jump" ? "on" : ""}">많이 오른 신고가</button><button data-ht="busy" class="${homeTop === "busy" ? "on" : ""}">거래 몰린 단지</button></div></div>
         <div class="chips hm-band">${BANDS.map(([k, l]) => `<button class="chip ${k === homeBand ? "on" : ""}" data-hb="${k}">${l}</button>`).join("")}</div>
         <div id="hmt"></div><a class="more" id="hml" href="#/hi/${day}" style="display:flex;align-items:center;justify-content:center"></a></section>` : ""}
       <section class="card"><div class="card-h"><h2>다가오는 청약</h2><a href="#/bunyang" class="lnk">전체 ›</a></div>
@@ -1389,9 +1390,18 @@ async function viewHome() {
     $("#hmt").innerHTML = html || `<div class="msg">${homeReg ? "이 지역·" : "이 "}가격대에는 해당 거래가 없어요.</div>`;
   };
   pv.querySelectorAll("[data-ht]").forEach(b => b.onclick = () => { homeTop = b.dataset.ht; pv.querySelectorAll("[data-ht]").forEach(x => x.classList.toggle("on", x === b)); drawTop(); });
-  const sel = $("#hmr");
-  if (sel) { if (![...sel.options].some(o => o.value === homeReg)) homeReg = ""; sel.value = homeReg;
-    sel.onchange = () => { homeReg = sel.value; try { localStorage.setItem("hmReg", homeReg); } catch (e) {} drawTop(); }; }
+  // 지역은 두 단계: 시·도를 고르면 그 안의 시·군·구 칸이 나온다
+  const sel = $("#hmr"), sel2 = $("#hmr2");
+  const sdOf = v => v.startsWith("s:") ? v.slice(2) : v ? byCode[v]?.sido || "" : "";
+  const fill2 = sd => { sel2.hidden = !sd; if (!sd) return;
+    sel2.innerHTML = `<option value="s:${sd}">${sd} 전체</option>` + regions.filter(r => r.sido === sd && !r.lc).sort((a, b) => a.name.localeCompare(b.name, "ko")).map(r => `<option value="${r.code}">${esc(r.name)}</option>`).join(""); };
+  const save = () => { try { localStorage.setItem("hmReg", homeReg); } catch (e) {} drawTop(); };
+  if (sel) {
+    if (homeReg && !SIDO.includes(sdOf(homeReg))) homeReg = "";
+    sel.value = sdOf(homeReg); fill2(sel.value); if (homeReg) sel2.value = homeReg;
+    sel.onchange = () => { fill2(sel.value); homeReg = sel.value ? "s:" + sel.value : ""; if (sel.value) sel2.value = homeReg; save(); };
+    sel2.onchange = () => { homeReg = sel2.value; save(); };
+  }
   pv.querySelectorAll("[data-hb]").forEach(b => b.onclick = () => { homeBand = b.dataset.hb; pv.querySelectorAll("[data-hb]").forEach(x => x.classList.toggle("on", x === b)); drawTop(); });
   drawTop();
 }
