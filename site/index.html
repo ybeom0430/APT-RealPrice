@@ -1778,7 +1778,9 @@ async function followMap() {
   if (decodeURIComponent(target) !== decodeURIComponent(h)) { followNoPan = true; followReplace = true; location.replace(target); }
 }
 let pendingPan = null, regionSort = "busy", regionTab = "apt";
-const panTo = (la, lo, lv) => { if (!map || !mapData) { pendingPan = [la, lo, lv]; return; } map.setLevel(lv); map.panTo(new kakao.maps.LatLng(la, lo)); };
+const panTo = (la, lo, lv) => { if (!map || !mapData) { pendingPan = [la, lo, lv]; return; }
+  // 처음 열 때 지도 크기가 아직 0일 수 있어(화면 전환 중) 크기를 다시 잡고, 애니메이션 없이 바로 옮긴다
+  map.relayout(); map.setLevel(lv); map.setCenter(new kakao.maps.LatLng(la, lo)); };
 const avgLL = rs => { const c = rs.map(r => mapData && mapData.rg[r.code]).filter(Boolean); return c.length ? [c.reduce((a, x) => a + x[0], 0) / c.length, c.reduce((a, x) => a + x[1], 0) / c.length] : null; };
 async function viewMapHome(h) {
   document.title = "지도로 찾기 · 집도장";
