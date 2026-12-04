@@ -406,6 +406,7 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
 .sug a:hover,.sug a.on{background:var(--soft)}
 @media (max-width:760px){.pfold{display:none} .mzoom{display:none}}
 @media (max-width:480px){.favbtn span{display:none} .favbtn{padding:0 10px}}
+.brief ul.bl li{padding-left:0;display:flex;gap:10px} .brief ul.bl li:before{display:none} .brief .bk{flex:none;width:64px;color:var(--ink3);font-size:13px} .brief li:has(.exl){background:none;padding:0;margin-top:4px}
 </style>
 </head>
 <body>
@@ -582,41 +583,27 @@ async function shareImage(make, fname, title, text) {  // 공유 카드 창: 이
   });
 }
 
-/* 숫자를 문장으로: 단지 화면 '한눈에 보기' */
+/* 단지 화면 '비교해 보면': 위 숫자 줄(최근가·1년·최고가·평당·전세가율)에 없는 비교만 짧게 */
 function brief(o) {
-  const pc = v => `${Math.abs(v).toFixed(1)}%`, L = [];
-  const d = String(o.last[0]), when = `${+d.slice(4, 6)}월 ${+d.slice(6)}일`;
-  const A = String(meta.asof), months = (Number(A.slice(0, 4)) - +d.slice(0, 4)) * 12 + (Number(A.slice(4, 6)) - +d.slice(4, 6));
-  let s1 = `${o.type}㎡는 ${months >= 12 ? d.slice(0, 4) + "년 " : ""}${when}에 <b>${won(o.last[3])}</b>에 거래됐어요.`;
-  const high = o.offHigh != null && o.offHigh > -0.05;
-  if (o.g != null && Math.abs(o.g) >= 0.5) {
-    s1 += ` 1년 전보다 <b class="${o.g > 0 ? "up" : "dn"}">${pc(o.g)} ${o.g > 0 ? "올랐" : "내렸"}</b>${high ? "고, 3년 안에서 가장 높은 가격이에요." : `${o.g > 0 ? "지만" : "고"} 3년 최고가(${won(o.maxR[3])})보다는 ${pc(o.offHigh)} 낮아요.`}`;
-  } else if (high) s1 += " 3년 안에서 가장 높은 가격이에요.";
-  else if (o.offHigh != null) s1 += ` 3년 최고가(${won(o.maxR[3])})보다 ${pc(o.offHigh)} 낮아요.`;
-  L.push(s1);
+  const pc = v => `${Math.abs(v).toFixed(1)}%`, L = [], row = (k, v) => L.push(`<span class="bk">${k}</span><span>${v}</span>`);
+  const d = String(o.last[0]), A = String(meta.asof);
+  const months = (Number(A.slice(0, 4)) - +d.slice(0, 4)) * 12 + (Number(A.slice(4, 6)) - +d.slice(4, 6));
+  if (months >= 6) row("주의", `마지막 거래가 <b>${months}개월 전</b> — 지금 시세와 다를 수 있음`);
   if (o.ahE && o.ahE[2] && o.vsSale != null) {
     const de = String(o.ahDe), v = o.vsSale;
-    const diff = o.last[3] - o.ahE[2];
-    L.push(o.isS
-      ? `이 타입(전용 ${o.ahE[0].toFixed(2)}㎡) 분양가는 최고 <b>${won(o.ahE[2])}</b>(${de.slice(0, 4)}년 ${+de.slice(4, 6)}월 공고)이에요. 최근 분양권 거래(${o.last[2]}층)는 최고 분양가보다 <b class="${diff > 0 ? "up" : "dn"}">${won(Math.abs(diff))} ${diff > 0 ? "높아요" : "낮아요"}</b>(${Math.abs(v).toFixed(1)}%).${o.last[2] <= 5 && diff <= 0 ? " 저층은 분양가가 최고 분양가보다 낮게 정해지는 경우가 많아서, 이 거래만으로 손해를 보고 팔았다고 보기는 어려워요." : " 분양가는 층·향마다 달라서 실제 웃돈은 이보다 클 수 있어요."}`
-      : `${de.slice(0, 4)}년 ${+de.slice(4, 6)}월 분양 때 이 타입(전용 ${o.ahE[0].toFixed(2)}㎡) 분양가는 최고 <b>${won(o.ahE[2])}</b>이었어요. 최근 거래는 그보다 <b class="${v > 0 ? "up" : "dn"}">${Math.abs(v).toFixed(1)}% ${v > 0 ? "높아요" : "낮아요"}</b>.`);
+    row(o.isS ? "분양가 대비" : "분양 때보다", `${de.slice(2, 4)}.${+de.slice(4, 6)} 분양 최고 ${won(o.ahE[2])} → <b class="${v > 0 ? "up" : "dn"}">${v > 0 ? "+" : "−"}${pc(v)}</b>`);
   }
-  if (months >= 6) L.push(`마지막 거래가 ${months}개월 전이라 지금 시세와는 차이가 있을 수 있어요.`);
   if (o.vsReg != null && o.myPPA) {
-    const v = o.vsReg, tail = Math.abs(v) < 3 ? "평균과 비슷해요." : `평균보다 <b class="${v > 0 ? "up" : "dn"}">${pc(v)} ${v > 0 ? "높아요" : "낮아요"}</b>.`;
-    L.push(`평당가는 <b>${Math.round(o.myPPA).toLocaleString()}만</b>으로 ${esc(o.cmpName)} 같은 면적대 ${tail}`);
+    const v = o.vsReg;
+    row("평당가", Math.abs(v) < 3 ? `${esc(o.cmpName)} 같은 면적대 평균과 비슷` : `${esc(o.cmpName)} 같은 면적대 평균보다 <b class="${v > 0 ? "up" : "dn"}">${pc(v)} ${v > 0 ? "높음" : "낮음"}</b>`);
   }
   if (o.jr && o.reg.jr) {
     const v = o.jr - o.reg.jr;
-    L.push(`전세가율은 <b>${o.jr}%</b>로 ${esc(o.reg.name)} 평균(${o.reg.jr}%)${Math.abs(v) < 3 ? "과 비슷해요." : v < 0 ? "보다 낮아 매매가와 전세가 차이가 큰 편이에요." : "보다 높아 매매가와 전세가 차이가 작은 편이에요."}`);
+    row("전세가율", `${esc(o.reg.name)} 평균 ${o.reg.jr}%${Math.abs(v) < 3 ? "와 비슷" : v < 0 ? "보다 낮음 (매매·전세 차이 큼)" : "보다 높음 (매매·전세 차이 작음)"}`);
   }
-  L.push(`${o.pl} 거래는 <b>${o.okP.length}건</b>이에요.`);
-  if (o.excl.length) {
-    const ex = o.excl.slice().reverse(), one = e => { const r = e.r, d = String(r[0]), gap = e.ref ? (r[3] / e.ref - 1) * 100 : null;
-      return `${d.slice(2, 4)}년 ${+d.slice(4, 6)}월 ${r[2]}층 <b>${won(r[3])}</b>${r[5] ? "(직거래)" : ""}${gap != null ? `은 같은 시기 시세(${won(Math.round(e.ref / 100) * 100)})보다 ${Math.abs(gap).toFixed(0)}% ${gap < 0 ? "낮았" : "높았"}어요` : ""}`; };
-    L.push(`<span class="exl">⚠ 최근 3년 동안 시세와 크게 다른 거래 ${ex.length}건이 있었어요. ${one(ex[0])}.${ex.length > 1 ? ` 이 밖에 ${ex.length - 1}건 더 있어요.` : ""} 가족 간 거래 등일 수 있어 평균·최고가 계산에서는 뺐고, 아래 거래 목록과 그래프(점선 원)에는 그대로 표시했어요.</span>`);
-  }
-  return `<h3>한눈에 보기</h3><ul>${L.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  row("거래량", `${o.pl} <b>${o.okP.length}건</b>`);
+  if (o.excl.length) row("제외", `<span class="exl">시세와 크게 다른 거래 <b>${o.excl.length}건</b>(직거래·가족 간 등)은 평균·최고가 계산에서 뺌 — 목록·그래프에는 표시</span>`);
+  return `<h3>비교해 보면</h3><ul class="bl">${L.map(x => `<li>${x}</li>`).join("")}</ul>`;
 }
 /* 신고가: 이전 최고가와 날짜, 얼마나 뛰었는지 */
 const CROWN = `<svg class="crown" viewBox="0 0 24 24" aria-label="대장 단지"><path d="M3 8l4.5 3.5L12 5l4.5 6.5L21 8l-2 10H5z" fill="#E3A008" stroke="#B57F00" stroke-width="1.2" stroke-linejoin="round"/></svg>`;  // 동 대장 단지 표시
@@ -1070,7 +1057,7 @@ async function boot() {
     $("#asof").textContent = `${ymd(meta.asof)} 계약분까지`;
     route();
   } catch (e) { fail(); }
-  initMap();
+  if (!document.body.classList.contains("wide")) startMap();
 }
 let mode = "deal"; const navStack = [];
 const backBtn = up => `<button class="back" data-up="${up}" aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>`;
@@ -1091,7 +1078,11 @@ document.querySelectorAll(".mzoom button").forEach(b => b.onclick = () => { if (
 $("#pfold").onclick = () => { const f = document.body.classList.toggle("folded"); $("#pfold").textContent = f ? "›" : "‹"; $("#pfold").title = f ? "목록 펼치기" : "목록 접기";
   setTimeout(() => { if (map) { const c = map.getCenter(); map.relayout(); map.setCenter(c); } }, 260); };
 $("#mtool").querySelector("button[data-b]").onclick = e => { bndOn = !bndOn; e.currentTarget.classList.toggle("on", bndOn); shapes.forEach(g => g.setMap(bndOn ? map : null)); };
+/* 지도(카카오 지도·map.json 약 750KB)는 지도 화면을 처음 열 때 불러온다 — 홈·분양 목록은 지도 없이 가볍게 */
+let mapStarted = false;
+const startMap = () => { if (!mapStarted) { mapStarted = true; initMap(); } };
 function setLayout(tab, wide) {
+  if (!wide) startMap();
   $("#ttabs").querySelectorAll("a").forEach(a => a.classList.toggle("on", a.dataset.t === tab));
   const was = document.body.classList.contains("wide");
   document.body.classList.toggle("wide", wide);
