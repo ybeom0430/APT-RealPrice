@@ -863,12 +863,15 @@ function drawMap() {
   }
   if (lv <= 8) setTimeout(locateApply, 0);
   // 청약 예정·청약 중 = 큰 표시(넓게 봐도), 그 밖의 입주 전 단지 = 작은 표시(가까이 볼 때만; 분양 탭에선 조금 더 넓게)
+  const room = lv < 7 && !tradeOff ? roomer(lv) : () => true;  // 분양 표시가 먼저 자리를 잡고, 매매 단지는 남은 자리에
   if (lv <= 8) apMarks.forEach(({ x, la, lo, approx }) => { if (!inB(la, lo) || !isLead(x)) return;  // 묶인 공고는 대표 하나만
     const grp = apGroup(x), foc = grp.some(y => y.no === apFocus);
     if (!foc && (rentM ? !x.rent : !!x.rent)) return;  // 민간임대 공고는 임대 탭에서만
     const sub = grp.some(apSub) || foc; if (!sub && (lv > (tradeOff ? 8 : 6) || !grp.some(apLive))) return;
     const lo1 = apSame(x).flatMap(y => y.m || []).map(m => m.p).filter(Boolean), [tag, cls] = subTag(x);
+    if (!sub) room(la, lo, 120, 40, true);
     if (!sub) return mapTag(`<span class="sd past">${tag}</span><b>${esc(cleanN(x.n.replace(/\(.*$/, "")))}</b>${lo1.length ? `<span class="sp">분양가 ${short(Math.min(...lo1))}~</span>` : ""}`, la, lo, () => { location.hash = `#/a/${x.no}`; }, "sub pre");
+    room(la, lo, 130, 50, true);
     mapTag(`<span class="sd ${cls}">${tag}</span><b>${esc(cleanN(x.n.replace(/\(.*$/, "")))}</b><span class="sp">${lo1.length ? short(Math.min(...lo1)) + "~ · " : ""}${esc(x.ch === "민간참여" ? "공공" : x.ch || "")}${approx ? " · 대략 위치" : ""}</span>`, la, lo, () => { location.hash = `#/a/${x.no}`; }, `sub ${foc ? "on" : bun ? "hi" : ""}`); });
   if (placePin) mapTag(esc(placePin[2]), placePin[0], placePin[1], () => {}, "pin hi");
   if (rentM && lv <= 8) rentals.forEach(k => {  // 임대 탭: 임대·혼합 단지
@@ -886,7 +889,7 @@ function drawMap() {
   if (lv < 7 && !tradeOff) {  // 분양·임대 탭에서는 매매 표시를 아예 숨긴다
     const vis = mapData.cx.filter(c => inB(c[0], c[1]) && (!scope || !scope.dong || (c[3] === scope.code && c[9] === scope.dong)) && mfOk(c[6], c[8], c[10], c[5]));
     vis.sort((a, b) => (b[4] === focusSeq) - (a[4] === focusSeq) || (b[11] || 0) - (a[11] || 0) || (b[8] || 0) - (a[8] || 0));  // 보던 단지 → 신고가 → 세대수 큰 단지 순으로 자리를 먼저 차지
-    const room = roomer(lv);  // 표시끼리 겹치면 뒤에 오는 단지는 작은 점으로(누르면 그 단지로)
+    // 표시끼리 겹치면 뒤에 오는 단지는 작은 점으로(누르면 그 단지로)
     vis.slice(0, lv >= 5 ? 150 : 400).forEach(c => { const on = c[4] === focusSeq, g = c[7], go = () => { location.hash = `#/c/${c[3]}/${encodeURIComponent(c[4])}`; };
       if (!on && !room(c[0], c[1], lv <= 3 ? 96 : 66, lv <= 3 ? 48 : 36)) return dotTag(c[0], c[1], `${c[2]} · ${short(c[5])}`, go, c[11]);
       mapTag(`${c[13] ? `<i class="dj" title="${esc(c[9])} 대장 단지">${CROWN}</i>` : ""}${c[11] ? `<i class="nh">신고가</i>` : ""}<b>${short(c[5])}</b><span class="ar">${c[6]}㎡${g != null && Math.abs(g) >= 0.5 ? `<em class="${g > 0 ? "u" : "d"}">${g > 0 ? "▲" : "▼"}${Math.abs(Math.round(g))}%</em>` : ""}</span>${lv <= 3 ? `<span class="n">${esc(c[2])}${c[10] ? ` · ${c[10]}` : ""}</span>` : ""}`, c[0], c[1],
@@ -895,7 +898,7 @@ function drawMap() {
       if (!inB(k[3], k[4]) || (scope && scope.dong && k[2] !== scope.code)) return;  // 임대 단지도 '임대'로 함께 보인다
       const y = +k[8].slice(0, 4) || null, rk = isRentK(k); if (!mfOk(84, k[5], y) && k[0] !== rentFocus) return;
       if (k[0] !== rentFocus && !room(k[3], k[4], lv <= 3 ? 96 : 66, lv <= 3 ? 48 : 36)) return;
-      mapTag(`${y ? `<span class="y">${y}년</span>` : ""}<b class="nt${rk ? " rt" : ""}">${rk ? (k[12] === "혼합" ? "임대·분양" : "임대") : "거래 없음"}</b><span class="ar">${k[5] ? k[5].toLocaleString() + "세대" : "&nbsp;"}</span>${lv <= 3 ? `<span class="n">${esc(k[1])}</span>` : ""}`, k[3], k[4],
+      mapTag(`<b class="nt${rk ? " rt" : ""}">${rk ? (k[12] === "혼합" ? "임대·분양" : "임대") : "거래 없음"}</b><span class="ar">${k[5] ? k[5].toLocaleString() + "세대" : "&nbsp;"}</span>${lv <= 3 ? `<span class="n">${esc(k[1])}</span>` : ""}`, k[3], k[4],
         () => { location.hash = `#/k/${k[0]}`; }, `cpx ntk ${k[0] === rentFocus ? "on" : ""}`); });
   }
   drawPill(lv);
@@ -904,10 +907,10 @@ function drawMap() {
 function roomer(lv) {
   let pj = null; try { pj = map.getProjection(); } catch (e) {}
   const boxes = [];
-  return (la, lo, w, h) => {
+  return (la, lo, w, h, force) => {
     if (!pj || !pj.containerPointFromCoords) return true;
     const pt = pj.containerPointFromCoords(new kakao.maps.LatLng(la, lo)), x = pt.x - w / 2, y = pt.y - h - 8;
-    if (boxes.some(b => x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1])) return false;
+    if (!force && boxes.some(b => x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1])) return false;
     boxes.push([x, y, w, h]); return true;
   };
 }
@@ -1804,7 +1807,7 @@ async function viewMapHome(h) {
     const dong = a2 && cl.some(c => c.d === a2) ? a2 : "";
     const L = dong ? cl.filter(c => c.d === dong) : cl;
     const center = X => { const v = X.filter(c => c.la); return v.length ? [md(v.map(c => +c.la)), md(v.map(c => +c.lo))] : null; };
-    const cc = dong ? center(L) : mapData && mapData.rg[a1]; if (cc && !followNoPan) panTo(cc[0], cc[1], dong ? 5 : 7);
+    const cc = dong ? center(L) : (mapData && mapData.rg[a1]) || center(cl); if (cc && !followNoPan)  // 처음 바로 열 때는 지도 자료가 아직 없어 단지 좌표로 panTo(cc[0], cc[1], dong ? 5 : 7);
     followNoPan = false;
     setScope(a1, dong, L).then(nm => { const el = $("#bndn"); if (el && nm && dong && nm !== dong) el.textContent = ` · 지도 범위는 ${nm} 전체`; });
     const dongs = [...new Set(cl.map(c => c.d).filter(Boolean))].sort();
