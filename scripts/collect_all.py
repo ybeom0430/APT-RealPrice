@@ -14,6 +14,8 @@
 import argparse
 import csv
 import datetime as dt
+import threading
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import sys
@@ -40,14 +42,19 @@ COMPLEX_COLS = [
 
 
 class Budget:
+    """하루 호출 수 한도. 여러 줄(스레드)이 함께 써도 정확히 세도록 잠근다."""
     def __init__(self, limit):
-        self.limit, self.used = limit, 0
+        self.limit, self.used, self.lock = limit, 0, threading.Lock()
 
     def take(self):
-        if self.used >= self.limit:
-            return False
-        self.used += 1
-        return True
+        with self.lock:
+            if self.used >= self.limit:
+                return False
+            self.used += 1
+            return True
+
+
+WORKERS = int(os.environ.get("COLLECT_WORKERS", "4"))  # 동시에 받는 지역 수 (국토부 서버 응답이 느려 기다리는 시간을 겹친다)
 
 
 def month_list(n, today=None):
@@ -213,18 +220,29 @@ def main():
     kst_today = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9) - dt.timedelta(hours=9)).date()  # = 한국시간에서 9시간 뺀 날
     day_path = os.path.join(ROOT, "data", "daily", f"{kst_today}.csv")
     # 최신 달부터 모든 지역을 돌고, 그다음 과거 달로 간다 → 한도에 걸려도 최근 자료가 먼저 채워진다.
+    svc, folder, cols = KINDS[args.kind]
+
+    def get(lawd, ym):  # 받기만 여러 줄에서 동시에, 파일 쓰기는 아래에서 한 줄로 차례대로
+        try:
+            return fetch_month(key, lawd, ym, budget, svc), None
+        except Exception as e:
+            return None, e
+
+    pool = ThreadPoolExecutor(WORKERS)
     for ym in months:
+        todo = []
         for lawd in codes:
-            svc, folder, cols = KINDS[args.kind]
             path = os.path.join(ROOT, "data", folder, lawd, f"{ym}.csv")
             if os.path.exists(path) and ym not in recent:
                 skipped += 1
-                continue
-            try:
-                rows = fetch_month(key, lawd, ym, budget, svc)
-            except Exception as e:  # 한 지역·월 실패는 건너뛰고 계속 (다음 실행 때 다시)
+            else:
+                todo.append(lawd)
+        results = list(pool.map(lambda l: get(l, ym), todo))
+        for lawd, (rows, err) in zip(todo, results):
+            path = os.path.join(ROOT, "data", folder, lawd, f"{ym}.csv")
+            if err is not None:  # 한 지역·월 실패는 건너뛰고 계속 (다음 실행 때 다시)
                 errors += 1
-                print("오류", lawd, ym, str(e)[:150])
+                print("오류", lawd, ym, str(err)[:150])
                 continue
             if rows is None:
                 stopped = True

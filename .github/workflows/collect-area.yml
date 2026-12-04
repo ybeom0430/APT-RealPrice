@@ -1,6 +1,9 @@
-name: 평형 면적 받기 (수동)
+name: 평형 면적 받기 (주 1회)
 
+# 깃허브 무료 시간(월 2,000분)을 아끼려고 매일 수집에서 떼어 냈다. 일요일 오후(한국시간) 한 번, 55분까지.
 on:
+  schedule:
+    - cron: "37 5 * * 0"
   workflow_dispatch:
     inputs:
       budget:
@@ -17,15 +20,16 @@ concurrency:
 jobs:
   area:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 240  # 수동 실행 때만 길게, 예약 실행은 위에서 55분
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
-          BUDGET: ${{ github.event.inputs.budget }}
-        run: python scripts/collect_area.py --budget "$BUDGET" --minutes 200
+          BUDGET: ${{ github.event.inputs.budget || '9000' }}
+          MINUTES: ${{ github.event_name == 'schedule' && '55' || '200' }}
+        run: python scripts/collect_area.py --budget "$BUDGET" --minutes "$MINUTES"
       - if: always()
         run: |
           git config user.name "github-actions[bot]"

@@ -94,11 +94,6 @@ jobs:
           python scripts/juso_update.py fetch /tmp/juso || echo "::warning::주소 변동자료 일부를 못 받았습니다. 다음 수집 때 이어 받습니다"
           python scripts/juso_update.py apply /tmp/juso
           python scripts/juso_update.py fill
-      - name: 평형 면적 받기 (거래 많은 단지부터 조금씩)
-        if: always() && steps.guard.outputs.skip != 'true'
-        env:
-          MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
-        run: python scripts/collect_area.py --budget 9000 --minutes 45
       - name: 수집 점검 (문제가 있으면 이 작업이 실패로 표시됩니다)
         id: check
         if: always() && steps.guard.outputs.skip != 'true'
