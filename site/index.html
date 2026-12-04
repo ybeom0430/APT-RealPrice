@@ -407,6 +407,9 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
 @media (max-width:760px){.pfold{display:none} .mzoom{display:none}}
 @media (max-width:480px){.favbtn span{display:none} .favbtn{padding:0 10px}}
 .brief ul.bl li{padding-left:0;display:flex;gap:10px} .brief ul.bl li:before{display:none} .brief .bk{flex:none;width:64px;color:var(--ink3);font-size:13px} .brief li:has(.exl){background:none;padding:0;margin-top:4px}
+.ctabbar{display:flex;width:100%;margin:16px 0 4px;position:sticky;top:0;z-index:5} .ctabbar button{flex:1;min-height:40px;font-size:14px}
+.ctab-p [data-tab]:not([data-tab=p]),.ctab-t [data-tab]:not([data-tab=t]),.ctab-i [data-tab]:not([data-tab=i]){display:none}
+.info{display:grid;grid-template-columns:72px 1fr;gap:8px 12px;margin:0;font-size:14px} .info dt{color:var(--ink3)} .info dd{margin:0;color:var(--ink)} .info a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 </style>
 </head>
 <body>
@@ -1875,6 +1878,13 @@ const BAND = ["60㎡ 이하", "60~85㎡", "85~135㎡", "135㎡ 초과"];
 const ppa = r => r[3] / (r[1] / 3.3058);
 let cmpBy = "dong", period = 12, listKind = "sale";
 /* 단지 면적 정보: 타입별 공급·전용·세대수(건축물대장) + 그 평형 최근 실거래 */
+/* 단지 정보 탭: 개요 (값이 있는 것만) */
+function infoCard(c) {
+  const R = [["세대수", c.hh ? `${c.hh.toLocaleString()}세대` : ""], ["동 수", c.dn ? `${c.dn}개동` : ""], ["최고층", c.fl ? `${c.fl}층` : ""], ["준공", c.y ? `${c.y}년` : ""],
+    ["시공", c.bc ? esc(c.bc) : ""], ["난방", c.ht ? esc(c.ht) : ""], ["복도", c.hl ? esc(c.hl) : ""], ["주소", esc([c.d, /^\d/.test(c.j) ? c.j : "", c.r ? "· " + c.r : ""].filter(Boolean).join(" "))],
+    ["분양 공고", c.ah ? `<a href="${esc(c.ah.url)}" target="_blank" rel="noopener">${String(c.ah.de).slice(0, 4)}.${String(c.ah.de).slice(4, 6)} 공고 ↗</a>` : ""]].filter(r => r[1]);
+  return `<section class="card"><div class="card-h"><h2>단지 개요</h2></div><dl class="info">${R.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${srcIn("bd", "ka")}</section>`;
+}
 function areaCard(c, rows, code, base) {
   const L = c.ar.map(([ex, sup, n]) => ({ ex, sup, n, t: Math.floor(ex) }));
   const byT = {}; L.forEach(x => { const k = x.sup ? "p" + Math.round(x.sup / 3.3058) : "t" + x.t; (byT[k] = byT[k] || []).push(x); });  // 같은 평형이 여럿이면 A·B
@@ -1885,12 +1895,13 @@ function areaCard(c, rows, code, base) {
   return `<section class="card"><div class="card-h"><h2>면적 정보</h2><span class="sub" style="margin:0">건축물대장${full ? ` · ${tot.toLocaleString()}세대` : ""}</span></div>
     <div class="scroll"><table class="artb"><thead><tr><th>타입</th><th class="r">공급 / 전용</th><th class="r">세대</th><th class="r">최근 실거래</th></tr></thead><tbody>
     ${L.map(x => { const r = lastOf.get(x), d = r ? String(r[0]) : "";
-      return `<tr onclick="location.hash='#/${base}/${code}/${encodeURIComponent(c.s)}/${x.t}'"><td><b class="num">${x.sup ? Math.round(x.sup / 3.3058) + "평" : x.t + "㎡"}${x.k ? " " + x.k : ""}</b>${x.sup ? `<small>전용률 ${Math.round(x.ex / x.sup * 100)}%</small>` : ""}</td>
+      return `<tr onclick="window.cTab='p';location.hash='#/${base}/${code}/${encodeURIComponent(c.s)}/${x.t}'"><td><b class="num">${x.sup ? Math.round(x.sup / 3.3058) + "평" : x.t + "㎡"}${x.k ? " " + x.k : ""}</b>${x.sup ? `<small>전용률 ${Math.round(x.ex / x.sup * 100)}%</small>` : ""}</td>
         <td class="r num">${x.sup ? x.sup.toFixed(2) : "-"} / ${x.ex.toFixed(2)}㎡</td>
         <td class="r num">${x.n != null ? x.n.toLocaleString() : "-"}</td><td class="r num">${r ? `<b>${won(r[3])}</b><small>${d.slice(2, 4)}.${d.slice(4, 6)}</small>` : "-"}</td></tr>`; }).join("")}
     </tbody></table></div>
     <p class="sub" style="margin:8px 0 0;font-size:12px">공급면적 = 전용 + 주거공용(건축물대장 기준, 분양 공고와 조금 다를 수 있음)${full ? "" : " · 큰 단지라 타입별 세대수는 아직 비움"} · 줄을 누르면 그 평형 시세로</p></section>`;
 }
+window.cTab = "p";  // 단지 화면에서 고른 탭 (면적표 줄을 누르면 인라인 onclick에서 "p"로)
 async function viewComplex(code, seq, wantType, kind) {
   const reg = byCode[code], isS = kind === "s";
   show(`<div class="msg">불러오는 중…</div>`);
@@ -1914,11 +1925,13 @@ async function viewComplex(code, seq, wantType, kind) {
     <p class="sub">${esc(c.d)} ${/^\d/.test(c.j) ? esc(c.j) : ""}${c.r ? ` · ${esc(c.r)}` : ""}${isS ? ` <span class="bdg b-own">분양권·입주권</span>` : ""}${c.dj ? ` <span class="bdg djb" title="최근 1년 전용 84㎡ 거래가 중간값이 이 동에서 가장 높은 단지 (84㎡ 거래 3건 이상·100세대 이상)">${CROWN}${esc(c.d)} 대장</span>` : ""}</p>
     ${c.sl ? `<div class="mixnote"><span class="bdg" style="background:#F1E9FB;color:#6B3FA0">${c.sl === "혼합" ? "분양·임대 혼합 단지" : "임대 단지"}</span><span>${c.sl === "혼합" ? "한 단지 안에 분양 세대와 임대 세대(행복주택 등)가 함께 있어요. 아래 가격은 국토부에 신고된 매매·전월세 거래예요. 임대 세대 수·임대 조건은 아직 따로 나눠 보여드리지 못해요." : "공동주택관리정보시스템에는 임대 단지로 등록돼 있지만 국토부 실거래 신고가 있어 함께 보여드려요."}${c.hh ? "" : " 세대수는 관리정보시스템에 0으로 올라 있어 표시하지 않았어요."}</span></div>` : ""}
     ${c.hh || c.y ? `<p class="facts">${[c.hh ? `<b class="num">${c.hh.toLocaleString()}</b>세대` : "", c.dn ? `<b class="num">${c.dn}</b>개동` : "", c.fl ? `최고 <b class="num">${c.fl}</b>층` : "", c.y ? `<b class="num">${c.y}</b>년 준공` : ""].filter(Boolean).map(x => `<span>${x}</span>`).join('<i></i>')}</p>` : ""}
-    ${c.bc || c.ht || c.hl || c.ah ? `<p class="facts sm">${[c.ah ? `<a href="${esc(c.ah.url)}" target="_blank" rel="noopener">${String(c.ah.de).slice(0, 4)}.${String(c.ah.de).slice(4, 6)} 분양 공고 ↗</a>` : "", c.bc ? `시공 ${esc(c.bc)}` : "", c.ht ? esc(c.ht) : "", c.hl ? esc(c.hl) : ""].filter(Boolean).map(x => `<span>${x}</span>`).join('<i></i>')}</p>` : ""}
+    ${isS && (c.bc || c.ht || c.hl || c.ah) ? `<p class="facts sm">${[c.ah ? `<a href="${esc(c.ah.url)}" target="_blank" rel="noopener">${String(c.ah.de).slice(0, 4)}.${String(c.ah.de).slice(4, 6)} 분양 공고 ↗</a>` : "", c.bc ? `시공 ${esc(c.bc)}` : "", c.ht ? esc(c.ht) : "", c.hl ? esc(c.hl) : ""].filter(Boolean).map(x => `<span>${x}</span>`).join('<i></i>')}</p>` : ""}
     <div class="chips" id="tp" style="margin-top:12px"></div><div class="chips subt" id="sp"></div>
     <div class="hero" id="hero"></div>
+    <div class="seg ctabbar" id="ctb"><button data-t="p">시세</button><button data-t="t">거래 내역</button>${!isS ? `<button data-t="i">단지 정보</button>` : ""}</div>
+    <div id="ctabs" class="ctab-${window.cTab === "i" && isS ? "p" : window.cTab}">
+    <div data-tab="p">
     <div class="brief" id="brief"></div>
-    ${!isS && c.ar ? areaCard(c, rows, code, base) : ""}
     <div class="ctl"><div class="seg" id="pd"><button data-p="12">최근 1년</button><button data-p="36">3년</button></div>
       <div class="seg" id="cb"><button data-c="dong">같은 동 비교</button><button data-c="sgg">${esc(reg.name)} 비교</button></div></div>
     <div class="st2" id="sts"></div>
@@ -1927,11 +1940,14 @@ async function viewComplex(code, seq, wantType, kind) {
     ${rents.length ? `<section class="card"><div class="card-h"><h2>전월세</h2><span class="sub" style="margin:0" id="rpl"></span></div><div class="st2" id="rst" style="margin:0"></div></section>` : ""}
     <section class="card"><div class="card-h"><h2>평당가 지역 비교</h2></div><p class="sub" id="cmpdesc" style="margin:-6px 0 6px"></p>${figHTML("pf", 190)}
       <div class="legend"><span><i style="background:#E8590C;height:3px;vertical-align:3px"></i>이 단지</span><span><i style="background:#8B919A;height:3px;vertical-align:3px"></i>지역 평균</span></div></section>
+    </div><div data-tab="t">
     <section class="card"><div class="card-h"><h2>거래 내역</h2>${rents.length ? `<div class="seg" id="lk"><button data-k="sale">매매</button><button data-k="rent">전월세</button></div>` : `<span class="sub" style="margin:0">취소 거래 포함</span>`}</div><div id="tb"></div><button class="more" id="tm">더 보기</button></section>
     <details class="card"><summary><h2>면적별 요약</h2></summary><div class="in"><p class="sub" id="adesc" style="margin:0 0 6px"></p>
       <div class="scroll"><table><thead><tr><th>면적</th><th class="r">건수</th><th class="r">평균가</th><th class="r">최고가</th><th class="r">최저가</th><th class="r">최근</th></tr></thead><tbody id="at"></tbody></table></div></div></details>
     <details class="card"><summary><h2>월별 추이</h2></summary><div class="in"><p class="sub" id="mdesc" style="margin:0 0 6px"></p>
       <div class="scroll"><table><thead><tr><th>월</th><th class="r">건수</th><th class="r">평균가</th><th class="r">최고</th><th class="r">최저</th><th class="r">평당가</th><th class="r">지역</th><th class="r">대비</th></tr></thead><tbody id="mt"></tbody></table></div></div></details>
+    </div>${!isS ? `<div data-tab="i">${infoCard(c)}${c.ar ? areaCard(c, rows, code, base) : `<section class="card"><div class="card-h"><h2>타입별 면적</h2></div><p class="sub" style="margin:0">건축물대장에서 타입별 공급·전용면적과 세대수를 거래 많은 단지부터 모으고 있어요. 이 단지는 아직이에요.</p></section>`}</div>` : ""}
+    </div>
     <details class="foot"><summary>계산 기준</summary>면적은 실거래 신고서의 <b>전용면적</b> 기준입니다. 평형은 전용면적으로 어림한 관례 표기(84㎡ ≒ 34평형)라 분양 공고의 공급면적 평수와 1평 안팎 다를 수 있습니다. 같은 평형 안에 전용면적이 다른 타입이 있으면 '타입'에서 따로 볼 수 있습니다.<br>시세 제외: 같은 평형의 앞뒤 3개월 거래 중간값보다 30% 넘게 싸거나 45% 넘게 비싼 거래, 또는 15% 넘게 싼 직거래는 가족 간 거래 등일 수 있어 평균·최고가·그래프 계산에서 뺍니다. 거래 목록에는 그대로 보입니다.<br>가격 단위 만원. 평당가 = 거래금액 ÷ 전용면적(평). 지역 평균은 같은 면적대(${BAND.join(" / ")})의 아파트 거래끼리 비교합니다. 최고가·최저가에 손을 올리면 계약일이 보입니다.${rents.length ? " 전세가율 = 같은 면적 전세 보증금 중간값 ÷ 매매 중간값(최근 6개월, 거래가 적으면 1년). 갱신 계약 보증금 변화는 신고서의 종전 보증금과 비교한 값입니다." : ""}</details>${srcFoot(["rt", "bd", "ka", "ad"])}`);
   const regionPPA = (b, from) => {
     const by = {};
@@ -2038,6 +2054,10 @@ async function viewComplex(code, seq, wantType, kind) {
   pv.querySelectorAll("#cb button").forEach(b => b.onclick = () => { cmpBy = b.dataset.c; draw(); });
   if ($("#shareBtn")) $("#shareBtn").onclick = () => openShare();
   if (isFav(code, seq)) seeFav(code, seq);
+  // 단지 화면 탭: 시세 / 거래 내역 / 단지 정보 (고른 탭은 다른 단지로 가도 유지)
+  const setCTab = t => { window.cTab = t; $("#ctabs").className = "ctab-" + t; $("#ctb").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.t === t)); };
+  $("#ctb").querySelectorAll("button").forEach(b => b.onclick = () => setCTab(b.dataset.t));
+  setCTab($("#ctb").querySelector(`[data-t="${window.cTab}"]`) ? window.cTab : "p");
   if ($("#favBtn")) $("#favBtn").onclick = e => { const on = toggleFav(code, seq, c.n), b = e.currentTarget;
     if (on === null) return toast(`관심 단지는 ${FAV_MAX}곳까지 담을 수 있어요. 홈에서 하나를 빼고 다시 눌러 주세요.`);
     b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.querySelector("span").textContent = on ? "관심 단지" : "관심"; toast(on ? "관심 단지에 담았어요. 홈에서 모아 볼 수 있어요." : "관심 단지에서 뺐어요."); };
