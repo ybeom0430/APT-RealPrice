@@ -267,6 +267,7 @@ details.foot summary{cursor:pointer;font-weight:700;color:var(--ink2);list-style
 .hm-go{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
 .hm-go a{display:flex;flex-direction:column;justify-content:center;background:#fff;border-radius:14px;box-shadow:var(--sh);padding:14px 16px;min-height:72px}
 .hm-go b{font-size:15px} .hm-go span{font-size:12.5px;color:var(--ink3);margin-top:2px} .hm-go a:hover b{color:var(--teal-dk)}
+.hm-band{margin:0 0 4px;gap:6px} .hm-band .chip{min-height:34px;padding:5px 12px;font-size:13px}
 .card-h .lnk{font-size:13px;font-weight:700;color:var(--teal-dk)}
 @media (max-width:760px){.hm-top h1{font-size:23px} .hm-2,.hm-go{grid-template-columns:1fr} .hm-k{gap:8px} .hm-k a{padding:12px} .hm-k b{font-size:21px} .hm-k span{font-size:12px} .hm-go a{min-height:60px}}
 @media (max-width:1023px){
@@ -1319,7 +1320,10 @@ const srcFoot = (keys, note) => `<p class="srcs"><b>출처</b>${keys.map(srcLink
 const srcIn = (...keys) => `<p class="src">출처 ${keys.map(srcLink).join(" · ")}</p>`;
 
 /* 홈: 꼭 필요한 것만 — 검색, 오늘 숫자 3개, 오늘의 신고가, 다가오는 청약, 더 보기 바로가기 */
-let homeTop = "jump";
+let homeTop = "jump", homeBand = "";
+/* 가격대: 20~30대가 많이 보는 기준 — 6억(보금자리론 등 대출 기준선), 12억 */
+const BANDS = [["", "전체"], ["a", "6억 이하"], ["b", "6~12억"], ["c", "12억 초과"]];
+const inBand = (v, b) => !b || (b === "a" ? v <= 60000 : b === "b" ? v > 60000 && v <= 120000 : v > 120000);
 async function viewHome() {
   document.title = "집도장 · 수도권 아파트 실거래가";
   let recent; try { recent = await getJSON("data/recent.json"); } catch (e) { return fail(); }
@@ -1342,8 +1346,9 @@ async function viewHome() {
       </div>
     </div>
     <div class="hm-2">
-      ${has ? `<section class="card"><div class="card-h"><h2>오늘의 거래</h2><div class="seg"><button data-ht="jump" class="${homeTop === "jump" ? "on" : ""}">많이 오른 신고가</button><button data-ht="top" class="${homeTop === "top" ? "on" : ""}">비싼 거래</button></div></div>
-        <div id="hmt"></div><a class="more" href="#/hi/${day}" style="display:flex;align-items:center;justify-content:center">신고가 ${S.H.length}건 전체 보기</a></section>` : ""}
+      ${has ? `<section class="card"><div class="card-h"><h2>오늘의 거래</h2><div class="seg"><button data-ht="jump" class="${homeTop === "jump" ? "on" : ""}">많이 오른 신고가</button><button data-ht="busy" class="${homeTop === "busy" ? "on" : ""}">거래 몰린 단지</button></div></div>
+        <div class="chips hm-band">${BANDS.map(([k, l]) => `<button class="chip ${k === homeBand ? "on" : ""}" data-hb="${k}">${l}</button>`).join("")}</div>
+        <div id="hmt"></div><a class="more" href="#/hi/${day}" style="display:flex;align-items:center;justify-content:center">신고가 ${S.H.length}건 지역별로 보기</a></section>` : ""}
       <section class="card"><div class="card-h"><h2>다가오는 청약</h2><a href="#/bunyang" class="lnk">전체 ›</a></div>
         ${applyRows(soon.slice(0, 4), true) || `<div class="msg">예정된 청약이 없어요.</div>`}</section>
     </div>
@@ -1355,13 +1360,30 @@ async function viewHome() {
     ${srcFoot(["rt", "ap"], "신고 기한이 계약 후 30일이라 최근 거래는 며칠에 걸쳐 늘어나요.")}
   </div>`);
   $("#hmq").onclick = () => { const q = $("#q"); q.focus(); q.scrollIntoView({ block: "nearest" }); };
+  const yymm = d => `${String(d).slice(2, 4)}.${+String(d).slice(4, 6)}`;
   const drawTop = () => {
     if (!has) return;
-    const T = homeTop === "jump" ? S.H.filter(x => x.pv).sort((a, b) => b.v / b.pv - a.v / a.pv).slice(0, 5) : S.ok.slice().sort((a, b) => b.v - a.v).slice(0, 5);
-    $("#hmt").innerHTML = T.map((x, i) => `<a class="trow" href="${lnk(x)}"><span class="rk">${i + 1}</span><span class="nm"><b title="${esc(x.n)}">${esc(cleanN(x.n))}</b><small>${where(x)}</small></span>
-      <span class="rt num">${homeTop === "jump" ? `<b style="color:var(--up)">+${((x.v / x.pv - 1) * 100).toFixed(1)}%</b><small>${won(x.pv)} → ${won(x.v)}</small>` : `<b>${won(x.v)}</b>${x.h ? `<small style="color:var(--up)">신고가</small>` : ""}`}</span></a>`).join("") || `<div class="msg">해당 거래가 없어요.</div>`;
+    const L = S.ok.filter(x => inBand(x.v, homeBand));
+    let html = "";
+    if (homeTop === "jump") {  // 같은 단지·같은 평형은 한 줄로(가장 많이 오른 거래 + 건수)
+      const g = new Map();
+      L.filter(x => x.h && x.pv).forEach(x => { const k = x.s + "|" + typeOf(x.a), o = g.get(k);
+        if (!o) g.set(k, { x, n: 1 }); else { o.n++; if (x.v / x.pv > o.x.v / o.x.pv) o.x = x; } });
+      html = [...g.values()].sort((a, b) => b.x.v / b.x.pv - a.x.v / a.x.pv).slice(0, 5).map(({ x, n }, i) =>
+        `<a class="trow" href="${lnk(x)}"><span class="rk">${i + 1}</span><span class="nm"><b title="${esc(x.n)}">${esc(cleanN(x.n))}${n > 1 ? ` <i class="gcnt">${n}건</i>` : ""}</b><small>${where(x)}</small></span>
+        <span class="rt num"><b style="color:var(--up)">+${((x.v / x.pv - 1) * 100).toFixed(1)}%</b><small>${won(x.pv)}<span style="color:var(--ink3)">(${yymm(x.pd)})</span> → ${won(x.v)}</small></span></a>`).join("");
+    } else {  // 그날 신고가 많이 몰린 단지
+      const g = new Map();
+      L.forEach(x => { const o = g.get(x.s) || { x, n: 0, h: 0, lo: x.v, hi: x.v, dt: {} }; o.n++; o.h += x.h ? 1 : 0; o.lo = Math.min(o.lo, x.v); o.hi = Math.max(o.hi, x.v); o.dt[x.dt] = (o.dt[x.dt] || 0) + 1; g.set(x.s, o); });
+      // 같은 계약일에 5건 넘게 몰린 단지는 일괄 매매(법인·임대사업자 등)로 보고 뺀다 — 관심이 몰린 곳을 보여주려는 목록
+      html = [...g.values()].filter(o => o.n >= 2 && Math.max(...Object.values(o.dt)) < 5).sort((a, b) => b.n - a.n || b.h - a.h).slice(0, 5).map((o, i) =>
+        `<a class="trow" href="${lnk(o.x)}"><span class="rk">${i + 1}</span><span class="nm"><b title="${esc(o.x.n)}">${esc(cleanN(o.x.n))}</b><small>${esc(byCode[o.x.g]?.name || "")}${o.h ? ` · <span style="color:var(--up)">신고가 ${o.h}건</span>` : ""}</small></span>
+        <span class="rt num"><b>${o.n}건</b><small>${o.lo === o.hi ? won(o.lo) : `${wonS(o.lo)}~${wonS(o.hi)}`}</small></span></a>`).join("");
+    }
+    $("#hmt").innerHTML = html || `<div class="msg">이 가격대에는 해당 거래가 없어요.</div>`;
   };
   pv.querySelectorAll("[data-ht]").forEach(b => b.onclick = () => { homeTop = b.dataset.ht; pv.querySelectorAll("[data-ht]").forEach(x => x.classList.toggle("on", x === b)); drawTop(); });
+  pv.querySelectorAll("[data-hb]").forEach(b => b.onclick = () => { homeBand = b.dataset.hb; pv.querySelectorAll("[data-hb]").forEach(x => x.classList.toggle("on", x === b)); drawTop(); });
   drawTop();
 }
 
