@@ -1,56 +1,58 @@
 {
- "checked_at": "2026-12-04 18:01",
+ "checked_at": "2026-12-05 12:17",
  "ok": true,
  "problems": [],
- "warnings": [],
+ "warnings": [
+  "건축물대장: 오류 4건 — 다음 수집 때 다시 받습니다"
+ ],
  "summary": {
   "trade": {
    "name": "trade",
-   "at": "2026-12-04 17:51",
+   "at": "2026-12-05 09:59",
    "done": 372,
    "skipped": 4092,
    "calls": 372,
+   "errors": 0,
+   "limit_hit": false,
+   "new": 929,
+   "months": 36,
+   "regions": 124
+  },
+  "silv": {
+   "name": "silv",
+   "at": "2026-12-05 10:16",
+   "done": 1725,
+   "skipped": 2739,
+   "calls": 1725,
    "errors": 0,
    "limit_hit": false,
    "new": 0,
    "months": 36,
    "regions": 124
   },
-  "silv": {
-   "name": "silv",
-   "at": "2026-12-04 17:54",
-   "done": 249,
-   "skipped": 2739,
-   "calls": 249,
-   "errors": 0,
-   "limit_hit": false,
-   "new": 0,
-   "months": 36,
-   "regions": 83
-  },
   "rent": {
    "name": "rent",
-   "at": "2026-12-04 17:56",
-   "done": 249,
+   "at": "2026-12-05 10:42",
+   "done": 1725,
    "skipped": 2739,
-   "calls": 271,
+   "calls": 1800,
    "errors": 0,
    "limit_hit": false,
    "new": 0,
    "months": 36,
-   "regions": 83
+   "regions": 124
   },
   "bld": {
    "name": "bld",
-   "at": "2026-12-04 17:59",
-   "done": 1,
-   "found": 0,
-   "missing": 1,
-   "errors": 0,
-   "calls": 2,
+   "at": "2026-12-05 12:15",
+   "done": 4472,
+   "found": 4417,
+   "missing": 55,
+   "errors": 4,
+   "calls": 6952,
    "limit_hit": false,
-   "remaining": 0,
-   "total": 16912
+   "remaining": 4700,
+   "total": 21383
   },
   "kapt": {
    "name": "kapt",
@@ -65,14 +67,14 @@
   },
   "applyhome": {
    "name": "applyhome",
-   "at": "2026-12-04 17:59",
-   "done": 2968,
-   "pblanc": 2968,
-   "models": 15158,
+   "at": "2026-12-05 10:45",
+   "done": 2971,
+   "pblanc": 2971,
+   "models": 15169,
    "stat_rows": 1213,
    "errors": 0
   },
-  "latest_trade": 20261203,
+  "latest_trade": 20261204,
   "trade_missing_months": 0,
   "silv_missing_months": 0,
   "rent_missing_months": 0
