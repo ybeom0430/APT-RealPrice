@@ -1,12 +1,12 @@
 {
  "name": "bld",
- "at": "2026-12-05 12:15",
- "done": 4472,
- "found": 4417,
- "missing": 55,
- "errors": 4,
- "calls": 6952,
+ "at": "2026-12-06 10:42",
+ "done": 3972,
+ "found": 3919,
+ "missing": 53,
+ "errors": 142,
+ "calls": 6013,
  "limit_hit": false,
- "remaining": 4700,
- "total": 21383
+ "remaining": 728,
+ "total": 25355
 }
