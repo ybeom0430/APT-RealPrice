@@ -918,6 +918,7 @@ def main():
     region_out = []
     n_rent = 0
     map_cx = []
+    cut1y = asof_n - 10000  # 지도 전세가: 최근 1년 안 전세만 (오래된 전세는 시세로 보이면 안 됨)
     for reg in regions:
         code = reg["code"]
         cx, tr = per_region[code]
@@ -939,7 +940,8 @@ def main():
             if "la" in it and "p" in it:
                 y = str(it.get("y") or "")[:4]
                 map_cx.append([it["la"], it["lo"], it["n"], code, it["s"], it["p"]["v"], it["p"]["a"], it.get("g"), it.get("hh"), it.get("d", ""),
-                               int(y) if y.isdigit() else None, it.get("h", 0), it.get("sl", ""), it.get("dj", 0)])
+                               int(y) if y.isdigit() else None, it.get("h", 0), it.get("sl", ""), it.get("dj", 0),
+                               it["jv"]["v"] if it.get("jv") and it["jv"]["dt"] >= cut1y else None, it.get("jr")])
         dump(os.path.join(OUT, "t", f"{code}.json"), {seq: tr[seq] for seq in tr})
         dump(os.path.join(OUT, "r", f"{code}.json"), {seq: rents[seq] for seq in rents if seq in tr})
         n_rent += sum(len(v) for v in rents.values())
@@ -1043,14 +1045,15 @@ def main():
     # 지도: 단지 + 지역·동 묶음(중심 = 단지 좌표 중간값, 가격 = 84㎡ 대표가 중간값)
     def agg(rows):
         p84 = [r[5] for r in rows if 84 <= r[6] < 86]
+        j84 = [r[14] for r in rows if 84 <= r[6] < 86 and r[14]]
         return [round(statistics.median([r[0] for r in rows]), 5), round(statistics.median([r[1] for r in rows]), 5), len(rows),
-                median(p84) if len(p84) >= 3 else None]
+                median(p84) if len(p84) >= 3 else None, median(j84) if len(j84) >= 3 else None]
     by_r, by_d = defaultdict(list), defaultdict(list)
     for r in map_cx:
         by_r[r[3]].append(r)
         by_d[(r[3], r[9])].append(r)
     dump(os.path.join(OUT, "map.json"), {
-        "cols": ["lat", "lng", "name", "region", "seq", "price", "area", "chg1y", "hh", "dong", "year", "newhigh", "sale", "leader"],
+        "cols": ["lat", "lng", "name", "region", "seq", "price", "area", "chg1y", "hh", "dong", "year", "newhigh", "sale", "leader", "jeonse", "jratio"],
         "cx": map_cx,
         "rg": {k: agg(v) for k, v in by_r.items()},
         "dg": [[k[0], k[1]] + agg(v) for k, v in by_d.items() if len(v) >= 2]})
