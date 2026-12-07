@@ -29,5 +29,6 @@ jobs:
         run: |
           pip install -q pyshp shapely pyproj
           python tests/test_juso.py
+          python tests/test_rank.py
       - name: 사이트 자료 만들기 시험
         run: python scripts/build_site.py

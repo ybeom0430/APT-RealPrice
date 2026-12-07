@@ -391,6 +391,94 @@ def summarize(seq, c, rows, cut3m, asof_n, rents=None, asof=None):
     return out
 
 
+
+def build_rank(all_trades, codes, regions, asof, local=()):
+    """순위 탭: 기간별 시·군·구 상승률 (같은 단지·같은 평형끼리 비교).
+    회차마다 '이번 기간' vs '바로 앞 같은 길이 기간'에 둘 다 거래된 단지·평형의 거래가 중간값 비율을 모아, 위아래 10%를 뺀 평균을 지역 값으로 쓴다.
+    지난 회차도 매일 최신 자료로 다시 계산한다(늦게 신고된 거래가 반영돼 값이 더 정확해진다)."""
+    import bisect
+    D = lambda d: int(d.strftime("%Y%m%d"))
+    sido_of = {r["code"]: r["sido"] for r in regions}
+    # 단지·평형별 [날짜], [가격] (취소·시세 제외 거래 빼고)
+    series = []
+    for seq, rows in all_trades.items():
+        code = codes.get(seq)
+        if not code or code in local:
+            continue
+        by = defaultdict(lambda: ([], []))
+        for r in rows:
+            if r[4]:
+                continue
+            a = by[area_type(r[1])]
+            a[0].append(r[0]); a[1].append(r[3])
+        for ds, ps in by.values():
+            if len(ds) >= 2:
+                series.append((code, ds, ps))
+    # 회차 만들기
+    last_sun = asof - dt.timedelta(days=(asof.weekday() + 1) % 7)  # 기준일 이하 가장 가까운 일요일
+    issues = {"w": [], "m": [], "q": [], "h": []}
+    for k in range(26):  # 주간: 4주(월~일) vs 그 앞 4주
+        e = last_sun - dt.timedelta(weeks=k); s = e - dt.timedelta(days=27); ps = s - dt.timedelta(days=28)
+        issues["w"].append({"id": e.strftime("%Y%m%d"), "lab": f"{e.year}년 {e.month}월 {(e.day - 1) // 7 + 1}주차",
+                            "a": D(s), "b": D(e), "pa": D(ps), "pb": D(s - dt.timedelta(days=1))})
+    def month_start(y, m):
+        while m <= 0: y, m = y - 1, m + 12
+        while m > 12: y, m = y + 1, m - 12
+        return dt.date(y, m, 1)
+    cur = month_start(asof.year, asof.month)  # 이번 달(진행 중)은 빼고 다 끝난 달부터
+    for k in range(1, 25):  # 월간: 그달 vs 앞달
+        s = month_start(cur.year, cur.month - k); e = month_start(s.year, s.month + 1) - dt.timedelta(days=1)
+        p = month_start(s.year, s.month - 1)
+        issues["m"].append({"id": s.strftime("%Y%m"), "lab": f"{s.year}년 {s.month}월", "a": D(s), "b": D(e), "pa": D(p), "pb": D(s - dt.timedelta(days=1))})
+    q0 = month_start(asof.year, (asof.month - 1) // 3 * 3 + 1)  # 진행 중인 분기 시작
+    for k in range(1, 9):  # 분기: 그 분기 vs 앞 분기
+        s = month_start(q0.year, q0.month - 3 * k); e = month_start(s.year, s.month + 3) - dt.timedelta(days=1); p = month_start(s.year, s.month - 3)
+        issues["q"].append({"id": f"{s.year}Q{(s.month - 1) // 3 + 1}", "lab": f"{s.year}년 {(s.month - 1) // 3 + 1}분기", "a": D(s), "b": D(e), "pa": D(p), "pb": D(s - dt.timedelta(days=1))})
+    h0 = month_start(asof.year, 1 if asof.month <= 6 else 7)
+    for k in range(1, 5):  # 반기: 그 반기 vs 앞 반기
+        s = month_start(h0.year, h0.month - 6 * k); e = month_start(s.year, s.month + 6) - dt.timedelta(days=1); p = month_start(s.year, s.month - 6)
+        issues["h"].append({"id": f"{s.year}H{1 if s.month == 1 else 2}", "lab": f"{s.year}년 {'상' if s.month == 1 else '하'}반기", "a": D(s), "b": D(e), "pa": D(p), "pb": D(s - dt.timedelta(days=1))})
+    def tmean(qs):  # 위아래 10%를 뺀 평균 — 중간값보다 '같은 값' 쏠림(딱 0%)이 덜하고, 튀는 값에도 강하다
+        v = sorted(qs); k = len(v) // 10; v = v[k:len(v) - k] or v
+        return sum(v) / len(v)
+    MIN = {"w": 20, "m": 20, "q": 30, "h": 40}  # 지역 값을 내려면 비교 단지·평형이 이만큼은 있어야
+    first = min((ds[0] for _, ds, _ in series), default=0)
+    asof_n = D(asof); lag = D(asof - dt.timedelta(days=30))
+    out = {"asof": asof_n}
+    for kind, lst in issues.items():
+        keep = []
+        for it in lst:
+            if it["pa"] < first:
+                continue
+            ratios, nt = defaultdict(list), defaultdict(int)
+            for code, ds, ps in series:
+                i0, i1 = bisect.bisect_left(ds, it["pa"]), bisect.bisect_right(ds, it["pb"])
+                j0, j1 = bisect.bisect_left(ds, it["a"]), bisect.bisect_right(ds, it["b"])
+                if i1 > i0 and j1 > j0:
+                    q = median(ps[j0:j1]) / median(ps[i0:i1])
+                    if 0.6 <= q <= 1.6:  # 층·평형 표기 오류 같은 튀는 값은 뺀다
+                        ratios[code].append(q)
+                        nt[code] += j1 - j0
+            rows = []
+            for code, qs in ratios.items():
+                if len(qs) >= MIN[kind]:
+                    rows.append([code, round((tmean(qs) - 1) * 100, 2), len(qs), nt[code]])
+            if not rows:
+                continue
+            rows.sort(key=lambda r: -r[1])
+            sd = defaultdict(list)
+            for code, qs in ratios.items():
+                sd[sido_of.get(code, "")].extend(qs)
+            allq = [q for qs in ratios.values() for q in qs]
+            it2 = {k: it[k] for k in ("id", "lab", "a", "b", "pa", "pb")}
+            it2.update({"rows": rows, "pv": it["b"] >= lag,  # 신고 기간(30일)이 안 끝난 회차 = 잠정
+                        "sd": {k: [round((tmean(v) - 1) * 100, 2), len(v)] for k, v in sd.items() if k and len(v) >= MIN[kind] * 3},
+                        "all": [round((tmean(allq) - 1) * 100, 2), len(allq)] if allq else None})
+            keep.append(it2)
+        out[kind] = keep
+    return out
+
+
 def load_silv(code):
     """분양권·입주권: 단지 번호가 없어서 '동|단지명'을 열쇠로 묶는다."""
     groups = {}
@@ -1112,6 +1200,9 @@ def main():
             last[t] = r
     def up_pct(v):
         return [round(u / (u + d) * 100, 1) if u + d >= 30 else None for u, d in v]
+    rank = build_rank(all_trades, codes, regions, asof, local)
+    dump(os.path.join(OUT, "rank.json"), rank)
+    print(f"순위: 주간 {len(rank['w'])}회 · 월간 {len(rank['m'])}회 · 분기 {len(rank['q'])}회 · 반기 {len(rank['h'])}회")
     dump(os.path.join(OUT, "meta.json"), {"asof": asof_n, "months": months, "vol": total_vol,
                                           "sv": {k: v for k, v in sido_vol.items()},
                                           "sp": {k: [median(x) if len(x) >= 30 else None for x in v] for k, v in sido_p84.items()},
