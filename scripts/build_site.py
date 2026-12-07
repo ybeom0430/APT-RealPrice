@@ -1095,10 +1095,28 @@ def main():
                     sd[k][1] += x["h"]
             idx[d] = {"n": len(ok), "h": sum(x["h"] for x in ok), "s": dict(sd)}
         dump(os.path.join(OUT, "days.json"), idx)
+    # 오른 거래 비율: 같은 단지·같은 평형의 직전 정상 거래(1년 안)보다 비싸게 팔린 거래 ÷ (오른 + 내린) — 시·도·월별
+    sido_up = defaultdict(lambda: [[0, 0] for _ in months])
+    for seq, rows in all_trades.items():
+        if codes[seq] in local:
+            continue
+        sd = sido_of.get(codes[seq], "")
+        last = {}
+        for r in rows:
+            if r[4]:
+                continue
+            t = area_type(r[1]); pv = last.get(t)
+            i = midx.get(r[0] // 100)
+            if pv and i is not None and r[0] - pv[0] <= 10000 and r[3] != pv[3]:
+                sido_up[sd][i][0 if r[3] > pv[3] else 1] += 1
+            last[t] = r
+    def up_pct(v):
+        return [round(u / (u + d) * 100, 1) if u + d >= 30 else None for u, d in v]
     dump(os.path.join(OUT, "meta.json"), {"asof": asof_n, "months": months, "vol": total_vol,
                                           "sv": {k: v for k, v in sido_vol.items()},
                                           "sp": {k: [median(x) if len(x) >= 30 else None for x in v] for k, v in sido_p84.items()},
                                           "sg": {k: round(median([x * 10 for x in v]) / 10, 1) for k, v in sido_g.items() if len(v) >= 30},
+                                          "su": {k: up_pct(v) for k, v in sido_up.items() if k}, "sun": {k: [u + d for u, d in v] for k, v in sido_up.items() if k},
                                           "n7": n7, "h7": h7, "n7s": dict(n7s), "m84": m84_all,
                                           "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                                           "trades": sum(len(v) for k, v in all_trades.items() if codes[k] not in local),

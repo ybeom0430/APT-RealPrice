@@ -420,6 +420,9 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
 .gochips.fold>a:nth-child(n+15){display:none} .gmore{margin:8px 0 0;border:0;background:none;color:var(--teal-dk);font-weight:700;font-size:13px;cursor:pointer;min-height:32px;padding:0 4px}
 /* 휴대폰: 시·도 칩이 많으면 한 줄로 밀어 보기 */
 /* 시장 흐름: 한눈 요약 카드 + 예산으로 찾기 */
+.flow2{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:14px} .fh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:6px}
+.fh span{font-size:14px;font-weight:700;color:var(--ink2);width:100%} .fh b{font-size:26px;font-weight:800;letter-spacing:-.5px} .fh b.up{color:var(--up)} .fh b.dn{color:var(--down)} .fh small{font-size:12.5px;color:var(--ink3)} .fh em{font-style:normal;font-weight:700} .fh em.up{color:var(--up)} .fh em.dn{color:var(--down)}
+@media (max-width:760px){.flow2{grid-template-columns:1fr;gap:20px}}
 .tsum{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:4px 0 8px}
 .tcard{display:block;border:1px solid var(--line);border-radius:16px;padding:16px 18px 12px;color:var(--ink);text-decoration:none;background:#fff;transition:border-color .15s}
 .tcard:hover{border-color:#C9CDD3} .tcard .th{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
@@ -1385,6 +1388,49 @@ function trendFig(el, series, colors, opt = {}) {  // series: {이름: [36개월
     hit.onmouseleave = () => hideTip(el);
   });
 }
+/* 흐름 그래프(보기 좋게): 3개월 평균 굵은 선 + 월 값 옅은 선, 끝에 이름표, 손 올리면 세로선
+   series: {이름: [월 값|null]} · o: {per 개월, mode "won"|"pct"(기간 처음=0%)|"raw", base(가운데 기준선), fmt, what, col} */
+function smoothFig(el, series, o = {}) {
+  const n = meta.months.length, end = n - 2, per = o.per || 36, st = Math.max(2, end - per + 1), mode = o.mode || "won";
+  const ma = v => v.map((_, i) => { const w = [v[i - 2], v[i - 1], v[i]].filter(x => x != null && x !== 0); return i <= end && w.length >= 2 ? w.reduce((a, x) => a + x, 0) / w.length : null; });
+  const S = Object.entries(series).map(([k, v]) => { const m = ma(v), b = m[st] || m.slice(st).find(x => x);
+    const tr = x => x == null || !x && mode !== "raw" ? null : mode === "pct" ? (b ? (x / b - 1) * 100 : null) : x;
+    return { k, raw: v.map((x, i) => i <= end ? tr(x) : null), sm: m.map(tr), rawV: v, smV: m, col: (o.col || SC)[k] || "#22252A" }; });
+  const fmt = mode === "pct" ? (v => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`) : (o.fmt || wonS), fmtA = mode === "pct" ? (v => `${v > 0 ? "+" : ""}${Math.round(v)}%`) : (o.fmtA || o.fmt || wonS);
+  mountFig(el, (W, H) => {
+    const narrow = W < 520, L = narrow ? 36 : 44, R = S.length === 1 ? 10 : narrow ? 70 : 96, T = 12, B = 24, cnt = end - st + 1, bw = (W - L - R) / Math.max(1, cnt - 1);
+    const vals = S.flatMap(s => s.sm.slice(st, end + 1).concat(o.raw ? s.raw.slice(st, end + 1) : [])).filter(x => x != null);
+    if (o.base != null) vals.push(o.base); if (mode === "pct") vals.push(0); if (!vals.length) vals.push(0, 1);
+    let lo = Math.min(...vals), hi = Math.max(...vals); if (o.base == null && mode === "won") { const pd = (hi - lo) * .4; lo = Math.max(0, lo - pd); hi += pd * .25; }  // 금액은 위아래 여유를 둬 오르내림이 과장돼 보이지 않게
+    const step = niceStep((hi - lo) / 4 || 1); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+    const x = i => L + (i - st) * bw, y = v => T + (1 - (v - lo) / (hi - lo || 1)) * (H - T - B);
+    let s = "";
+    for (let v = lo; v <= hi + step / 2; v += step) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${(mode === "pct" && Math.abs(v) < 1e-9) || v === o.base ? "#9AA0A8" : "#EEF0F2"}"${v === o.base ? ' stroke-dasharray="4 3"' : ""}/><text x="${L - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="#8B919A">${fmtA(v)}</text>`;
+    for (let i = st; i <= end; i++) { const m = meta.months[i];
+      if (per <= 13 ? (m % 100) % 3 === 0 || i === st : m % 100 === 1) s += `<text x="${x(i)}" y="${H - 6}" font-size="11" text-anchor="middle" fill="#8B919A">${per <= 13 ? `${m % 100}월` : Math.floor(m / 100)}</text>`; }
+    const line = (arr, col, w, op) => { let d = "", on = false; for (let i = st; i <= end; i++) { const v = arr[i]; if (v == null) { on = false; continue; } d += `${on ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`; on = true; }
+      return d ? `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" opacity="${op}"/>` : ""; };
+    if (o.raw) S.forEach(q => { s += line(q.raw, q.col, 1.2, .28); });
+    if (S.length === 1) { const q = S[0], pts = []; for (let i = st; i <= end; i++) if (q.sm[i] != null) pts.push([x(i), y(q.sm[i])]);
+      if (pts.length > 1) { const yb = o.base != null ? y(o.base) : H - B, poly = `M${pts[0][0]},${yb}` + pts.map(p => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("") + `L${pts[pts.length - 1][0]},${yb}Z`;
+        if (o.base != null) { const id = "c" + Math.random().toString(36).slice(2, 7);
+          s += `<clipPath id="${id}a"><rect x="0" y="0" width="${W}" height="${yb}"/></clipPath><clipPath id="${id}b"><rect x="0" y="${yb}" width="${W}" height="${H}"/></clipPath>`
+            + `<path d="${poly}" fill="var(--up)" opacity=".16" clip-path="url(#${id}a)"/><path d="${poly}" fill="var(--down)" opacity=".16" clip-path="url(#${id}b)"/>`; }
+        else s += `<path d="${poly}" fill="${q.col}" opacity=".07"/>`; } }
+    S.forEach(q => { s += line(q.sm, q.col, 2.6, 1); });
+    const tags = S.map(q => { let i = end; while (i >= st && q.sm[i] == null) i--; return i >= st ? { q, i, v: q.sm[i], yy: y(q.sm[i]) } : null; }).filter(Boolean).sort((a, b) => a.yy - b.yy);
+    for (let j = 1; j < tags.length; j++) if (tags[j].yy - tags[j - 1].yy < 15) tags[j].yy = tags[j - 1].yy + 15;
+    tags.forEach(t => { s += `<circle cx="${x(t.i)}" cy="${y(t.v)}" r="3.6" fill="${t.q.col}"/>` + (S.length === 1 ? "" : `<text x="${x(end) + 8}" y="${t.yy + 4}" font-size="12" font-weight="700" fill="${t.q.col}">${S.length > 1 ? esc(t.q.k) + " " : ""}<tspan font-weight="800">${fmt(t.v)}</tspan></text>`); });
+    s += `<line class="vg" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="#22252A" stroke-width="1" opacity="0"/><g class="vd"></g><rect x="${L}" y="${T}" width="${Math.max(0, W - L - R)}" height="${H - T - B}" fill="transparent" class="hit"/>`;
+    $("svg", el).innerHTML = s;
+    const hit = $(".hit", el), vg = $(".vg", el), vd = $(".vd", el);
+    hit.onmousemove = e => { const r = el.getBoundingClientRect(), i = Math.max(st, Math.min(end, Math.round((e.clientX - r.left - L) / bw) + st)), m = meta.months[i];
+      vg.setAttribute("x1", x(i)); vg.setAttribute("x2", x(i)); vg.setAttribute("opacity", ".25");
+      vd.innerHTML = S.filter(q => q.sm[i] != null).map(q => `<circle cx="${x(i)}" cy="${y(q.sm[i])}" r="4" fill="#fff" stroke="${q.col}" stroke-width="2"/>`).join("");
+      tipAt(el, x(i), T + 6, `${Math.floor(m / 100)}년 ${m % 100}월 · ${o.what || "3개월 평균"}<br>${S.map(q => `${esc(q.k)} <b>${q.sm[i] != null ? fmt(q.sm[i]) : "-"}</b>${o.raw && q.rawV[i] ? ` <span style="opacity:.7">(그달 ${(o.fmtRaw || o.fmt || wonS)(q.rawV[i])})</span>` : ""}`).join("<br>")}`); };
+    hit.onmouseleave = () => { hideTip(el); vg.setAttribute("opacity", "0"); vd.innerHTML = ""; };
+  });
+}
 /* 시장 흐름: 월별 거래량 — 수도권 → 시·도 → 시·군·구 → 동 */
 const volSel = { sd: "", g: "", code: "", dong: "" }, dongVolCache = {};
 async function dongVols(code) {  // 동별 월 거래량(취소 제외) — 단지 목록 + 거래 파일에서 계산
@@ -1591,7 +1637,8 @@ function sumCard(sd, lm, i0) {
     <div class="tm"><span>1년 변동 <b class="num ${g > 0 ? "up" : g < 0 ? "dn" : ""}">${g == null ? "-" : (g > 0 ? "+" : "") + g + "%"}</b></span><span>${m0}~${m1}월 거래 ${vc == null ? "<b>-</b>" : `작년보다 <b class="num ${vc > 0 ? "up" : vc < 0 ? "dn" : ""}">${vc > 0 ? "+" : ""}${vc}%</b>`}</span></div>
     ${pts.length > 1 ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>` : ""}</a>`;
 }
-/* 내 예산으로 갈 수 있는 곳: 84㎡ 매매(전세) 시세가 예산 안에 드는 시·군·구 */
+/* 내 예산으로 갈 수 있는 곳: 84㎡ 매매(전세) 시세가 예산 안에 드는 시·군·구
+   ※ 예비: 지금은 화면에 넣지 않음. 쓰려면 <section class="card s12 bud" id="bud"></section>을 넣고 mountBudget()을 부르면 됨 (regions의 m84·n84·j84·nj84 사용) */
 const BUDS = [2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20];
 let bud = { k: "s", s: 6, j: 4, more: false };
 try { Object.assign(bud, JSON.parse(localStorage.getItem("bud") || "{}"), { more: false }); } catch (e) {}
@@ -1618,6 +1665,31 @@ function mountBudget() {
   };
   draw();
 }
+/* 시장 흐름 가운데: 지역 하나씩 — 84㎡ 거래가 흐름 + 오른 거래 비율 (고른 지역·기간은 유지) */
+const figSt = { sd: "", p: 36 };
+function mountFlow(sds) {
+  const box = $("#flow"), sp = meta.sp || {}, su = meta.su || {}, sg = meta.sg || {}; if (!box) return;
+  const L = sds.filter(k => sp[k] || su[k]); if (!L.length) { box.style.display = "none"; return; }
+  if (!L.includes(figSt.sd)) figSt.sd = L[0];
+  const i0 = meta.months.length - 2;
+  const draw = () => {
+    const sd = figSt.sd, p = sp[sd] || [], u = su[sd] || [];
+    const w = [p[i0 - 2], p[i0 - 1], p[i0]].filter(x => x), pv = w.length ? w.reduce((x, y) => x + y, 0) / w.length : null, g = sg[sd];
+    const wu = [u[i0 - 2], u[i0 - 1], u[i0]].filter(x => x != null), uv = wu.length >= 2 ? wu.reduce((x, y) => x + y, 0) / wu.length : null;
+    box.innerHTML = `<div class="card-h"><h2>지역별 흐름</h2><div class="seg" id="fpp"><button data-p="12">1년</button><button data-p="36">3년</button></div></div>
+      <div class="chips" id="fsd">${L.map(k => `<button class="chip ${k === sd ? "on" : ""}" data-s="${k}">${k}</button>`).join("")}</div>
+      <div class="flow2">
+        <div><div class="fh"><span>84㎡ 거래가</span><b class="num">${pv ? wonS(Math.round(pv)) : "-"}</b><small>최근 3개월 평균${g != null ? ` · 같은 단지 1년 <em class="${g > 0 ? "up" : g < 0 ? "dn" : ""}">${g > 0 ? "+" : ""}${g}%</em>` : ""}</small></div>${figHTML("hp", 200)}</div>
+        <div><div class="fh"><span>오른 거래 비율</span><b class="num ${uv >= 50 ? "up" : "dn"}">${uv != null ? Math.round(uv) + "%" : "-"}</b><small>${uv != null ? `최근 3개월 평균 · ${uv >= 50 ? "오른 거래가 더 많아요" : "내린 거래가 더 많아요"}` : "비교할 거래가 적어요"}</small></div>${figHTML("hu", 200)}</div>
+      </div>
+      <p class="sub" style="margin:8px 0 0;font-size:12px">선은 3개월 평균 · 오른 거래 비율은 같은 단지·같은 평형의 1년 안 직전 거래와 비교해요. 50% 위(빨강)면 오른 거래가 더 많아요 · 신고 중인 이번 달 제외</p>`;
+    box.querySelectorAll("#fpp button").forEach(b => { b.classList.toggle("on", +b.dataset.p === figSt.p); b.onclick = () => { figSt.p = +b.dataset.p; draw(); }; });
+    box.querySelectorAll("#fsd .chip").forEach(b => b.onclick = () => { figSt.sd = b.dataset.s; draw(); });
+    if (sp[sd]) smoothFig($("#hp"), { [sd]: sp[sd] }, { col: { [sd]: SC[sd] || "#22252A" }, per: figSt.p, what: "84㎡ 3개월 평균" });
+    if (su[sd]) smoothFig($("#hu"), { [sd]: su[sd] }, { col: { [sd]: "#22252A" }, per: figSt.p, base: 50, fmt: v => `${Math.round(v)}%`, what: "오른 거래 비율 3개월 평균" });
+  };
+  draw();
+}
 async function viewTrend() {
   document.title = `${SCOPE} 아파트 시장 흐름 · 집도장`;
   let recent; try { recent = await getJSON("data/recent.json"); } catch (e) { return fail(); }
@@ -1630,9 +1702,7 @@ async function viewTrend() {
     <div class="tr-top"><div class="tr-h"><h1>시장 흐름</h1>${GROUPS.length > 1 ? `<div class="seg" id="tgrp">${GROUPS.map(([k, l]) => `<button data-g="${k}" class="${k === trGroup ? "on" : ""}">${l}</button>`).join("")}</div>` : ""}</div>
       <div class="tsum">${grpSidos().map(k => sumCard(k, lm, i0)).join("")}</div></div>
     <div class="hgrid">
-      <section class="card s12 bud" id="bud"></section>
-      <section class="card s12"><div class="card-h"><h2>84㎡ 거래가 흐름</h2><div class="lg">${grpSidos().filter(k => sp[k]).map(k => `<span><i style="background:${SC[k]}"></i>${k}</span>`).join("")}</div></div>
-        ${figHTML("hp", 230)}<p class="sub" style="margin:6px 0 0;font-size:12px">월별 전용 84㎡ 거래가 중간값 · 신고 중인 이번 달 제외</p></section>
+      <section class="card s12" id="flow"></section>
       <section class="card s12"><div class="card-h"><h2>월별 거래량 흐름</h2><div class="lg" id="vlg"></div></div>
         <div id="vnav"></div>${figHTML("hv", 210)}<p class="sub" style="margin:6px 0 0;font-size:12px">월별 매매 건수(취소 제외) · 신고 중인 이번 달 제외, 지난달은 조금 더 늘 수 있음</p></section>
       <section class="card s12"><div class="card-h"><h2>지역 순위</h2><select id="rks" aria-label="순위 기준">${RANK.map(([k, l]) => `<option value="${k}" ${k === rankKey ? "selected" : ""}>${l}</option>`).join("")}</select></div>
@@ -1646,9 +1716,8 @@ async function viewTrend() {
         <p class="sub" style="margin:8px 0">해제 거래 제외 · 평당가 = 거래금액 ÷ 전용면적(평), 만원 · 제목을 누르면 정렬</p>
         <div class="scroll"><table><thead><tr>${SUMCOLS.map(([k, l]) => `<th class="${k === "name" ? "" : "r "}sortable" data-k="${k}">${l}</th>`).join("")}</tr></thead><tbody id="sumt"></tbody></table></div></div></details>
     </div>
-    <details class="foot"><summary>계산 기준</summary>계약일 기준이고 신고 기한이 30일이라 최근 거래는 더 늘어요. 맨 위 요약의 '오르는 중'은 같은 단지끼리 비교한 1년 변동이 +3% 이상, '내리는 중'은 −3% 이하, 그 사이는 '보합'이에요. 거래량은 신고가 거의 끝난 최근 3개월을 작년 같은 3개월과 비교했어요. 작은 그래프는 84㎡ 월 중간값의 3개월 평균이에요. 예산으로 찾기는 최근 3개월 안에 84㎡ 거래(전세는 전세 계약)가 있는 단지가 3곳 이상인 시·군·구의 중간값으로 비교해요. 취소·시세와 크게 다른 거래는 가격 계산에서 뺐어요. 신고가는 최근 3년 안 같은 평형의 이전 최고가를 넘은 거래, 1년 변동은 같은 단지끼리 비교한 변동률의 중간값이에요. 비교 단지가 적은 곳은 <span class="few">거래 적음</span>으로 표시했어요.</details>${srcFoot(["rt", "ap"])}`);
-  mountBudget();
-  if (Object.keys(sp).length) trendFig($("#hp"), Object.fromEntries(grpSidos().filter(k => sp[k]).map(k => [k, sp[k]])));
+    <details class="foot"><summary>계산 기준</summary>계약일 기준이고 신고 기한이 30일이라 최근 거래는 더 늘어요. 맨 위 요약의 '오르는 중'은 같은 단지끼리 비교한 1년 변동이 +3% 이상, '내리는 중'은 −3% 이하, 그 사이는 '보합'이에요. 거래량은 신고가 거의 끝난 최근 3개월을 작년 같은 3개월과 비교했어요. 작은 그래프와 84㎡ 흐름의 굵은 선은 월 중간값의 3개월 평균이에요. 오른 거래 비율은 같은 단지·같은 평형에서 1년 안에 있었던 직전 정상 거래와 값을 비교해, 같은 값은 빼고 비싸게 팔린 비율을 셌어요(층·향 차이는 반영하지 않아요). 한 달 비교 건수가 30건이 안 되면 비워 둬요. 취소·시세와 크게 다른 거래는 가격 계산에서 뺐어요. 신고가는 최근 3년 안 같은 평형의 이전 최고가를 넘은 거래, 1년 변동은 같은 단지끼리 비교한 변동률의 중간값이에요. 비교 단지가 적은 곳은 <span class="few">거래 적음</span>으로 표시했어요.</details>${srcFoot(["rt", "ap"])}`);
+  mountFlow(grpSidos());
   mountVol();
   if ($("#tgrp")) $("#tgrp").querySelectorAll("button").forEach(b => b.onclick = () => { trGroup = b.dataset.g; volSel.sd = ""; volSel.g = volSel.code = volSel.dong = ""; viewTrend(); });
   const drawRank = () => grpSidos().forEach(sd => {
@@ -1741,7 +1810,7 @@ async function viewSido(sd) {
     <div class="hgrid">
       ${recent.mode === "new" ? `<section class="card s12" id="today"></section>` : ""}
       <section class="card s12"><div class="card-h"><h2>84㎡ 거래가 흐름</h2><div class="lg">${sameGroup(sd).filter(k => (meta.sp || {})[k]).map(k => `<span><i style="background:${k === sd ? SC[k] : "#B9BFC7"}"></i>${k}</span>`).join("")}</div></div>
-        ${figHTML("sp3", 230)}<p class="sub" style="margin:6px 0 0;font-size:12px">회색 점선은 다른 시·도 · 신고 중인 이번 달은 빼고 그렸어요</p></section>
+        ${figHTML("sp3", 230)}<p class="sub" style="margin:6px 0 0;font-size:12px">회색은 같은 권역의 다른 시·도 · 굵은 선 3개월 평균, 옅은 선 그달 중간값 · 신고 중인 이번 달 제외</p></section>
       <section class="card s7"><div class="card-h"><h2>시·군·구 비교</h2><span class="sub" style="margin:0">누르면 그 지역 시장 흐름 · 제목을 누르면 정렬</span></div>
         <div class="dl" id="sdt"></div></section>
       <section class="card s5"><div class="card-h"><h2>청약 일정</h2><a href="#/bunyang" class="sub" style="margin:0;color:var(--teal-dk);font-weight:700">전체 보기 ›</a></div>${applyRows(soon.slice(0, 8), true) || `<div class="msg">예정된 청약이 없어요.</div>`}</section>
@@ -1750,7 +1819,7 @@ async function viewSido(sd) {
     <p class="foot">84㎡ 시세 = 단지별 대표 거래가의 중간값 · 1년 변동 = 같은 단지끼리 비교한 변동률의 중간값</p>${srcFoot(["rt", "ap"])}`);
   mountScope(); mountToday(items, sd);
   const ser = {}, col = {}; sameGroup(sd).forEach(k => { if ((meta.sp || {})[k]) { ser[k] = meta.sp[k]; col[k] = k === sd ? SC[k] : "#B9BFC7"; } });
-  if (sp) trendFig($("#sp3"), ser, col);
+  if (sp) smoothFig($("#sp3"), ser, { col, per: 36, what: "84㎡ 3개월 평균" });
   const drawT = () => {
     const v = (r, k) => k === "name" ? r.name : k === "v3" ? r.v3 : r[k];
     const L = rs.slice().sort((a, b) => sdSort === "name" ? a.name.localeCompare(b.name) : (v(b, sdSort) ?? -1e9) - (v(a, sdSort) ?? -1e9));
