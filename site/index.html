@@ -419,6 +419,26 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
 .sido3 .sgl{grid-column:1/-1;margin:10px 2px 0;font-size:12.5px;font-weight:700;color:var(--ink3)} .sido3 .sgl:first-child{margin-top:0}
 .gochips.fold>a:nth-child(n+15){display:none} .gmore{margin:8px 0 0;border:0;background:none;color:var(--teal-dk);font-weight:700;font-size:13px;cursor:pointer;min-height:32px;padding:0 4px}
 /* 휴대폰: 시·도 칩이 많으면 한 줄로 밀어 보기 */
+/* 시장 흐름: 한눈 요약 카드 + 예산으로 찾기 */
+.tsum{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:4px 0 8px}
+.tcard{display:block;border:1px solid var(--line);border-radius:16px;padding:16px 18px 12px;color:var(--ink);text-decoration:none;background:#fff;transition:border-color .15s}
+.tcard:hover{border-color:#C9CDD3} .tcard .th{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.tcard .th b{font-size:17px} .tdir{font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap} .tdir.u{background:var(--up-wk);color:var(--up)} .tdir.d{background:var(--down-wk);color:var(--down)} .tdir.f{background:var(--soft);color:var(--ink2)}
+.tcard .tl{font-size:12px;color:var(--ink3)} .tcard .tv{font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1.2;margin:1px 0 8px}
+.tcard .tm{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2)} .tcard .tm b{color:var(--ink)} .tcard .tm b.up{color:var(--up)} .tcard .tm b.dn{color:var(--down)}
+.tcard svg{display:block;width:100%;height:38px;margin-top:10px}
+.bud .bctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 12px} .bud .bchips{display:flex;gap:6px;flex-wrap:wrap}
+.bud .bchips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:0 13px;height:34px;font-size:13.5px;font-weight:700;color:var(--ink2);cursor:pointer} .bud .bchips button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.bud .bsay{font-size:15px;color:var(--ink2);margin:0 0 6px;word-break:keep-all} .bud .bsay b{color:var(--ink)}
+.brow{display:grid;grid-template-columns:minmax(120px,1.1fr) 2fr auto;gap:12px;align-items:center;padding:11px 2px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+.brow:hover{background:var(--soft)} .brow .bn b{font-size:15px} .brow .bn small{display:block;font-size:12px;color:var(--ink3)}
+.brow .bb{height:8px;background:#EEF0F2;border-radius:4px;overflow:hidden} .brow .bb i{display:block;height:100%;background:var(--ink);border-radius:4px}
+.brow .bv{text-align:right;white-space:nowrap} .brow .bv b{font-size:15px} .brow .bv small{display:block;font-size:12px;color:var(--ink3)}
+.brow.over .bb i{background:#B9BEC5} .bsub{font-size:13px;font-weight:700;color:var(--ink3);margin:18px 0 2px}
+@media (max-width:760px){.tsum{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-right:-16px;padding-right:16px} .tsum::-webkit-scrollbar{display:none} .tcard{flex:0 0 82%;scroll-snap-align:start;padding:13px 15px 10px} .tcard .tv{font-size:22px;margin-bottom:6px} .tcard svg{height:30px}
+  .bud .bchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px} .bud .bchips::-webkit-scrollbar{display:none} .bud .bchips button{flex:none}
+  .brow{grid-template-columns:1fr auto;gap:4px 10px} .brow .bb{grid-column:1/-1;grid-row:2}}
+@media (min-width:761px) and (max-width:1100px){.tsum{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:760px){#bsd,#bch{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px} #bsd::-webkit-scrollbar,#bch::-webkit-scrollbar{display:none} #bsd .chip,#bch .chip{flex:none}}
 </style>
 </head>
@@ -1556,18 +1576,61 @@ async function viewHome() {
   drawTop();
 }
 
+/* 시장 흐름 맨 위: 시·도 한눈 요약 카드 */
+function sumCard(sd, lm, i0) {
+  const sp = (meta.sp || {})[sd] || [], sv = (meta.sv || {})[sd] || [], g = (meta.sg || {})[sd], n = meta.months.length;
+  const v = sp[i0], e = n - 2, vNow = sv.slice(e - 3, e).reduce((a, x) => a + (x || 0), 0), vAgo = sv.slice(e - 15, e - 12).reduce((a, x) => a + (x || 0), 0);
+  const vc = vNow && vAgo ? Math.round((vNow / vAgo - 1) * 100) : null, m0 = meta.months[e - 3] % 100, m1 = meta.months[e - 1] % 100;
+  const dir = g == null ? null : g >= 3 ? ["u", "오르는 중"] : g <= -3 ? ["d", "내리는 중"] : ["f", "보합"];
+  const ma = []; for (let i = i0 - 11; i <= i0; i++) { const w = [sp[i - 2], sp[i - 1], sp[i]].filter(x => x); ma.push(w.length ? w.reduce((a, x) => a + x, 0) / w.length : null); }
+  const ok = ma.filter(x => x), lo = Math.min(...ok), hi = Math.max(...ok), W = 300, H = 38;
+  const pts = ma.map((y, i) => y ? `${(i / 11 * W).toFixed(1)},${(H - 4 - (hi > lo ? (y - lo) / (hi - lo) : .5) * (H - 8)).toFixed(1)}` : null).filter(Boolean);
+  const col = dir && dir[0] === "u" ? "var(--up)" : dir && dir[0] === "d" ? "var(--down)" : "var(--ink2)";
+  return `<a class="tcard" href="#/m/s/${sd}"><div class="th"><b>${sd}</b>${dir ? `<span class="tdir ${dir[0]}">${dir[1]}</span>` : ""}</div>
+    <div class="tl">${lm}월 84㎡ 거래가 중간값</div><div class="tv num">${v ? won(v) : "-"}</div>
+    <div class="tm"><span>1년 변동 <b class="num ${g > 0 ? "up" : g < 0 ? "dn" : ""}">${g == null ? "-" : (g > 0 ? "+" : "") + g + "%"}</b></span><span>${m0}~${m1}월 거래 ${vc == null ? "<b>-</b>" : `작년보다 <b class="num ${vc > 0 ? "up" : vc < 0 ? "dn" : ""}">${vc > 0 ? "+" : ""}${vc}%</b>`}</span></div>
+    ${pts.length > 1 ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>` : ""}</a>`;
+}
+/* 내 예산으로 갈 수 있는 곳: 84㎡ 매매(전세) 시세가 예산 안에 드는 시·군·구 */
+const BUDS = [2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20];
+let bud = { k: "s", s: 6, j: 4, more: false };
+try { Object.assign(bud, JSON.parse(localStorage.getItem("bud") || "{}"), { more: false }); } catch (e) {}
+function mountBudget() {
+  const box = $("#bud"); if (!box) return;
+  const save = () => { try { localStorage.setItem("bud", JSON.stringify({ k: bud.k, s: bud.s, j: bud.j })); } catch (e) {} };
+  const draw = () => {
+    const jn = bud.k === "j", b = bud[bud.k] * 10000, val = r => jn ? ((r.nj84 || 0) >= 3 ? r.j84 : null) : ((r.n84 || 0) >= 3 ? r.m84 : null);
+    const all = regions.filter(r => grpSidos().includes(r.sido) && val(r)), inB = all.filter(r => val(r) <= b).sort((x, y) => val(y) - val(x));
+    const near = all.filter(r => val(r) > b && val(r) <= b * 1.1).sort((x, y) => val(x) - val(y)).slice(0, 3), shown = bud.more ? inB : inB.slice(0, 8);
+    const row = (r, over) => `<a class="brow ${over ? "over" : ""}" href="#/map/r/${r.code}"><span class="bn"><b>${esc(r.name)}</b><small>${r.sido}${r.g != null ? ` · 1년 ${r.g > 0 ? "+" : ""}${r.g}%` : ""}</small></span>
+      <span class="bb"><i style="width:${Math.min(100, val(r) / b * 100).toFixed(1)}%"></i></span><span class="bv num"><b>${won(val(r))}</b><small>${over ? `예산보다 ${won(val(r) - b)} 더` : `예산의 ${Math.round(val(r) / b * 100)}%`}</small></span></a>`;
+    box.innerHTML = `<div class="card-h"><h2>내 예산으로 갈 수 있는 곳</h2><div class="seg" id="bk"><button data-k="s" class="${jn ? "" : "on"}">매매</button><button data-k="j" class="${jn ? "on" : ""}">전세</button></div></div>
+      <div class="bctl"><div class="bchips" id="bc">${BUDS.map(x => `<button data-b="${x}" class="${x === bud[bud.k] ? "on" : ""}">${x}억</button>`).join("")}</div></div>
+      <p class="bsay">${GROUPS.find(x => x[0] === trGroup) ? GROUPS.find(x => x[0] === trGroup)[1] : SCOPE}에서 84㎡ ${jn ? "전세" : "매매"} 시세가 <b>${bud[bud.k]}억 이하</b>인 시·군·구는 <b>${inB.length}곳</b>이에요.${inB.length ? ` 예산에 가장 가까운 곳은 <b>${esc(inB[0].name)}</b> ${wonS(val(inB[0]))}.` : ""}</p>
+      ${shown.map(r => row(r)).join("") || `<div class="msg">이 예산 안에 드는 시·군·구가 없어요. 예산을 올려 보세요.</div>`}
+      ${inB.length > 8 ? `<button class="more" id="bm">${bud.more ? "접기" : `${inB.length - 8}곳 더 보기`}</button>` : ""}
+      ${near.length ? `<p class="bsub">조금만 보태면 (예산 +10% 안)</p>${near.map(r => row(r, 1)).join("")}` : ""}
+      <p class="sub" style="margin:10px 0 0;font-size:12px">시·군·구 84㎡ ${jn ? "전세 보증금" : "최근 거래가"} 중간값(최근 3개월) · 누르면 지도에서 그 지역 단지를 볼 수 있어요</p>`;
+    box.querySelectorAll("#bk button").forEach(x => x.onclick = () => { bud.k = x.dataset.k; bud.more = false; save(); draw(); });
+    box.querySelectorAll("#bc button").forEach(x => x.onclick = () => { bud[bud.k] = +x.dataset.b; bud.more = false; save(); draw(); });
+    const m = $("#bm", box); if (m) m.onclick = () => { bud.more = !bud.more; draw(); };
+    const on = $("#bc .on", box); if (on && innerWidth <= 760) on.parentNode.scrollLeft = on.offsetLeft - 60;
+  };
+  draw();
+}
 async function viewTrend() {
   document.title = `${SCOPE} 아파트 시장 흐름 · 집도장`;
   let recent; try { recent = await getJSON("data/recent.json"); } catch (e) { return fail(); }
   const isNew = recent.mode === "new", sp = meta.sp || {};
   // 지난달(마감된 달) 84㎡ 중간값과 1년 전 비교 — 시·도별
-  const i0 = meta.months.length - 2, sg = meta.sg || {}, cmp = grpSidos().filter(k => sp[k] && sp[k][i0]).map(k => [k, sp[k][i0], sg[k]]);
+  const i0 = meta.months.length - 2;
   const lm = meta.months[i0] % 100;
   show(`
     ${scopeBar("", "")}
     <div class="tr-top"><div class="tr-h"><h1>시장 흐름</h1>${GROUPS.length > 1 ? `<div class="seg" id="tgrp">${GROUPS.map(([k, l]) => `<button data-g="${k}" class="${k === trGroup ? "on" : ""}">${l}</button>`).join("")}</div>` : ""}</div>
-      <p class="say">${cmp.length ? `${lm}월 84㎡ 거래가 중간값은 ${cmp.map(([k, v]) => `${k} <b>${wonS(v)}</b>`).join(", ")}. ` : ""}${Object.keys(sg).length ? `같은 단지끼리 비교한 1년 변동은 ${grpSidos().filter(k => sg[k] != null).map(k => `${k} <b class="${sg[k] > 0 ? "up" : sg[k] < 0 ? "dn" : ""}">${sg[k] > 0 ? "+" : ""}${sg[k]}%</b>`).join(", ")}.` : ""}</p></div>
+      <div class="tsum">${grpSidos().map(k => sumCard(k, lm, i0)).join("")}</div></div>
     <div class="hgrid">
+      <section class="card s12 bud" id="bud"></section>
       <section class="card s12"><div class="card-h"><h2>84㎡ 거래가 흐름</h2><div class="lg">${grpSidos().filter(k => sp[k]).map(k => `<span><i style="background:${SC[k]}"></i>${k}</span>`).join("")}</div></div>
         ${figHTML("hp", 230)}<p class="sub" style="margin:6px 0 0;font-size:12px">월별 전용 84㎡ 거래가 중간값 · 신고 중인 이번 달 제외</p></section>
       <section class="card s12"><div class="card-h"><h2>월별 거래량 흐름</h2><div class="lg" id="vlg"></div></div>
@@ -1583,7 +1646,8 @@ async function viewTrend() {
         <p class="sub" style="margin:8px 0">해제 거래 제외 · 평당가 = 거래금액 ÷ 전용면적(평), 만원 · 제목을 누르면 정렬</p>
         <div class="scroll"><table><thead><tr>${SUMCOLS.map(([k, l]) => `<th class="${k === "name" ? "" : "r "}sortable" data-k="${k}">${l}</th>`).join("")}</tr></thead><tbody id="sumt"></tbody></table></div></div></details>
     </div>
-    <details class="foot"><summary>계산 기준</summary>계약일 기준이고 신고 기한이 30일이라 최근 거래는 더 늘어요. 취소·시세와 크게 다른 거래는 가격 계산에서 뺐어요. 신고가는 최근 3년 안 같은 평형의 이전 최고가를 넘은 거래, 1년 변동은 같은 단지끼리 비교한 변동률의 중간값이에요. 비교 단지가 적은 곳은 <span class="few">거래 적음</span>으로 표시했어요.</details>${srcFoot(["rt", "ap"])}`);
+    <details class="foot"><summary>계산 기준</summary>계약일 기준이고 신고 기한이 30일이라 최근 거래는 더 늘어요. 맨 위 요약의 '오르는 중'은 같은 단지끼리 비교한 1년 변동이 +3% 이상, '내리는 중'은 −3% 이하, 그 사이는 '보합'이에요. 거래량은 신고가 거의 끝난 최근 3개월을 작년 같은 3개월과 비교했어요. 작은 그래프는 84㎡ 월 중간값의 3개월 평균이에요. 예산으로 찾기는 최근 3개월 안에 84㎡ 거래(전세는 전세 계약)가 있는 단지가 3곳 이상인 시·군·구의 중간값으로 비교해요. 취소·시세와 크게 다른 거래는 가격 계산에서 뺐어요. 신고가는 최근 3년 안 같은 평형의 이전 최고가를 넘은 거래, 1년 변동은 같은 단지끼리 비교한 변동률의 중간값이에요. 비교 단지가 적은 곳은 <span class="few">거래 적음</span>으로 표시했어요.</details>${srcFoot(["rt", "ap"])}`);
+  mountBudget();
   if (Object.keys(sp).length) trendFig($("#hp"), Object.fromEntries(grpSidos().filter(k => sp[k]).map(k => [k, sp[k]])));
   mountVol();
   if ($("#tgrp")) $("#tgrp").querySelectorAll("button").forEach(b => b.onclick = () => { trGroup = b.dataset.g; volSel.sd = ""; volSel.g = volSel.code = volSel.dong = ""; viewTrend(); });

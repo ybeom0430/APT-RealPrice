@@ -992,7 +992,7 @@ def main():
         jrs = [s["jr"] for s in items if "jr" in s]
         j84 = [s["jv"]["v"] for s in items if "jv" in s and "p" in s and 84 <= s["p"]["a"] <= 85 and s["jv"]["dt"] >= cut3m]
         region_out.append({**reg, "jr": median(jrs) if len(jrs) >= 5 else None, "nj": len(jrs),
-                           "j84": median(j84), "s12": s12, "ns": len(s_list), "nc": len(items), "m84": median(p84), "n84": len(p84),
+                           "j84": median(j84), "nj84": len(j84), "s12": s12, "ns": len(s_list), "nc": len(items), "m84": median(p84), "n84": len(p84),
                            "vol": vol, "med": [median(x) for x in p84m], "g": g, "ng": len(gs),
                            "v3": sum(vol[33:36])})
 
