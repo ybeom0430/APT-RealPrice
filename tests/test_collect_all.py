@@ -1,5 +1,5 @@
 import os, sys, json, csv, tempfile, datetime as dt, urllib.parse
-tmp = tempfile.mkdtemp(); os.environ["APT_ROOT"] = tmp; os.environ["MOLIT_KEY"] = "k"
+tmp = tempfile.mkdtemp(); os.environ["APT_ROOT"] = tmp; os.environ["MOLIT_KEY"] = "k"; os.environ["COLLECT_WORKERS"] = "1"  # 순서를 보는 시험이라 한 줄로 받기(동시 받기는 순서가 매번 달라짐)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 import collect_trades as ct, collect_all as ca
 os.makedirs(f"{tmp}/data"); json.dump([{"code":"41220"},{"code":"11110"}], open(f"{tmp}/data/regions.json","w"))
