@@ -1203,31 +1203,38 @@ def main():
                     sd[k][1] += x["h"]
             idx[d] = {"n": len(ok), "h": sum(x["h"] for x in ok), "s": dict(sd)}
         dump(os.path.join(OUT, "days.json"), idx)
-    # 오른 거래 비율: 같은 단지·같은 평형의 직전 정상 거래(1년 안)보다 비싸게 팔린 거래 ÷ (오른 + 내린) — 시·도·월별
-    sido_up = defaultdict(lambda: [[0, 0] for _ in months])
+    # 상승·보합·하락 거래: 같은 단지·같은 평형의 직전 정상 거래보다 1% 넘게 비싸면 상승, 1% 넘게 싸면 하락, 그 사이 보합
+    # (취소·시세 제외·직거래는 비교에서 뺀다) — 시·군·구·월별 [상승, 보합, 하락] 건수. 묶음(시·도, 권역)은 화면에서 더한다
+    ud = defaultdict(lambda: [[0, 0, 0] for _ in months])
     for seq, rows in all_trades.items():
-        if codes[seq] in local:
+        code = codes[seq]
+        if code in local:
             continue
-        sd = sido_of.get(codes[seq], "")
         last = {}
         for r in rows:
-            if r[4]:
+            if r[4] or r[5]:
                 continue
-            t = area_type(r[1]); pv = last.get(t)
-            i = midx.get(r[0] // 100)
-            if pv and i is not None and r[0] - pv[0] <= 10000 and r[3] != pv[3]:
-                sido_up[sd][i][0 if r[3] > pv[3] else 1] += 1
+            t = area_type(r[1]); pv = last.get(t); i = midx.get(r[0] // 100)
+            if pv and i is not None:
+                q = r[3] / pv[3] - 1
+                ud[code][i][0 if q > 0.01 else 2 if q < -0.01 else 1] += 1
             last[t] = r
-    def up_pct(v):
-        return [round(u / (u + d) * 100, 1) if u + d >= 30 else None for u, d in v]
+    sido_ud = defaultdict(lambda: [[0, 0, 0] for _ in months])
+    for code, v in ud.items():
+        for i, x in enumerate(v):
+            for j in range(3):
+                sido_ud[sido_of.get(code, "")][i][j] += x[j]
+    def up_pct(v):  # 상승거래 비중(%) — 비교 30건 미만 달은 비움
+        return [round(u / (u + f + d) * 100, 1) if u + f + d >= 30 else None for u, f, d in v]
     rank = build_rank(all_trades, codes, regions, asof, local, names, OUT)
+    rank["ud"] = {"m": months, "r": dict(ud)}
     dump(os.path.join(OUT, "rank.json"), rank)
     print(f"순위: 주간 {len(rank['w'])}회 · 월간 {len(rank['m'])}회 · 분기 {len(rank['q'])}회 · 반기 {len(rank['h'])}회")
     dump(os.path.join(OUT, "meta.json"), {"asof": asof_n, "months": months, "vol": total_vol,
                                           "sv": {k: v for k, v in sido_vol.items()},
                                           "sp": {k: [median(x) if len(x) >= 30 else None for x in v] for k, v in sido_p84.items()},
                                           "sg": {k: round(median([x * 10 for x in v]) / 10, 1) for k, v in sido_g.items() if len(v) >= 30},
-                                          "su": {k: up_pct(v) for k, v in sido_up.items() if k}, "sun": {k: [u + d for u, d in v] for k, v in sido_up.items() if k},
+                                          "su": {k: up_pct(v) for k, v in sido_ud.items() if k}, "sun": {k: [sum(x) for x in v] for k, v in sido_ud.items() if k},
                                           "n7": n7, "h7": h7, "n7s": dict(n7s), "m84": m84_all,
                                           "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                                           "trades": sum(len(v) for k, v in all_trades.items() if codes[k] not in local),

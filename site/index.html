@@ -425,6 +425,17 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
 .rk-is select{height:38px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:14.5px;font-weight:700;color:var(--ink);background:#fff}
 .rk-nav{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:20px;line-height:1;color:var(--ink);cursor:pointer} .rk-nav:disabled{opacity:.3;cursor:default}
 .rk-rng{font-size:13px;color:var(--ink3);margin:10px 0 12px} .prov{display:inline-block;font-size:11.5px;font-weight:700;color:#B26A00;background:#FFF4E0;border-radius:6px;padding:1px 6px;margin-left:2px}
+.rk-mode{margin:0 0 14px} .rk-mode button{font-size:14.5px;padding:0 16px} .rk-lab{font-size:14px;font-weight:700;color:var(--ink2)}
+.ud-hero{display:grid;grid-template-columns:1fr 1fr;gap:20px;background:var(--soft);border-radius:16px;padding:18px 20px;margin-bottom:14px;align-items:center}
+.uh1>span{display:block;font-size:14px;font-weight:700;color:var(--ink2)} .uh1>b{display:block;font-size:36px;font-weight:800;letter-spacing:-.8px;line-height:1.15} .uh1>b.up{color:var(--up)}
+.uh1 small{display:block;font-size:12.5px;color:var(--ink3);margin-bottom:10px} .uh1 em{font-style:normal;font-weight:700} .uh1 em.up{color:var(--up)} .uh1 em.dn{color:var(--down)}
+.udb{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#EEF0F2} .udb i{display:block;height:100%} .udb i.u{background:var(--up)} .udb i.f{background:#D5D8DC} .udb i.d{background:var(--down)}
+.uh1 .udb{display:flex;height:14px;border-radius:7px} .udl{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin-top:8px} .udl i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:0} .udl i.u{background:var(--up)} .udl i.f{background:#D5D8DC} .udl i.d{background:var(--down)}
+.uh2 svg{display:block;width:100%;height:auto} .uh2 small{display:block;font-size:11.5px;color:var(--ink3);text-align:center;margin-top:2px}
+.udr{display:grid;grid-template-columns:26px minmax(0,1.2fr) minmax(80px,1.6fr) 84px 12px;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none} .udr:hover{background:var(--soft)} .udr:last-of-type{border-bottom:0}
+.udr .n{color:var(--ink3);font-size:13px;text-align:center} .udr .nm{min-width:0} .udr .nm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .udr .nm small{display:block;font-size:12px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.udr .v{text-align:right} .udr .v b{display:block;font-size:15.5px} .udr .v b.up{color:var(--up)} .udr .v small{font-size:11.5px;color:var(--ink3)} .udr .go{color:#C9CDD3;font-size:16px}
+@media (max-width:760px){.ud-hero{grid-template-columns:1fr;gap:14px} .uh1>b{font-size:30px} .udr{grid-template-columns:22px minmax(0,1fr) auto;gap:4px 8px} .udr .udb{grid-column:2/-1;grid-row:2;height:8px} .udr .go{display:none}}
 .rk-crumb{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:14px;margin:4px 0 10px} .rk-crumb a{color:var(--teal-dk);font-weight:700} .rk-crumb span{color:var(--ink3)} .rk-crumb b{color:var(--ink)}
 .rk-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--soft);border-radius:16px;padding:18px 20px;margin-bottom:14px}
 .rk-hero>div:first-child span{display:block;font-size:14px;font-weight:700;color:var(--ink2)} .rk-hero>div:first-child b{display:block;font-size:34px;font-weight:800;letter-spacing:-.8px;line-height:1.15} .rk-hero b.up{color:var(--up)} .rk-hero b.dn{color:var(--down)} .rk-hero small{font-size:12.5px;color:var(--ink3)}
@@ -811,6 +822,7 @@ async function viewRank(kind, id, lv) {
   const kidRow = k => `<a class="dvr" href="${href(k.go)}"><span class="n num">${k.rank}</span><span class="nm"><b>${esc(k.name)}</b><small>비교 ${k.n.toLocaleString()}곳</small></span>${bar(k.v, mx)}<span class="mv num">${mvTag(k.mv)}</span><b class="v num ${k.v > 0 ? "up" : k.v < 0 ? "dn" : ""}">${rkP(k.v)}</b><span class="go">›</span></a>`;
   const up = kids.filter(k => k.v > 0).length, dn = kids.filter(k => k.v < 0).length;
   show(`<div class="rk-top"><h1>아파트값 순위</h1><p class="sub">같은 단지·같은 평형끼리 비교한 상승률 · 눌러서 더 작은 지역과 단지까지 볼 수 있어요</p></div>
+    ${rkTop("r")}
     <div class="rk-ctl"><div class="seg" id="rkk">${RK.map(([k, l]) => `<button data-k="${k}" class="${k === kind ? "on" : ""}">${l}</button>`).join("")}</div>
       <div class="rk-is"><button class="rk-nav" data-i="${i + 1}" ${lst[i + 1] ? "" : "disabled"} aria-label="지난 회차">‹</button>
         <select id="rki" aria-label="회차">${lst.map((x, k) => `<option value="${x.id}" ${k === i ? "selected" : ""}>${x.lab}</option>`).join("")}</select>
@@ -824,6 +836,7 @@ async function viewRank(kind, id, lv) {
     ${cxCode ? `<div id="rkc"><div class="msg">단지 자료를 불러오는 중…</div></div>` : ""}
     <details class="foot"><summary>계산 기준</summary>이번 기간과 ${RKN[kind]}에 모두 거래된 같은 단지·같은 평형마다 거래가 중간값이 얼마나 바뀌었는지 구하고, 지역 안에서 위아래 10%를 뺀 평균을 냈어요. 그래서 비싼 단지가 더 많이 팔렸다는 이유만으로 오른 것처럼 보이지 않아요. 비교할 단지·평형이 ${RKMIN[kind]}곳(시·도는 그 3배)이 안 되는 지역은 값을 내지 않았고, 40% 넘게 튀는 값도 뺐어요. 주간은 거래가 적어 최근 4주를 그 앞 4주와 비교해요. 실거래 신고 기한이 30일이라 <span class="prov">잠정</span> 회차는 값이 조금 바뀔 수 있고, 지난 회차도 늦게 신고된 거래를 반영해 매일 다시 계산해요. ▲▼는 바로 앞 회차보다 순위가 오르내린 칸 수예요. 단지 값은 거래가 몇 건뿐이라 층·향에 따라 크게 흔들릴 수 있어요.</details>${srcFoot(["rt"])}`);
   const go = (k, x, l) => { location.hash = `#/rank/${k}${x || l ? "/" + (x || "-") : ""}${l ? "/" + encodeURIComponent(l) : ""}`; };  // 회차 없이 단계만 있을 때는 '-'(최신 회차)
+  rkModeBind(lv);
   pv.querySelectorAll("#rkk button").forEach(b => b.onclick = () => { rkAll = false; go(b.dataset.k, "", lv); });
   pv.querySelectorAll(".rk-nav").forEach(b => b.onclick = () => { const x = lst[+b.dataset.i]; if (x) go(kind, x.id, lv); });
   $("#rki").onchange = e => go(kind, e.target.value, lv);
@@ -848,6 +861,65 @@ async function viewRank(kind, id, lv) {
       : `<div class="msg">이 기간에 앞뒤로 모두 거래된 단지가 없어요.</div>`;
     const m = $("#rkm"); if (m) m.onclick = () => { rkAll = !rkAll; $("#rkcl").innerHTML = (rkAll ? L : L.slice(0, 15)).map(cr).join(""); m.textContent = rkAll ? "접기" : `${L.length - 15}곳 더 보기`; };
   }
+}
+/* 순위 탭 › 상승·하락 거래: 같은 단지·같은 평형 직전 거래보다 1% 넘게 오르면 상승, 내리면 하락, 그 사이 보합 — 월별 비중 */
+const UDW = [["강남3구", ["11680", "11650", "11710"]], ["한강벨트", ["11440", "11170", "11200", "11215", "11590", "11740"]], ["서남권", ["11560", "11470", "11500"]], ["금관구", ["11545", "11620", "11530"]], ["노도강", ["11350", "11320", "11305"]]];
+const UDWS = { 강남3구: "강남·서초·송파", 한강벨트: "마포·용산·성동·광진·동작·강동", 서남권: "영등포·양천·강서", 금관구: "금천·관악·구로", 노도강: "노원·도봉·강북" };
+const rkTop = cur => `<div class="seg rk-mode" id="rkmode"><button data-v="r" class="${cur === "r" ? "on" : ""}">상승률 순위</button><button data-v="ud" class="${cur === "ud" ? "on" : ""}">상승·하락 거래</button></div>`;
+function rkModeBind(lv) { pv.querySelectorAll("#rkmode button").forEach(b => b.onclick = () => { if (b.dataset.v === "r" && lv.startsWith("w:")) lv = "s:서울"; location.hash = b.dataset.v === "ud" ? `#/rank/ud/-${lv ? "/" + encodeURIComponent(lv) : ""}` : `#/rank/w${lv ? "/-/" + encodeURIComponent(lv) : ""}`; }); }
+async function viewUD(mid, lv) {
+  document.title = `${SCOPE} 상승·하락 거래 비중 · 집도장`;
+  try { rankData = rankData || await getJSON("data/rank.json"); } catch (e) { return fail(); }
+  const U = rankData.ud; if (!U) return show(`<div class="msg">아직 자료가 없어요.</div>`);
+  const M = U.m, last = M.length - 2, opts = []; for (let k = last; k >= 1; k--) opts.push(k);  // 진행 중인 이번 달은 뺀다
+  let i = M.indexOf(+mid); if (i < 1 || i > last) i = last;
+  lv = decodeURIComponent(lv || ""); const lt = lv.slice(0, 1), lk = lv.slice(2);
+  const sum = (codes, k) => codes.reduce((a, c) => { const x = (U.r[c] || [])[k]; if (x) { a[0] += x[0]; a[1] += x[1]; a[2] += x[2]; } return a; }, [0, 0, 0]);
+  const share = x => { const t = x[0] + x[1] + x[2]; return t ? [x[0] / t * 100, x[1] / t * 100, x[2] / t * 100, t] : null; };
+  const inSd = sd => regions.filter(r => r.sido === sd).map(r => r.code), all = regions.filter(r => SIDO.includes(r.sido)).map(r => r.code);
+  let crumbs = [["전체", ""]], title = SCOPE + " 전체", codes = all, kids = [], kidLab = "시·도", wcard = "";
+  const kid = (key, name, cs, go, sub) => ({ key, name, cs, go, sub });
+  if (!lt) kids = SIDO.filter(sd => inSd(sd).length).map(sd => kid(sd, sd, inSd(sd), `s:${sd}`));
+  else if (lt === "s") { const sd = lk; crumbs.push([sd, `s:${sd}`]); title = sd; codes = inSd(sd); kidLab = sd === "경기" ? "시·군" : sd === "서울" ? "자치구" : "구·군"; const seen = new Set();
+    regions.filter(r => r.sido === sd).forEach(r => { const ck = rkCity(r.code); if (ck) { if (!seen.has(ck)) { seen.add(ck); kids.push(kid("g" + ck, ck + "시", regions.filter(x => rkCity(x.code) === ck).map(x => x.code), `g:${ck}`)); } } else kids.push(kid(r.code, rName(r), [r.code], `r:${r.code}`)); });
+    if (sd === "서울") wcard = "w"; }
+  else if (lt === "g") { crumbs.push(["경기", "s:경기"], [lk + "시", lv]); title = lk + "시"; kidLab = "구"; const rs = regions.filter(r => rkCity(r.code) === lk); codes = rs.map(r => r.code); kids = rs.map(r => kid(r.code, rName(r), [r.code], `r:${r.code}`)); }
+  else if (lt === "w") { const w = UDW.find(x => x[0] === lk); if (!w) { location.replace("#/rank/ud"); return; } crumbs.push(["서울", "s:서울"], [lk, lv]); title = lk; codes = w[1]; kidLab = "자치구"; kids = w[1].map(c => kid(c, rName(byCode[c]), [c], `r:${c}`)); }
+  else if (lt === "r") { const r = byCode[lk]; if (!r) { location.replace("#/rank/ud"); return; } const ck = rkCity(r.code), w = UDW.find(x => x[1].includes(r.code));
+    crumbs.push([r.sido, `s:${r.sido}`]); if (ck) crumbs.push([ck + "시", `g:${ck}`]); if (w) crumbs.push([w[0], `w:${w[0]}`]); crumbs.push([rName(r), lv]); title = rName(r); codes = [r.code]; }
+  const href = l => `#/rank/ud/${M[i]}${l ? "/" + encodeURIComponent(l) : ""}`, MIN = 20;
+  const S = share(sum(codes, i)), P = share(sum(codes, i - 1)), mo = m => `${m % 100}월`, f1 = v => v.toFixed(1);
+  const stack = s => `<span class="udb"><i class="u" style="width:${s[0].toFixed(1)}%"></i><i class="f" style="width:${s[1].toFixed(1)}%"></i><i class="d" style="width:${s[2].toFixed(1)}%"></i></span>`;
+  const rows = kids.map(k => ({ ...k, s: share(sum(k.cs, i)) })), ok = rows.filter(k => k.s && k.s[3] >= MIN).sort((a, b) => b.s[0] - a.s[0]), few = rows.filter(k => !k.s || k.s[3] < MIN);
+  const kr = (k, j) => `<a class="udr" href="${href(k.go)}"><span class="n num">${j + 1}</span><span class="nm"><b>${esc(k.name)}</b><small>${k.sub ? esc(k.sub) + " · " : ""}${k.s[3].toLocaleString()}건</small></span>${stack(k.s)}<span class="v num"><b class="${k.s[0] >= 50 ? "up" : ""}">${f1(k.s[0])}%</b><small>하락 ${f1(k.s[2])}%</small></span><span class="go">›</span></a>`;
+  const wrows = wcard ? UDW.map(([n, cs]) => ({ name: n, sub: UDWS[n], go: `w:${n}`, s: share(sum(cs, i)) })).filter(k => k.s && k.s[3] >= MIN).sort((a, b) => b.s[0] - a.s[0]) : [];
+  // 최근 6개월 막대(100% 쌓기)
+  const six = []; for (let k = Math.max(1, i - 5); k <= i; k++) six.push([M[k], share(sum(codes, k))]);
+  const W = 420, H = 150, bw = 38, gap = (W - bw * six.length) / (six.length + 1), top = 22, bh = H - top - 20;
+  const svg = `<svg viewBox="0 0 ${W} ${H}" class="ud6" role="img" aria-label="최근 6개월 상승·보합·하락 비중">${six.map(([m, s], k) => { const x = gap + k * (bw + gap); if (!s || s[3] < MIN) return `<text x="${x + bw / 2}" y="${H - 5}" text-anchor="middle" font-size="11" fill="#8B919A">${mo(m)}</text>`;
+    const hu = bh * s[0] / 100, hf = bh * s[1] / 100, hd = bh * s[2] / 100, on = k === six.length - 1;
+    return `<rect x="${x}" y="${top}" width="${bw}" height="${hu}" fill="var(--up)" opacity="${on ? 1 : .55}" rx="3"/><rect x="${x}" y="${top + hu}" width="${bw}" height="${hf}" fill="#D5D8DC" opacity="${on ? 1 : .7}"/><rect x="${x}" y="${top + hu + hf}" width="${bw}" height="${hd}" fill="var(--down)" opacity="${on ? 1 : .55}" rx="3"/>
+      <text x="${x + bw / 2}" y="${top - 7}" text-anchor="middle" font-size="12" font-weight="${on ? 800 : 600}" fill="${on ? "var(--up)" : "#5B616B"}">${Math.round(s[0])}%</text><text x="${x + bw / 2}" y="${H - 5}" text-anchor="middle" font-size="11" fill="${on ? "#22252A" : "#8B919A"}" font-weight="${on ? 700 : 400}">${mo(m)}</text>`; }).join("")}<line x1="0" x2="${W}" y1="${top + bh / 2}" y2="${top + bh / 2}" stroke="#22252A" stroke-dasharray="3 3" opacity=".35"/></svg>`;
+  const pvM = i === last;  // 마지막 달은 신고 중(잠정)
+  show(`<div class="rk-top"><h1>아파트값 순위</h1><p class="sub">같은 단지·같은 평형 직전 거래보다 오른 거래와 내린 거래가 얼마나 되는지</p></div>
+    ${rkTop("ud")}
+    <div class="rk-ctl"><span class="rk-lab">월별</span><div class="rk-is"><button class="rk-nav" data-i="${i - 1}" ${i > 1 ? "" : "disabled"} aria-label="지난달">‹</button>
+      <select id="udm" aria-label="달">${opts.map(k => `<option value="${M[k]}" ${k === i ? "selected" : ""}>${Math.floor(M[k] / 100)}년 ${M[k] % 100}월</option>`).join("")}</select>
+      <button class="rk-nav" data-i="${i + 1}" ${i < last ? "" : "disabled"} aria-label="다음 달">›</button></div></div>
+    <p class="rk-rng">${Math.floor(M[i] / 100)}년 ${M[i] % 100}월 계약${pvM ? ` <span class="prov">잠정</span> 신고 기간(30일)이 남아 건수가 더 늘어요` : ""}</p>
+    <nav class="rk-crumb">${crumbs.map(([n, l], j) => j === crumbs.length - 1 ? `<b>${esc(n)}</b>` : `<a href="${href(l)}">${esc(n)}</a>`).join("<span>›</span>")}</nav>
+    <div class="ud-hero"><div class="uh1"><span>${esc(title)} 상승거래 비중</span>${S && S[3] >= MIN ? `<b class="num ${S[0] >= 50 ? "up" : ""}">${f1(S[0])}%</b>
+        <small>${P && P[3] >= MIN ? `전월 ${f1(P[0])}%보다 <em class="${S[0] - P[0] > 0 ? "up" : "dn"}">${S[0] - P[0] > 0 ? "+" : ""}${f1(S[0] - P[0])}%p</em> · ` : ""}비교 ${S[3].toLocaleString()}건</small>
+        ${stack(S)}<div class="udl"><span><i class="u"></i>상승 <b class="num">${f1(S[0])}%</b></span><span><i class="f"></i>보합 <b class="num">${f1(S[1])}%</b></span><span><i class="d"></i>하락 <b class="num">${f1(S[2])}%</b></span></div>`
+        : `<b>-</b><small>이달 비교할 거래가 ${S ? S[3] : 0}건뿐이라 비중을 내지 않았어요</small>`}</div>
+      <div class="uh2">${svg}<small>최근 6개월 · 빨강 상승, 회색 보합, 파랑 하락 · 점선 50%</small></div></div>
+    ${wrows.length ? `<section class="card"><div class="card-h"><h2>서울 권역별</h2><span class="sub" style="margin:0">눌러서 들어가기</span></div>${wrows.map(kr).join("")}</section>` : ""}
+    ${ok.length ? `<section class="card"><div class="card-h"><h2>${kidLab}별</h2><span class="sub" style="margin:0">상승거래 비중 높은 순</span></div>${ok.map(kr).join("")}${few.length ? `<p class="sub" style="margin:8px 0 0;font-size:12px">이달 비교 거래가 ${MIN}건 안 되는 곳: ${few.map(k => esc(k.name)).join(", ")}</p>` : ""}</section>` : ""}
+    ${lt === "r" ? `<a class="hm-go" href="#/map/r/${lk}">이 지역 단지 지도로 보기 ›</a>` : ""}
+    <details class="foot"><summary>계산 기준</summary>그달 계약된 거래마다 같은 단지·같은 평형의 바로 앞 정상 거래와 값을 비교해, 1% 넘게 비싸면 상승, 1% 넘게 싸면 하락, 그 사이는 보합으로 셌어요. 취소된 거래, 시세와 동떨어진 거래(가족 간 거래 등), 직거래는 뺐어요. 층·향 차이는 반영하지 않아요. 비교 거래가 ${MIN}건이 안 되는 지역·달은 비중을 내지 않았어요. 실거래 신고 기한이 30일이라 <span class="prov">잠정</span> 달은 건수가 더 늘면서 비중이 조금 바뀔 수 있어요. 직방 등 다른 곳의 '상승거래 비중'과 비슷한 방식이지만 세부 기준이 같지 않아 숫자가 조금 다를 수 있어요.</details>${srcFoot(["rt"])}`);
+  rkModeBind(lv);
+  pv.querySelectorAll(".rk-nav").forEach(b => b.onclick = () => { const k = +b.dataset.i; if (k >= 1 && k <= last) location.hash = `#/rank/ud/${M[k]}${lv ? "/" + encodeURIComponent(lv) : ""}`; });
+  $("#udm").onchange = e => { location.hash = `#/rank/ud/${e.target.value}${lv ? "/" + encodeURIComponent(lv) : ""}`; };
 }
 async function viewHighs(day, code, sd) {
   let recent; try { recent = await getJSON("data/recent.json"); } catch (e) { return fail(); }
@@ -1265,7 +1337,7 @@ function route() {
   else if (H === "map" && h[1] === "rent") setMode("rent");
   else if ((H === "c" && !keepRent) || H === "s" || H === "p") setMode("deal");
   keepRent = false;
-  if (H === "rank") { setLayout("rank", true); viewRank(h[1] || "w", h[2] || "", h[3] || ""); if (mobile()) setSnap("half"); return; }
+  if (H === "rank") { setLayout("rank", true); if (h[1] === "ud") viewUD(h[2] || "", h[3] || ""); else viewRank(h[1] || "w", h[2] || "", h[3] || ""); if (mobile()) setSnap("half"); return; }
   if (H === "trend") { if (h[1] && GROUPS.some(g => g[0] === h[1])) trGroup = h[1]; viewTrend(); if (mobile()) setSnap("half"); return; }
   if (H === "hi") { setLayout("home", true); viewHighs(h[1] || "", h[2] === "s" ? "" : h[2] || "", h[2] === "s" ? decodeURIComponent(h[3] || "") : ""); return; }
   if (H === "m" && h[1] === "s" && SIDO.includes(decodeURIComponent(h[2] || ""))) { viewSido(decodeURIComponent(h[2])); return; }
@@ -1763,7 +1835,7 @@ function mountBudget() {
   };
   draw();
 }
-/* 시장 흐름 가운데: 지역 하나씩 — 84㎡ 거래가 흐름 + 오른 거래 비율 (고른 지역·기간은 유지) */
+/* 시장 흐름 가운데: 지역 하나씩 — 84㎡ 거래가 흐름 + 상승거래 비중 (고른 지역·기간은 유지) */
 const figSt = { sd: "", p: 36 };
 function mountFlow(sds) {
   const box = $("#flow"), sp = meta.sp || {}, su = meta.su || {}, sg = meta.sg || {}; if (!box) return;
@@ -1778,13 +1850,13 @@ function mountFlow(sds) {
       <div class="chips" id="fsd">${L.map(k => `<button class="chip ${k === sd ? "on" : ""}" data-s="${k}">${k}</button>`).join("")}</div>
       <div class="flow2">
         <div><div class="fh"><span>84㎡ 거래가</span><b class="num">${pv ? wonS(Math.round(pv)) : "-"}</b><small>최근 3개월 평균${g != null ? ` · 같은 단지 1년 <em class="${g > 0 ? "up" : g < 0 ? "dn" : ""}">${g > 0 ? "+" : ""}${g}%</em>` : ""}</small></div>${figHTML("hp", 200)}</div>
-        <div><div class="fh"><span>오른 거래 비율</span><b class="num ${uv >= 50 ? "up" : "dn"}">${uv != null ? Math.round(uv) + "%" : "-"}</b><small>${uv != null ? `최근 3개월 평균 · ${uv >= 50 ? "오른 거래가 더 많아요" : "내린 거래가 더 많아요"}` : "비교할 거래가 적어요"}</small></div>${figHTML("hu", 200)}</div>
+        <div><div class="fh"><span>상승거래 비중</span><b class="num ${uv >= 50 ? "up" : "dn"}">${uv != null ? Math.round(uv) + "%" : "-"}</b><small>${uv != null ? `최근 3개월 평균 · 직전 거래보다 1% 넘게 오른 거래 · <a href="#/rank/ud/-/${encodeURIComponent("s:" + sd)}">달별로 보기 ›</a>` : "비교할 거래가 적어요"}</small></div>${figHTML("hu", 200)}</div>
       </div>
-      <p class="sub" style="margin:8px 0 0;font-size:12px">선은 3개월 평균 · 오른 거래 비율은 같은 단지·같은 평형의 1년 안 직전 거래와 비교해요. 50% 위(빨강)면 오른 거래가 더 많아요 · 신고 중인 이번 달 제외</p>`;
+      <p class="sub" style="margin:8px 0 0;font-size:12px">선은 3개월 평균 · 상승거래 비중은 같은 단지·같은 평형의 직전 거래보다 1% 넘게 비싸게 팔린 거래의 비율이에요. 50% 위(빨강)면 절반 넘게 올라서 팔렸다는 뜻 · 신고 중인 이번 달 제외</p>`;
     box.querySelectorAll("#fpp button").forEach(b => { b.classList.toggle("on", +b.dataset.p === figSt.p); b.onclick = () => { figSt.p = +b.dataset.p; draw(); }; });
     box.querySelectorAll("#fsd .chip").forEach(b => b.onclick = () => { figSt.sd = b.dataset.s; draw(); });
     if (sp[sd]) smoothFig($("#hp"), { [sd]: sp[sd] }, { col: { [sd]: SC[sd] || "#22252A" }, per: figSt.p, what: "84㎡ 3개월 평균" });
-    if (su[sd]) smoothFig($("#hu"), { [sd]: su[sd] }, { col: { [sd]: "#22252A" }, per: figSt.p, base: 50, fmt: v => `${Math.round(v)}%`, what: "오른 거래 비율 3개월 평균" });
+    if (su[sd]) smoothFig($("#hu"), { [sd]: su[sd] }, { col: { [sd]: "#22252A" }, per: figSt.p, base: 50, fmt: v => `${Math.round(v)}%`, what: "상승거래 비중 3개월 평균" });
   };
   draw();
 }
@@ -1814,7 +1886,7 @@ async function viewTrend() {
         <p class="sub" style="margin:8px 0">해제 거래 제외 · 평당가 = 거래금액 ÷ 전용면적(평), 만원 · 제목을 누르면 정렬</p>
         <div class="scroll"><table><thead><tr>${SUMCOLS.map(([k, l]) => `<th class="${k === "name" ? "" : "r "}sortable" data-k="${k}">${l}</th>`).join("")}</tr></thead><tbody id="sumt"></tbody></table></div></div></details>
     </div>
-    <details class="foot"><summary>계산 기준</summary>계약일 기준이고 신고 기한이 30일이라 최근 거래는 더 늘어요. 맨 위 요약의 '오르는 중'은 같은 단지끼리 비교한 1년 변동이 +3% 이상, '내리는 중'은 −3% 이하, 그 사이는 '보합'이에요. 거래량은 신고가 거의 끝난 최근 3개월을 작년 같은 3개월과 비교했어요. 작은 그래프와 84㎡ 흐름의 굵은 선은 월 중간값의 3개월 평균이에요. 오른 거래 비율은 같은 단지·같은 평형에서 1년 안에 있었던 직전 정상 거래와 값을 비교해, 같은 값은 빼고 비싸게 팔린 비율을 셌어요(층·향 차이는 반영하지 않아요). 한 달 비교 건수가 30건이 안 되면 비워 둬요. 취소·시세와 크게 다른 거래는 가격 계산에서 뺐어요. 신고가는 최근 3년 안 같은 평형의 이전 최고가를 넘은 거래, 1년 변동은 같은 단지끼리 비교한 변동률의 중간값이에요. 비교 단지가 적은 곳은 <span class="few">거래 적음</span>으로 표시했어요.</details>${srcFoot(["rt", "ap"])}`);
+    <details class="foot"><summary>계산 기준</summary>계약일 기준이고 신고 기한이 30일이라 최근 거래는 더 늘어요. 맨 위 요약의 '오르는 중'은 같은 단지끼리 비교한 1년 변동이 +3% 이상, '내리는 중'은 −3% 이하, 그 사이는 '보합'이에요. 거래량은 신고가 거의 끝난 최근 3개월을 작년 같은 3개월과 비교했어요. 작은 그래프와 84㎡ 흐름의 굵은 선은 월 중간값의 3개월 평균이에요. 상승거래 비중은 같은 단지·같은 평형의 직전 정상 거래보다 1% 넘게 비싸게 팔린 거래의 비율이에요(직거래 제외, 1% 안은 보합, 층·향 차이는 반영하지 않아요). 한 달 비교 건수가 30건이 안 되면 비워 둬요. 취소·시세와 크게 다른 거래는 가격 계산에서 뺐어요. 신고가는 최근 3년 안 같은 평형의 이전 최고가를 넘은 거래, 1년 변동은 같은 단지끼리 비교한 변동률의 중간값이에요. 비교 단지가 적은 곳은 <span class="few">거래 적음</span>으로 표시했어요.</details>${srcFoot(["rt", "ap"])}`);
   mountFlow(grpSidos());
   mountVol();
   if ($("#tgrp")) $("#tgrp").querySelectorAll("button").forEach(b => b.onclick = () => { trGroup = b.dataset.g; volSel.sd = ""; volSel.g = volSel.code = volSel.dong = ""; viewTrend(); });
