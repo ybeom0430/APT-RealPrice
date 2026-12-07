@@ -852,7 +852,7 @@ function mapFail() {
   const n = $(".mapnote"); if (n) n.innerHTML = `<span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.5"/></svg></span><span><b>지도를 불러오지 못했어요</b>잠시 뒤 새로고침해 주세요. 왼쪽 목록은 그대로 쓸 수 있어요.</span>`;
 }
 /* 지도 위 가격: 멀리서는 시·군·구, 가까이서는 동, 더 가까이서는 단지 */
-let mapData = null, mapOv = [], pendingFocus = null, focusSeq = "";
+let mapData = null, mapOv = [], pendingFocus = null, focusSeq = "", focusPx = null;  // focusPx: 단지 화면에서 고른 평형의 가격(지도 표시를 같게)
 function mapTag(html, lat, lng, onClick, cls) {
   const el = document.createElement("div"); el.className = "mk " + (cls || ""); el.innerHTML = html;
   el.onclick = e => { e.stopPropagation(); onClick(); };
@@ -916,7 +916,10 @@ function drawMap() {
     const jn = pk === "j", vis = mapData.cx.filter(c => inB(c[0], c[1]) && (!scope || !scope.dong || (c[3] === scope.code && c[9] === scope.dong)) && cxOk(c));
     vis.sort((a, b) => (b[4] === focusSeq) - (a[4] === focusSeq) || (jn && (!!b[14] - !!a[14])) || (b[11] || 0) - (a[11] || 0) || (b[8] || 0) - (a[8] || 0));  // 보던 단지 → 신고가 → 세대수 큰 단지 순으로 자리를 먼저 차지
     // 표시끼리 겹치면 뒤에 오는 단지는 작은 점으로(누르면 그 단지로)
-    vis.slice(0, lv >= 5 ? 150 : 400).forEach(c => { const on = c[4] === focusSeq, g = c[7], v = jn ? c[14] : c[5], go = () => { location.hash = `#/c/${c[3]}/${encodeURIComponent(c[4])}`; };
+    vis.slice(0, lv >= 5 ? 150 : 400).forEach(c0 => { const on = c0[4] === focusSeq, fp = on && focusPx && focusPx.seq === c0[4] ? focusPx : null;
+      const c = fp ? Object.assign(c0.slice(), { 5: fp.s, 6: fp.a, 7: fp.g, 11: fp.h, 14: fp.j, 15: fp.jr }) : c0;  // 보고 있는 단지는 단지 화면에서 고른 평형으로
+      const g = c[7], v = jn ? c[14] : c[5], go = () => { location.hash = `#/c/${c[3]}/${encodeURIComponent(c[4])}`; };
+      if (!v && on) return mapTag(`<b class="nt">${jn ? "전세 없음" : "거래 없음"}</b><span class="ar">${c[6]}㎡</span>`, c[0], c[1], go, "cpx ntk on");
       if (!v) return dotTag(c[0], c[1], `${c[2]} · 최근 1년 전세 거래 없음`, go, 0, "nj");  // 전세 보기: 전세 기록 없는 단지는 회색 점
       if (!on && !room(c[0], c[1], lv <= 3 ? 96 : 66, lv <= 3 ? 48 : 36)) return dotTag(c[0], c[1], `${c[2]} · ${jn ? "전세 " : ""}${short(v)}`, go, !jn && c[11]);
       const em = jn ? (c[15] ? `<em class="jr">${c[15]}%</em>` : "") : g != null && Math.abs(g) >= 0.5 ? `<em class="${g > 0 ? "u" : "d"}">${g > 0 ? "▲" : "▼"}${Math.abs(Math.round(g))}%</em>` : "";
@@ -2042,6 +2045,8 @@ async function viewComplex(code, seq, wantType, kind) {
       ${vsSale != null ? `<span class="pill">${isS ? `최고 분양가 대비 <b class="num">${last[3] - ahE[2] >= 0 ? "+" : "−"}${won(Math.abs(last[3] - ahE[2]))}</b>` : "분양가 대비"} ${chg(vsSale)}</span>` : ""}<span class="pill">평당 <b class="num">${myPPA ? Math.round(myPPA).toLocaleString() + "만" : "-"}</b></span>${jr ? `<span class="pill">전세가율 <b class="num">${jr}%</b></span>` : ""}</div>`
       : `<span class="lbl">이 면적은 최근 3년간 정상 거래가 없습니다.</span>`);
     $("#hero").querySelectorAll("[data-pk]").forEach(b => b.onclick = () => { if (b.dataset.pk !== pk) { setPk(b.dataset.pk); draw(); } });
+    const fpx = { seq, a: type, s: last ? last[3] : null, g, h: last && last === hiSet.top && last[0] >= shiftM(meta.asof, -3) ? 1 : 0, j: lastJ0 && lastJ0[0] >= jCut() ? lastJ0[3] : null, jr };
+    if (!focusPx || JSON.stringify(focusPx) !== JSON.stringify(fpx)) { focusPx = fpx; if (focused && map && mapData) drawMap(); }
     if (c.la && !focused) { focused = true; focusMap(c.la, c.lo, seq); }
     shareState = last ? { c, reg, type, sub, last, ahE, vsSale, g, offHigh, jr, ok, js: jsAll, myPPA } : null;
     $("#brief").innerHTML = last ? brief({ type: sub ? sub.toFixed(2) : type, last, ahE, ahDe: c.ah && c.ah.de, vsSale, isS, g, offHigh, maxR, myPPA, vsReg, cmpName, jr, reg, okP, pl,
