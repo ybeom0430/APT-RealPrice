@@ -313,7 +313,7 @@ body.wide .pv{max-width:1180px;margin:0 auto;padding:26px 24px 60px}
 .mfil select.on{border-color:var(--teal);color:var(--teal-dk);background-color:var(--teal-wk)}
 .mpk{display:flex;gap:2px;background:#fff;border:1px solid var(--line);border-radius:18px;height:34px;padding:3px;box-shadow:0 1px 2px rgba(34,37,42,.12),0 2px 8px rgba(34,37,42,.08)}
 .mpk button{border:0;background:none;border-radius:14px;padding:0 12px;font-size:13px;font-weight:700;color:var(--ink3);cursor:pointer} .mpk button.on{background:var(--ink);color:#fff}
-.mpk.off{display:none} .mdot.nj{background:#E3E6E9;border-color:#A9AFB7;width:7px;height:7px}
+.mpk.off{display:none} .hpk{float:right;display:flex;gap:2px;background:var(--soft);border-radius:16px;padding:3px} .hpk button{border:0;background:none;border-radius:13px;padding:5px 12px;font-size:13px;font-weight:700;color:var(--ink3);cursor:pointer} .hpk button.on{background:var(--ink);color:#fff} .mdot.nj{background:#E3E6E9;border-color:#A9AFB7;width:7px;height:7px}
 .mtool{position:absolute;right:14px;top:14px;z-index:6;display:flex;flex-direction:column;gap:6px}
 .mtool button{width:52px;height:46px;border:0;border-radius:10px;background:#fff;box-shadow:0 1px 3px rgba(34,37,42,.15),0 3px 10px rgba(34,37,42,.1);font-size:12px;font-weight:700;color:var(--ink2);cursor:pointer;line-height:1.2}
 .mtool button.on{background:var(--char);color:#fff} .mtool button.on[data-m=deal]{background:var(--teal)} .mtool button.on[data-m=bun]{background:#F06A00} .mtool button.on[data-m=rent]{background:#7B4FB5}
@@ -2030,11 +2030,18 @@ async function viewComplex(code, seq, wantType, kind) {
     $("#sp").querySelectorAll("[data-s]").forEach(b => b.onclick = () => { sub = b.dataset.s ? +b.dataset.s : null; draw(); });
     const ahList = (c.ah && c.ah.m) || [], near = a => ahList.filter(e => Math.abs(e[0] - a) < 0.05).sort((p, q) => Math.abs(p[0] - a) - Math.abs(q[0] - a))[0];
     const ahE = last && !(isS && last[6] === "입") ? near(sub || last[1]) : null, vsSale = ahE && ahE[2] ? (last[3] / ahE[2] - 1) * 100 : null;
-    $("#hero").innerHTML = last ? `<span class="lbl">전용 ${sub ? sub.toFixed(2) : type}㎡${ahE ? ` · 공급 ${ahE[1].toFixed(2)}㎡(${Math.round(ahE[1] / 3.3058)}평)` : ""} 최근 실거래</span>
+    const lastJ0 = jsAll[jsAll.length - 1], jView = pk === "j" && !isS;  // 지도에서 '전세'를 고른 상태면 전세를 크게
+    const pkSeg = isS ? "" : `<div class="hpk" role="group" aria-label="가격 종류"><button data-pk="s" class="${jView ? "" : "on"}">매매</button><button data-pk="j" class="${jView ? "on" : ""}">전세</button></div>`;
+    if (jView) $("#hero").innerHTML = pkSeg + (lastJ0 && lastJ0[0] >= jCut() ? `<span class="lbl">전용 ${sub ? sub.toFixed(2) : type}㎡ 최근 전세</span>
+      <div class="price num">${won(lastJ0[3])}</div><div class="meta">${ymd(lastJ0[0])} 계약 · ${lastJ0[2]}층${lastJ0[5] === 2 ? " · 갱신" : lastJ0[5] === 1 ? " · 신규" : ""}</div>`
+      : `<span class="lbl">전용 ${sub ? sub.toFixed(2) : type}㎡ · 최근 1년 전세 거래가 없어요${lastJ0 ? ` (마지막 ${ymd(lastJ0[0])} ${won(lastJ0[3])})` : ""}</span>`)
+      + `<div class="pills">${last ? `<span class="pill">매매 최근 <b class="num">${won(last[3])}</b></span>` : ""}${jr ? `<span class="pill">전세가율 <b class="num">${jr}%</b></span>` : ""}${jsP.length ? `<span class="pill">전세 ${pl} <b class="num">${jsP.length}건</b></span>` : ""}</div>`;
+    else $("#hero").innerHTML = pkSeg + (last ? `<span class="lbl">전용 ${sub ? sub.toFixed(2) : type}㎡${ahE ? ` · 공급 ${ahE[1].toFixed(2)}㎡(${Math.round(ahE[1] / 3.3058)}평)` : ""} 최근 실거래</span>
       <div class="price num">${won(last[3])}</div><div class="meta">${ymd(last[0])} 계약 · ${last[2]}층${last[5] ? " · 직거래" : ""}</div>
       <div class="pills"><span class="pill">1년 전보다 ${g == null ? "<b>-</b>" : chg(g)}</span><span class="pill">최고가 대비 ${offHigh == null ? "<b>-</b>" : offHigh > -0.05 ? `<b style="color:var(--up)">최고가</b>` : chg(offHigh)}</span>
       ${vsSale != null ? `<span class="pill">${isS ? `최고 분양가 대비 <b class="num">${last[3] - ahE[2] >= 0 ? "+" : "−"}${won(Math.abs(last[3] - ahE[2]))}</b>` : "분양가 대비"} ${chg(vsSale)}</span>` : ""}<span class="pill">평당 <b class="num">${myPPA ? Math.round(myPPA).toLocaleString() + "만" : "-"}</b></span>${jr ? `<span class="pill">전세가율 <b class="num">${jr}%</b></span>` : ""}</div>`
-      : `<span class="lbl">이 면적은 최근 3년간 정상 거래가 없습니다.</span>`;
+      : `<span class="lbl">이 면적은 최근 3년간 정상 거래가 없습니다.</span>`);
+    $("#hero").querySelectorAll("[data-pk]").forEach(b => b.onclick = () => { if (b.dataset.pk !== pk) { setPk(b.dataset.pk); draw(); } });
     if (c.la && !focused) { focused = true; focusMap(c.la, c.lo, seq); }
     shareState = last ? { c, reg, type, sub, last, ahE, vsSale, g, offHigh, jr, ok, js: jsAll, myPPA } : null;
     $("#brief").innerHTML = last ? brief({ type: sub ? sub.toFixed(2) : type, last, ahE, ahDe: c.ah && c.ah.de, vsSale, isS, g, offHigh, maxR, myPPA, vsReg, cmpName, jr, reg, okP, pl,
