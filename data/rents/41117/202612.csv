@@ -1,4 +1,5 @@
 aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,deposit,monthlyRent,contractType,contractTerm,preDeposit,preMonthlyRent,useRRRight
+41117-32,2026,12,4,41,10,1000,80,,,,,
 41117-365,2026,12,3,29.65,14,10000,30,신규,26.12~27.12,,,
 41117-38,2026,12,4,49.59,6,26250,0,갱신,27.01~29.01,25000,,사용
 41117-266,2026,12,4,84.877,14,38726,0,갱신,27.02~29.02,36882,,
