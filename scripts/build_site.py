@@ -392,13 +392,20 @@ def summarize(seq, c, rows, cut3m, asof_n, rents=None, asof=None):
 
 
 
-def build_rank(all_trades, codes, regions, asof, local=()):
+def build_rank(all_trades, codes, regions, asof, local=(), names=None, outdir=None):
     """순위 탭: 기간별 시·군·구 상승률 (같은 단지·같은 평형끼리 비교).
     회차마다 '이번 기간' vs '바로 앞 같은 길이 기간'에 둘 다 거래된 단지·평형의 거래가 중간값 비율을 모아, 위아래 10%를 뺀 평균을 지역 값으로 쓴다.
-    지난 회차도 매일 최신 자료로 다시 계산한다(늦게 신고된 거래가 반영돼 값이 더 정확해진다)."""
+    지난 회차도 매일 최신 자료로 다시 계산한다(늦게 신고된 거래가 반영돼 값이 더 정확해진다).
+    묶음: 시·도(sd) › 경기는 구가 있는 시(cg, 예: 수원) › 시·군·구(rows) › 단지(outdir/rank/<회차>_<시·도>.json, 눌렀을 때만 받음)."""
     import bisect
     D = lambda d: int(d.strftime("%Y%m%d"))
     sido_of = {r["code"]: r["sido"] for r in regions}
+    gk = defaultdict(int)  # 경기: 구가 있는 시(수원장안·수원권선…) → '수원' (화면의 cityGroups와 같은 규칙)
+    for r in regions:
+        if r["sido"] == "경기":
+            gk[r["name"][:2]] += 1
+    city_of = {r["code"]: r["name"][:2] for r in regions if r["sido"] == "경기" and gk[r["name"][:2]] > 1 and len(r["name"]) > 2}
+    names = names or {}
     # 단지·평형별 [날짜], [가격] (취소·시세 제외 거래 빼고)
     series = []
     for seq, rows in all_trades.items():
@@ -411,9 +418,9 @@ def build_rank(all_trades, codes, regions, asof, local=()):
                 continue
             a = by[area_type(r[1])]
             a[0].append(r[0]); a[1].append(r[3])
-        for ds, ps in by.values():
+        for t, (ds, ps) in by.items():
             if len(ds) >= 2:
-                series.append((code, ds, ps))
+                series.append((code, ds, ps, seq, t))
     # 회차 만들기
     last_sun = asof - dt.timedelta(days=(asof.weekday() + 1) % 7)  # 기준일 이하 가장 가까운 일요일
     issues = {"w": [], "m": [], "q": [], "h": []}
@@ -442,7 +449,9 @@ def build_rank(all_trades, codes, regions, asof, local=()):
         v = sorted(qs); k = len(v) // 10; v = v[k:len(v) - k] or v
         return sum(v) / len(v)
     MIN = {"w": 20, "m": 20, "q": 30, "h": 40}  # 지역 값을 내려면 비교 단지·평형이 이만큼은 있어야
-    first = min((ds[0] for _, ds, _ in series), default=0)
+    first = min((x[1][0] for x in series), default=0)
+    if outdir:
+        os.makedirs(os.path.join(outdir, "rank"), exist_ok=True)
     asof_n = D(asof); lag = D(asof - dt.timedelta(days=30))
     out = {"asof": asof_n}
     for kind, lst in issues.items():
@@ -450,15 +459,17 @@ def build_rank(all_trades, codes, regions, asof, local=()):
         for it in lst:
             if it["pa"] < first:
                 continue
-            ratios, nt = defaultdict(list), defaultdict(int)
-            for code, ds, ps in series:
+            ratios, nt, cx, nm = defaultdict(list), defaultdict(int), defaultdict(list), {}
+            for code, ds, ps, seq, t in series:
                 i0, i1 = bisect.bisect_left(ds, it["pa"]), bisect.bisect_right(ds, it["pb"])
                 j0, j1 = bisect.bisect_left(ds, it["a"]), bisect.bisect_right(ds, it["b"])
                 if i1 > i0 and j1 > j0:
-                    q = median(ps[j0:j1]) / median(ps[i0:i1])
+                    a, b = median(ps[i0:i1]), median(ps[j0:j1]); q = b / a
                     if 0.6 <= q <= 1.6:  # 층·평형 표기 오류 같은 튀는 값은 뺀다
                         ratios[code].append(q)
                         nt[code] += j1 - j0
+                        cx[code].append([seq, t, a, b, i1 - i0, j1 - j0])  # 단지·평형: 앞 기간 중간값, 이번 중간값, 앞/이번 거래 수
+                        nm[seq] = names.get(seq, "")
             rows = []
             for code, qs in ratios.items():
                 if len(qs) >= MIN[kind]:
@@ -466,14 +477,23 @@ def build_rank(all_trades, codes, regions, asof, local=()):
             if not rows:
                 continue
             rows.sort(key=lambda r: -r[1])
-            sd = defaultdict(list)
+            sd, cg = defaultdict(list), defaultdict(list)
             for code, qs in ratios.items():
                 sd[sido_of.get(code, "")].extend(qs)
+                if code in city_of:
+                    cg[city_of[code]].extend(qs)
             allq = [q for qs in ratios.values() for q in qs]
             it2 = {k: it[k] for k in ("id", "lab", "a", "b", "pa", "pb")}
             it2.update({"rows": rows, "pv": it["b"] >= lag,  # 신고 기간(30일)이 안 끝난 회차 = 잠정
                         "sd": {k: [round((tmean(v) - 1) * 100, 2), len(v)] for k, v in sd.items() if k and len(v) >= MIN[kind] * 3},
+                        "cg": {k: [round((tmean(v) - 1) * 100, 2), len(v)] for k, v in cg.items() if len(v) >= MIN[kind]},
                         "all": [round((tmean(allq) - 1) * 100, 2), len(allq)] if allq else None})
+            if outdir:  # 시·도별로 나눠 저장(시·군·구를 눌렀을 때 그 시·도 파일만 받는다)
+                by_sd = defaultdict(dict)
+                for code, L in cx.items():
+                    by_sd[sido_of.get(code, "")][code] = L
+                for sdn, cs in by_sd.items():
+                    dump(os.path.join(outdir, "rank", f"{kind}_{it['id']}_{sdn}.json"), {"n": {x[0]: nm[x[0]] for L in cs.values() for x in L}, "c": cs})
             keep.append(it2)
         out[kind] = keep
     return out
@@ -1200,7 +1220,7 @@ def main():
             last[t] = r
     def up_pct(v):
         return [round(u / (u + d) * 100, 1) if u + d >= 30 else None for u, d in v]
-    rank = build_rank(all_trades, codes, regions, asof, local)
+    rank = build_rank(all_trades, codes, regions, asof, local, names, OUT)
     dump(os.path.join(OUT, "rank.json"), rank)
     print(f"순위: 주간 {len(rank['w'])}회 · 월간 {len(rank['m'])}회 · 분기 {len(rank['q'])}회 · 반기 {len(rank['h'])}회")
     dump(os.path.join(OUT, "meta.json"), {"asof": asof_n, "months": months, "vol": total_vol,
