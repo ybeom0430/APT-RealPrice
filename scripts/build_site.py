@@ -134,7 +134,7 @@ def jeonse_ratio(sales, rents, t, asof):
         s = [r[3] for r in sales if not r[4] and area_type(r[1]) == t and r[0] >= cut]
         j = [r[3] for r in rents if r[4] == 0 and area_type(r[1]) == t and r[0] >= cut]
         if len(s) >= 2 and len(j) >= 2:
-            return round(median(j) / median(s) * 100)
+            return math.floor(median(j) / median(s) * 100 + 0.5)  # 화면(자바스크립트 Math.round)과 같은 반올림
     return None
 
 
@@ -380,7 +380,7 @@ def summarize(seq, c, rows, cut3m, asof_n, rents=None, asof=None):
         now = [r[3] for r in rr if r[0] >= cut3m]
         ago = [r[3] for r in rr if cut3m - 10000 <= r[0] < cut3m - 10000 + (asof_n - cut3m)]
         if now and ago:
-            out["g"] = round((median(now) / median(ago) - 1) * 100, 1)
+            out["g"] = math.floor((median(now) / median(ago) - 1) * 1000 + 0.5) / 10  # 화면과 같은 반올림
         if rents:
             js = [r for r in rents if r[4] == 0 and area_type(r[1]) == rep]
             if js:
