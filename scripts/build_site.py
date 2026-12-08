@@ -1040,7 +1040,8 @@ def main():
             all_trades[seq] = rows
             names[seq] = s["n"]
             codes[seq] = code
-            search.append([seq, s["n"], s["d"], code])
+            p_ = s.get("p") or {}  # 검색 결과에 바로 보여줄 최근 거래가(대표 평형)·세대수
+            search.append([seq, s["n"], s["d"], code, p_.get("v", 0), round(p_.get("a", 0)), s.get("hh") or 0])
         items.sort(key=lambda s: (-s["c3"], -s["n36"]))
         mark_leaders(items)
         dump(os.path.join(OUT, "c", f"{code}.json"), items)
