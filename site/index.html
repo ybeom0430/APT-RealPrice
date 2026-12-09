@@ -1254,15 +1254,15 @@ function drawMap() {
   // 청약 예정·청약 중 = 큰 표시(넓게 봐도), 그 밖의 입주 전 단지 = 작은 표시(가까이 볼 때만; 분양 탭에선 조금 더 넓게)
   const room = lv < 7 && !tradeOff ? roomer(lv) : () => true;  // 분양 표시가 먼저 자리를 잡고, 매매 단지는 남은 자리에
   // 같은 단지의 공고가 여러 개면(본 공고 + 무순위·임의공급 2차·3차 …) 지도에는 하나만: 지금 청약 중·예정인 것 → 본 공고 → 최근 공고 순으로 고른다
-  const apKey = x => (x.g || "") + "|" + cleanN(x.n.replace(/\(.*$/, "")).replace(/\s+/g, ""), apDrawn = new Set();
+  const apKey = (x, la, lo) => la.toFixed(4) + "," + lo.toFixed(4) + "|" + cleanN(x.n.replace(/\(.*$/, "")).replace(/\s+/g, ""), apDrawn = new Set();  // 같은 자리·같은 이름(블록이 다르면 자리가 달라 따로)
   const apRank = m => [m.x.no === apFocus ? 0 : 1, apGroup(m.x).some(apSub) ? 0 : 1, m.x.rm ? 1 : 0];
   const apOrd = apMarks.slice().sort((a, b) => { const A = apRank(a), B = apRank(b); return A[0] - B[0] || A[1] - B[1] || A[2] - B[2] || (b.x.pb || "").localeCompare(a.x.pb || ""); });
   if (lv <= 8) apOrd.forEach(({ x, la, lo, approx }) => { if (!inB(la, lo) || !isLead(x)) return;  // 묶인 공고는 대표 하나만
-    if (apDrawn.has(apKey(x))) return;
+    if (apDrawn.has(apKey(x, la, lo))) return;
     const grp = apGroup(x), foc = grp.some(y => y.no === apFocus);
     if (!foc && (rentM ? !x.rent : !!x.rent)) return;  // 민간임대 공고는 임대 탭에서만
     const sub = grp.some(apSub) || foc; if (!sub && (lv > (tradeOff ? 8 : 6) || !grp.some(apLive))) return;
-    apDrawn.add(apKey(x));
+    apDrawn.add(apKey(x, la, lo));
     const lo1 = apSame(x).flatMap(y => y.m || []).map(m => m.p).filter(Boolean), [tag, cls] = subTag(x);
     if (!sub) room(la, lo, 120, 40, true);
     if (!sub) return mapTag(`<span class="sd past">${tag}</span><b>${esc(cleanN(x.n.replace(/\(.*$/, "")))}</b>${lo1.length ? `<span class="sp">분양가 ${short(Math.min(...lo1))}~</span>` : ""}`, la, lo, () => { nav(`#/a/${x.no}`); }, "sub pre");
