@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+43760-65,2024,2,21,59.9839,4,16500,101,,,중개거래,24.03.18,개인,개인
+43760-65,2024,2,23,59.9747,20,16200,101,,,중개거래,24.03.15,개인,개인
+43760-7,2024,2,26,59.72,1,2500,,,,직거래,24.03.12,개인,개인
+43760-8,2024,2,26,39.8,4,4300,,,,중개거래,24.02.29,법인,개인

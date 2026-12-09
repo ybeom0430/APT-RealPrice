@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+46720-5,2026,8,5,73.98,4,7900,1,,,직거래,26.08.06,개인,개인
+46720-33,2026,8,26,59.4293,15,17500,101,,,직거래,26.09.02,개인,개인
+46720-3,2026,8,27,84.93,3,12200,,,,중개거래,26.10.02,개인,개인
+46720-3,2026,8,27,84.93,3,12200,,O,26.09.10,중개거래,,개인,개인

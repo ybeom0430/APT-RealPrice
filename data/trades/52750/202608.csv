@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+52750-1,2026,8,6,73.23,5,5800,1,,,중개거래,26.08.19,개인,개인
+52750-36,2026,8,10,59.4,4,8000,신우아파트,,,직거래,26.08.11,개인,개인
+52750-36,2026,8,28,59.4,11,8200,신우아파트,,,직거래,26.09.04,개인,개인
+52750-3,2026,8,30,57.51,4,4800,,,,중개거래,26.09.14,개인,개인

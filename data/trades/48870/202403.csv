@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+48870-4,2024,3,1,73.225,8,13000,,,,중개거래,24.03.29,개인,개인
+48870-68,2024,3,1,84.8084,4,20000,101,,,중개거래,24.12.20,개인,개인
+48870-8,2024,3,1,83.82,3,14000,,,,중개거래,24.04.16,개인,개인
+48870-12,2024,3,2,73.39,16,18000,,O,24.03.26,중개거래,,개인,개인

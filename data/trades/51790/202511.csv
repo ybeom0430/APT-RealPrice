@@ -1,0 +1,4 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+51790-33,2025,11,16,59.88,10,23900,201,,,중개거래,25.12.11,개인,개인
+51790-33,2025,11,16,59.88,5,23500,201,,,직거래,25.11.27,개인,개인
+51790-1,2025,11,20,84.74,3,23000,,,,직거래,25.12.17,개인,개인

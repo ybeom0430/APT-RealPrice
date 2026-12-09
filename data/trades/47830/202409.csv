@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+47830-47,2024,9,4,59.845,14,8500,103,,,중개거래,24.09.30,개인,개인
+47830-8,2024,9,4,42.54,17,6800,103,,,중개거래,24.10.23,개인,개인
+47830-5,2024,9,24,63.97,4,5500,B,,,직거래,24.09.24,개인,개인
+47830-5,2024,9,26,63.97,1,5000,B,,,직거래,24.09.27,개인,개인

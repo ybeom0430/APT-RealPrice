@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+48720-3,2024,11,19,127.01,2,12700,,,,직거래,24.11.21,개인,개인
+48720-9,2024,11,29,82.08,2,8200,,,,직거래,24.12.06,개인,개인
+48720-40,2024,11,30,84.976,6,11500,한우베스트빌,,,중개거래,24.12.24,개인,개인
+48720-40,2024,11,30,84.976,6,11500,,O,24.12.13,중개거래,,개인,개인

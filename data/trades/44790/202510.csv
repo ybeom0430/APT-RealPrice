@@ -1,0 +1,4 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+44790-1,2025,10,28,84.87,5,10700,,,,중개거래,25.10.30,개인,개인
+44790-2,2025,10,29,59.67,2,10000,101,,,중개거래,26.01.02,개인,개인
+44790-6,2025,10,29,59.64,2,15000,102,,,중개거래,25.11.03,개인,개인

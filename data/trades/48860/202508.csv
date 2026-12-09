@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+48860-58,2025,8,4,59.8138,14,22260,주건축물제1동,,,직거래,25.08.08,개인,개인
+48860-2,2025,8,12,59.94,9,7500,101,,,직거래,25.08.29,개인,개인
+48860-11,2025,8,25,59.5074,12,15500,,,,직거래,25.10.31,법인,개인
+48860-9,2025,8,31,84.96,3,10000,,O,25.09.12,직거래,,개인,개인

@@ -1,0 +1,4 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,deposit,monthlyRent,contractType,contractTerm,preDeposit,preMonthlyRent,useRRRight
+43800-10,2026,5,8,59.34,18,1000,45,,,,,
+43800-78,2026,5,27,59.99,1,1500,55,신규,26.06~28.06,,,
+43800-61,2026,5,14,84.995,15,15000,0,신규,26.06~28.06,,,

@@ -1,0 +1,4 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,deposit,monthlyRent,contractType,contractTerm,preDeposit,preMonthlyRent,useRRRight
+46710-61,2024,12,25,84.9731,9,23000,0,신규,25.01~27.01,,,
+46710-60,2024,12,14,84.9731,3,25000,0,갱신,24.12~26.12,25000,,사용
+46710-60,2024,12,14,84.9731,7,3000,90,신규,25.03~27.02,,,

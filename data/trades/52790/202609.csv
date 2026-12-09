@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+52790-14,2026,9,5,38.955,1,6500,101,,,중개거래,26.10.14,개인,개인
+52790-13,2026,9,15,77.16,1,21500,,,,중개거래,,개인,기타
+52790-9,2026,9,22,59.54,5,7500,나,,,중개거래,26.10.01,개인,개인
+52790-5,2026,9,30,84.6,3,18000,주1동,,,직거래,26.10.16,개인,개인

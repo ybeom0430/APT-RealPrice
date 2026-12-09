@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+46880-48,2025,6,13,49.2652,14,8500,,,,중개거래,25.07.31,법인,개인
+46880-48,2025,6,13,49.2652,14,8500,,O,25.06.13,중개거래,,법인,개인
+46880-7,2025,6,17,59.512,5,9250,,,,중개거래,25.07.14,개인,개인
+46880-5,2025,6,27,84.15,3,8100,,,,직거래,25.07.29,개인,기타

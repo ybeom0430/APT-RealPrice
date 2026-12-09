@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+46900-8,2024,3,5,55.9467,10,8500,101,,,직거래,24.03.08,개인,개인
+46900-8,2024,3,20,78.3984,14,13300,101,,,중개거래,24.09.12,개인,개인
+46900-1,2024,3,28,59.76,4,7000,,,,직거래,24.04.29,개인,개인
+46900-3,2024,3,28,73.37,5,5800,,,,중개거래,24.05.03,개인,개인

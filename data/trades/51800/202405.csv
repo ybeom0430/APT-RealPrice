@@ -1,0 +1,4 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+51800-39,2024,5,8,77.12,5,16800,103,,,중개거래,24.06.28,법인,개인
+51800-40,2024,5,23,74.238,7,26300,105,,,중개거래,24.05.28,개인,개인
+51800-4,2024,5,29,37.755,12,7500,201,,,직거래,24.05.30,개인,개인

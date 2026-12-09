@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+47770-134,2025,10,17,59.7629,2,19500,,,,직거래,25.11.03,개인,개인
+47770-9,2025,10,23,58.55,1,5000,,,,직거래,25.10.24,개인,개인
+47770-160,2025,10,25,84.951,6,29000,,,,중개거래,25.12.23,법인,개인
+47770-19,2025,10,28,84.6,6,20000,102,,,중개거래,26.01.05,개인,개인

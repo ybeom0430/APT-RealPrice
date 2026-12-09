@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+52770-4,2024,7,15,59.86,9,8000,,O,25.01.02,직거래,,개인,개인
+52770-46,2024,7,19,78.0321,17,24900,101동,,,중개거래,24.08.30,개인,개인
+52770-46,2024,7,19,78.0321,17,24900,,O,24.07.30,중개거래,,개인,개인
+52770-46,2024,7,24,84.9675,7,29000,105동,,,직거래,24.10.29,개인,개인

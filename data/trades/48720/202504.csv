@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+48720-2,2025,4,3,59.8,8,10000,,,,직거래,25.04.03,개인,개인
+48720-2,2025,4,9,59.86,11,10400,,,,직거래,25.04.29,개인,개인
+48720-56,2025,4,17,56.7595,3,11500,1호,,,직거래,25.04.21,법인,개인
+48720-66,2025,4,23,84.9724,8,28500,105동,,,직거래,25.05.13,개인,개인

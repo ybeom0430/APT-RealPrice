@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,deposit,monthlyRent,contractType,contractTerm,preDeposit,preMonthlyRent,useRRRight
+51730-89,2025,12,3,59.9822,4,9559,0,신규,25.12~27.11,,,
+51730-20,2025,12,8,59.98,1,1000,55,신규,25.12~27.12,,,
+51730-74,2025,12,4,59.89,10,2724,31,신규,25.12~28.01,,,
+51730-74,2025,12,3,39.63,5,2502,8,갱신,26.01~27.12,1167,16,

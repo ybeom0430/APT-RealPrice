@@ -1,0 +1,4 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,deposit,monthlyRent,contractType,contractTerm,preDeposit,preMonthlyRent,useRRRight
+51800-4,2024,4,29,37.755,8,500,37,,,,,
+51800-4,2024,4,27,59.4,13,2000,40,신규,24.05~26.05,,,
+51800-5,2024,4,24,48.51,1,2500,11,갱신,24.04~25.04,250,11,

@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+47750-12,2026,1,1,37.35,5,2550,102,,,중개거래,26.01.05,개인,개인
+47750-4,2026,1,29,60.385,1,5000,,,,직거래,26.02.20,개인,개인
+47750-6,2026,1,30,59.46,3,4500,A,,,중개거래,26.02.04,개인,개인
+47750-89,2026,1,30,73.3639,6,23500,제1동,,,중개거래,26.02.11,개인,개인

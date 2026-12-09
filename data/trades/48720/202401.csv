@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+48720-4,2024,1,10,77.46,1,8900,,,,직거래,24.01.16,개인,개인
+48720-6,2024,1,20,59.95,8,8100,에이,,,중개거래,24.01.25,개인,개인
+48720-12,2024,1,26,82.965,9,12500,,,,중개거래,24.02.27,개인,개인
+48720-6,2024,1,29,59.99,14,8800,에이,,,중개거래,24.02.05,개인,개인

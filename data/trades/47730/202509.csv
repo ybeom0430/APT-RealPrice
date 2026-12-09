@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+47730-4,2025,9,3,59.895,4,12000,,O,25.10.20,중개거래,,개인,개인
+47730-85,2025,9,4,84.9848,11,32000,101,,,중개거래,25.09.25,개인,개인
+47730-4,2025,9,23,59.895,4,12000,102,,,중개거래,25.11.07,개인,개인
+47730-12,2025,9,30,58.65,5,3500,,,,직거래,25.10.15,개인,개인

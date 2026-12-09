@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,deposit,monthlyRent,contractType,contractTerm,preDeposit,preMonthlyRent,useRRRight
+51810-90,2026,10,22,83.35,1,2000,80,신규,26.11~28.11,,,
+51810-90,2026,10,20,84.73,9,16000,0,신규,26.12~28.12,,,
+51810-83,2026,10,5,59.91,20,17325,0,갱신,26.11~28.11,17325,,사용
+51810-83,2026,10,5,59.91,20,17325,0,갱신,26.11~29.11,16500,,사용

@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,deposit,monthlyRent,contractType,contractTerm,preDeposit,preMonthlyRent,useRRRight
+52730-49,2026,6,4,84.9933,3,16653,0,,,,,
+52730-48,2026,6,13,27.511,3,1000,45,신규,26.06~27.06,,,
+52730-60,2026,6,29,82.197,3,18795,0,신규,26.06~33.06,,,
+52730-49,2026,6,11,84.9933,9,17052,0,갱신,26.09~27.09,16653,,

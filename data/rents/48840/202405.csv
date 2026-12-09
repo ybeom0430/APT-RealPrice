@@ -1,0 +1,4 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,deposit,monthlyRent,contractType,contractTerm,preDeposit,preMonthlyRent,useRRRight
+48840-4,2024,5,30,84.66,9,5000,30,신규,24.06~26.06,,,
+48840-11,2024,5,21,40.266,5,1000,35,신규,24.05~25.05,,,
+48840-1,2024,5,20,84.63,2,7000,0,갱신,24.06~26.06,7000,,사용

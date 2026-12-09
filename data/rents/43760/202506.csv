@@ -1,0 +1,4 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,deposit,monthlyRent,contractType,contractTerm,preDeposit,preMonthlyRent,useRRRight
+43760-8,2025,6,20,39.8,9,500,30,신규,25.06~27.06,,,
+43760-56,2025,6,11,51.93,8,1631,14,신규,25.06~27.07,,,
+43760-56,2025,6,9,51.93,9,3047,14,갱신,25.08~27.07,2973,7,

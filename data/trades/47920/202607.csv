@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+47920-2,2026,7,11,59.23,5,4950,,,,중개거래,26.07.14,개인,개인
+47920-73,2026,7,13,76.66,4,22000,1,,,직거래,26.09.10,개인,개인
+47920-86,2026,7,13,80.31,6,22500,,,,직거래,26.07.13,개인,개인
+47920-86,2026,7,27,39.95,4,12000,,,,직거래,26.08.04,개인,개인

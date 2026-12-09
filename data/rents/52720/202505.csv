@@ -1,0 +1,4 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,deposit,monthlyRent,contractType,contractTerm,preDeposit,preMonthlyRent,useRRRight
+52720-10,2025,5,23,59.81,1,1000,35,신규,25.05~26.05,,,
+52720-10,2025,5,30,59.81,5,2776,14,갱신,25.06~27.05,2695,13,
+52720-5,2025,5,22,59.67,5,5000,0,갱신,25.06~27.06,4000,,

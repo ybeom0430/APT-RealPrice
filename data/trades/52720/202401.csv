@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+52720-3,2024,1,2,59.94,6,8300,,,,직거래,24.01.17,개인,개인
+52720-14,2024,1,9,82.21,7,23000,,,,직거래,24.01.24,개인,개인
+52720-10,2024,1,20,84.62,8,18000,105동,,,중개거래,24.02.29,개인,개인
+52720-3,2024,1,31,39.16,14,5000,,,,직거래,24.02.21,개인,개인

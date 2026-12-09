@@ -1,0 +1,5 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+48860-11,2025,2,5,59.5074,9,14500,,,,직거래,25.02.21,법인,개인
+48860-2,2025,2,10,59.94,9,11000,101,,,직거래,25.02.12,개인,개인
+48860-11,2025,2,13,59.5074,12,14800,,,,중개거래,,개인,개인
+48860-8,2025,2,20,59.85,2,13200,101,,,중개거래,25.03.18,개인,개인

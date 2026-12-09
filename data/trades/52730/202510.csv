@@ -1,0 +1,4 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+52730-3,2025,10,8,62.07,2,9000,나,,,직거래,25.11.06,개인,개인
+52730-2,2025,10,20,58.75,9,13700,102,,,중개거래,25.11.07,개인,개인
+52730-4,2025,10,31,73.32,2,10000,,,,직거래,25.11.24,개인,개인

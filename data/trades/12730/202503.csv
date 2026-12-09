@@ -1,0 +1,4 @@
+aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+46730-5,2025,3,11,59.76,10,5150,1,,,직거래,25.03.12,개인,개인
+46730-32,2025,3,13,84.991,4,25000,101,,,중개거래,25.07.07,개인,개인
+46730-32,2025,3,13,84.991,4,25000,,O,25.06.26,중개거래,,개인,개인
