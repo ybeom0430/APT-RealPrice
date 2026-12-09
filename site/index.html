@@ -1411,7 +1411,10 @@ async function boot() {
   try {
     [regions, meta] = await Promise.all([getJSON("data/regions.json"), getJSON("data/meta.json")]);
     regions.forEach(r => (byCode[r.code] = r)); setSidos(regions);
-    $("#asof").textContent = `${ymd(meta.asof)} 계약분까지`;
+    // 맨 위 날짜 = 자료가 마지막으로 바뀐 날(국토부 공개일). 계약일 기준은 마우스를 올리면·출처 줄에
+    getDays().then(D => { const k = Object.keys(D).sort().pop(), a = $("#asof");
+      a.textContent = k ? `${+k.slice(5, 7)}.${+k.slice(8)} 업데이트` : `${ymd(meta.asof)} 계약분까지`;
+      a.title = `국토교통부 공개 자료 · ${ymd(meta.asof)} 계약분까지 반영 · 매일 새벽 갱신`; });
     route();
   } catch (e) { fail(); }
   if (!document.body.classList.contains("wide")) startMap();
@@ -1929,7 +1932,7 @@ async function viewHome() {
   const favHead = `<div class="card-h"><h2>관심 단지 <small class="lnk-s favn"></small></h2><span class="lnk-s">이 기기에 저장</span></div>`;
   show(`<div class="home-wrap"><div class="home">
     <div class="hm-top">
-      <span class="dt">${has ? `${md_(day)} 국토교통부 공개분` : `${ymd(meta.asof)} 계약분까지`}</span>
+      <span class="dt">${has ? `${md_(day)} 업데이트` : `${ymd(meta.asof)} 계약분까지`}</span>
       <h1>${has ? `${SCOPE} 아파트 거래 <span class="num">${S.ok.length.toLocaleString()}건</span>이<br>새로 신고됐어요` : `지난 7일, ${SCOPE} 아파트<br><span class="num">${meta.n7.toLocaleString()}건</span>이 거래됐어요`}</h1>
       <button class="hm-q" id="hmq" type="button"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>단지 이름, 동네, 지하철역으로 찾기</button>
       <div class="hm-k">
