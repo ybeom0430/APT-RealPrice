@@ -10,6 +10,7 @@
 """
 import csv
 import json
+import re
 import os
 import sys
 import urllib.parse
@@ -76,11 +77,21 @@ def main():
         print(f"공공지원민간임대 공고 {len(rp)}건, 주택형 {len(rm)}건, 경쟁률 {len(rc)}줄")
     except Exception as e:
         print("오류 민간임대", str(e)[:120])
-    # 무순위·잔여세대(불법행위 재공급 포함) 공고·주택형 — 청약홈 달력의 'APT 잔여세대'
+    # 무순위·잔여세대(불법행위 재공급·임의공급 포함) 공고·주택형 — 청약홈 달력의 'APT 잔여세대'
     try:
         rr = fetch_all("getRemndrLttotPblancDetail")
+        rmd = fetch_all("getRemndrLttotPblancMdl")
+        # 임의공급(청약홈 'APT 잔여세대'에 함께 나옴)은 따로 된 기능이지만 칸이 같다 — 날짜만 2026-12-18 꼴로 맞춘다
+        try:
+            fix = lambda r: {k: (f"{v[:4]}-{v[4:6]}-{v[6:]}" if isinstance(v, str) and re.fullmatch(r"20\d{6}", v) and k.endswith("DE") else v) for k, v in r.items()}
+            opt = [fix(r) for r in fetch_all("getOPTLttotPblancDetail")]
+            rr += opt
+            rmd += fetch_all("getOPTLttotPblancMdl")
+            print(f"임의공급 공고 {len(opt)}건")
+        except Exception as e:
+            print("오류 임의공급", str(e)[:120])
         rkeep2 = {r["HOUSE_MANAGE_NO"] for r in rr}
-        rmd = [r for r in fetch_all("getRemndrLttotPblancMdl") if r.get("HOUSE_MANAGE_NO") in rkeep2]
+        rmd = [r for r in rmd if r.get("HOUSE_MANAGE_NO") in rkeep2]
         rr.sort(key=lambda r: (r.get("RCRIT_PBLANC_DE") or "", r["HOUSE_MANAGE_NO"], str(r.get("PBLANC_NO"))))
         write(os.path.join(DATA, "remndr_pblanc.csv"), sorted({k for r in rr for k in r}), rr)
         write(os.path.join(DATA, "remndr_mdl.csv"), sorted({k for r in rmd for k in r}), sorted(rmd, key=lambda r: (r["HOUSE_MANAGE_NO"], str(r.get("PBLANC_NO")), str(r.get("HOUSE_TY")))))
