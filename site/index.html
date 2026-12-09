@@ -303,6 +303,14 @@ details.foot summary{cursor:pointer;font-weight:700;color:var(--ink2);list-style
 .hm-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .hm-reg{height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 30px 0 12px;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235B616B' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;max-width:140px}
 .hm-reg[hidden]{display:none}
+.rpk-bg{position:fixed;inset:0;z-index:90;background:transparent}
+.rpk{position:fixed;z-index:91;width:400px;max-height:min(72vh,560px);overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.16);padding:14px 16px 18px}
+.rpk-h{display:flex;align-items:center;gap:6px;position:sticky;top:-14px;background:var(--card);margin:-14px -16px 0;padding:14px 16px 4px;z-index:1} .rpk-h b{font-size:17px;flex:1}
+.rpk-bk,.rpk-x{border:0;background:var(--soft);color:var(--ink2);width:32px;height:32px;border-radius:50%;font-size:16px;cursor:pointer;flex:none} .rpk-bk{font-size:22px;line-height:1}
+.rpk-n{margin:2px 0 10px;font-size:12.5px;color:var(--ink3)} .rpk-l{font-size:12.5px;font-weight:700;color:var(--ink3);margin:14px 0 8px}
+.rpk-c{display:flex;flex-wrap:wrap;gap:6px} .rpk .chip{gap:5px} .rpk .chip i{font-style:normal;margin-left:5px;font-size:12px;font-weight:600;color:var(--ink3)} .rpk .chip.on i{color:inherit;opacity:.75}
+.rpk .chip.z{color:var(--ink3)} .rpk-ar{color:var(--ink3);margin-left:1px}
+@media (max-width:760px){ .rpk-bg{background:rgba(20,22,26,.45)} .rpk{left:0;right:0;bottom:0;top:auto;width:auto;max-height:78vh;border-radius:20px 20px 0 0;border:0;padding-bottom:calc(22px + env(safe-area-inset-bottom))} }
 .hm-band{margin:0 0 4px;gap:6px} .hm-band .chip{min-height:34px;padding:5px 12px;font-size:13px}
 .card-h .lnk{font-size:13px;font-weight:700;color:var(--teal-dk)}
 .card-h>h2{display:flex;align-items:center;gap:9px} .hico{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--soft);color:var(--ink)} .hico svg{width:18px;height:18px;stroke:currentColor}
@@ -1845,9 +1853,57 @@ const srcIn = (...keys) => `<p class="src">출처 ${keys.map(srcLink).join(" · 
 
 /* 홈: 꼭 필요한 것만 — 검색, 오늘 숫자 3개, 오늘의 신고가, 다가오는 청약, 더 보기 바로가기 */
 /* 홈 숫자 칸 아래 줄: 수도권은 시·도마다, 광역시·도는 묶어서 한 칸 (누르면 시장 흐름의 그 묶음) */
-const kpiSplit = (val, href) => GROUPS.map(([k, l, L], i) => i === 0
-  ? L.map(sd => `<a href="${href(sd)}">${sd} <b class="num">${val(sd).toLocaleString()}</b></a>`).join("")
+const kpiSplit = (val, href) => GROUPS.map(([k, l, L]) => L.length === 1
+  ? `<a href="${href(L[0])}">${L[0]} <b class="num">${val(L[0]).toLocaleString()}</b></a>`
   : `<a href="/trend/${k}">${l} <b class="num">${L.reduce((a, sd) => a + val(sd), 0).toLocaleString()}</b></a>`).join("");
+/* 지역 값: "" 전국 | "s:경기" 시·도 | "g:41461,41463,41465" 구가 여럿인 시 전체 | "41463" 시·군·구 하나 */
+const regHas = (v, g) => !v || (v.startsWith("s:") ? byCode[g]?.sido === v.slice(2) : v.startsWith("g:") ? v.slice(2).split(",").includes(g) : g === v);
+const regSido = v => v.startsWith("s:") ? v.slice(2) : v.startsWith("g:") ? byCode[v.slice(2).split(",")[0]]?.sido || "" : v ? byCode[v]?.sido || "" : "";
+const grpOf = r => cityGroups(r.sido).find(g => g.rs.includes(r));
+function regLabel(v) {
+  if (!v) return "";
+  if (v.startsWith("s:")) return SIDO.includes(v.slice(2)) ? v.slice(2) : "";
+  if (v.startsWith("g:")) { const r = byCode[v.slice(2).split(",")[0]], g = r && grpOf(r); return g ? gName(g) : ""; }
+  const r = byCode[v]; if (!r) return "";
+  const g = grpOf(r); return g && g.multi ? `${gName(g)} ${rName(r)}` : rName(r);
+}
+function openRegPick(cur, regOf, items, done) {
+  const cnt = {}; items.forEach(x => { const r = regOf(x); if (r) cnt[r.code] = (cnt[r.code] || 0) + 1; });
+  const sum = codes => codes.reduce((a, c) => a + (cnt[c] || 0), 0);
+  const chip = (v, label, n) => `<button class="chip ${v === cur ? "on" : ""} ${n ? "" : "z"}" data-v="${esc(v)}">${esc(label)}<i class="num">${n.toLocaleString()}</i></button>`;
+  const more = (k, label, n) => `<button class="chip ${n ? "" : "z"}" data-go="${esc(k)}">${esc(label)}<i class="num">${n.toLocaleString()}</i><span class="rpk-ar">›</span></button>`;
+  const bg = document.createElement("div"); bg.className = "rpk-bg";
+  const box = document.createElement("div"); box.className = "rpk"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "지역 고르기");
+  const close = () => { bg.remove(); box.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = e => { if (e.key === "Escape") close(); };
+  const head = (title, back) => `<div class="rpk-h">${back != null ? `<button class="rpk-bk" data-go="${esc(back)}" aria-label="뒤로">‹</button>` : ""}<b>${esc(title)}</b><button class="rpk-x" aria-label="닫기">✕</button></div><p class="rpk-n">옆 숫자는 이날 새로 신고된 거래 수예요</p>`;
+  const draw = step => {  // step: "" 시·도 | "sd:경기" | "c:경기|용인"
+    let h;
+    if (!step) {
+      h = head("지역 고르기") + `<div class="rpk-c">${chip("", "전국", items.length)}</div>` +
+        GROUPS.map(([, l, L]) => `<div class="rpk-l">${l}</div><div class="rpk-c">${L.map(sd => { const codes = regions.filter(r => r.sido === sd).map(r => r.code);
+          return codes.length > 1 ? more("sd:" + sd, sd, sum(codes)) : chip("s:" + sd, sd, sum(codes)); }).join("")}</div>`).join("");
+    } else if (step.startsWith("sd:")) {
+      const sd = step.slice(3), gs = cityGroups(sd);
+      h = head(sd, "") + `<div class="rpk-c">${chip("s:" + sd, sd + " 전체", sum(regions.filter(r => r.sido === sd).map(r => r.code)))}</div><div class="rpk-l">시·군·구</div><div class="rpk-c">` +
+        gs.map(g => g.multi ? more(`c:${sd}|${g.k}`, gName(g), sum(g.rs.map(r => r.code))) : chip(g.rs[0].code, rName(g.rs[0]), cnt[g.rs[0].code] || 0)).join("") + `</div>`;
+    } else {
+      const [sd, k] = step.slice(2).split("|"), g = cityGroups(sd).find(x => x.k === k);
+      h = head(gName(g), "sd:" + sd) + `<div class="rpk-c">${chip("g:" + g.rs.map(r => r.code).join(","), gName(g) + " 전체", sum(g.rs.map(r => r.code)))}</div><div class="rpk-l">구</div><div class="rpk-c">` +
+        g.rs.map(r => chip(r.code, rName(r), cnt[r.code] || 0)).join("") + `</div>`;
+    }
+    box.innerHTML = h; box.scrollTop = 0;
+    box.querySelector(".rpk-x").onclick = close;
+    box.querySelectorAll("[data-go]").forEach(b => b.onclick = () => draw(b.dataset.go));
+    box.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { close(); done(b.dataset.v); });
+  };
+  const start = !cur ? "" : cur.startsWith("s:") ? "" : (() => { const sd = regSido(cur), r = byCode[cur.startsWith("g:") ? cur.slice(2).split(",")[0] : cur], g = r && grpOf(r);
+    return cur.startsWith("g:") || !(g && g.multi) ? "sd:" + sd : `c:${sd}|${g.k}`; })();
+  draw(start);
+  bg.onclick = close; document.addEventListener("keydown", onKey);
+  document.body.append(bg, box);
+  if (innerWidth >= 761) { const rc = $("#hmr").getBoundingClientRect(); box.style.left = Math.min(rc.left, innerWidth - box.offsetWidth - 12) + "px"; box.style.top = Math.min(rc.bottom + 6, innerHeight - box.offsetHeight - 12) + "px"; }
+}
 let homeTop = "jump", homeBand = "", homeReg = (() => { try { return localStorage.getItem("hmReg") || ""; } catch (e) { return ""; } })();  // 지역: "" | "s:서울" | 시군구 코드
 /* 가격대: 20~30대가 많이 보는 기준 — 6억(보금자리론 등 대출 기준선), 12억 */
 const BANDS = [["", "전체"], ["a", "6억 이하"], ["b", "6~12억"], ["c", "12억 초과"]];
@@ -1886,7 +1942,7 @@ async function viewHome() {
       </div>
     </div>
     <div class="hm-2">
-      ${has ? `<section class="card"><div class="card-h"><h2 class="hm-h">오늘의 거래<select id="hmr" class="hm-reg" aria-label="시·도 고르기"><option value="">전체 지역</option>${SIDO.map(sd => `<option value="${sd}">${sd}</option>`).join("")}</select><select id="hmr2" class="hm-reg" aria-label="시·군·구 고르기" hidden></select></h2><div class="seg"><button data-ht="jump" class="${homeTop === "jump" ? "on" : ""}">많이 오른 신고가</button><button data-ht="busy" class="${homeTop === "busy" ? "on" : ""}">거래 몰린 단지</button></div></div>
+      ${has ? `<section class="card"><div class="card-h"><h2 class="hm-h">오늘의 거래<button id="hmr" class="hm-reg" type="button" aria-haspopup="dialog"></button></h2><div class="seg"><button data-ht="jump" class="${homeTop === "jump" ? "on" : ""}">많이 오른 신고가</button><button data-ht="busy" class="${homeTop === "busy" ? "on" : ""}">거래 몰린 단지</button></div></div>
         <div class="chips hm-band">${BANDS.map(([k, l]) => `<button class="chip ${k === homeBand ? "on" : ""}" data-hb="${k}">${l}</button>`).join("")}</div>
         <div id="hmt"></div><a class="more" id="hml" href="/hi/${day}" style="display:flex;align-items:center;justify-content:center"></a></section>` : ""}
       <section class="card"><div class="card-h"><h2>다가오는 청약 <small style="font-size:13px;color:var(--ink3);font-weight:600">전국</small></h2><a href="/bunyang" class="lnk">전체 ›</a></div>
@@ -1896,7 +1952,7 @@ async function viewHome() {
     <div class="hm-go">
       <a href="/trend"><b>시장 흐름 ›</b><span>가격·거래량 그래프, 지역 순위</span></a>
       <a href="/map"><b>지도에서 찾기 ›</b><span>동네별 단지와 최근 거래가</span></a>
-      <a href="/m/s/서울"><b>서울 · 경기 · 인천 ›</b><span>시·도별로 보기</span></a>
+      <a href="/rank"><b>지역 순위 ›</b><span>이번 주 많이 오른 시·도와 단지</span></a>
     </div>
     ${srcFoot(["rt", "ap"], "신고 기한이 계약 후 30일이라 최근 거래는 며칠에 걸쳐 늘어나요.")}
   </div><aside class="hm-rail"><section class="card">${favHead}<div class="hmf"></div></section></aside></div>`);
@@ -1905,10 +1961,10 @@ async function viewHome() {
   const yymm = d => `${String(d).slice(2, 4)}.${+String(d).slice(4, 6)}`;
   const drawTop = () => {
     if (!has) return;
-    const inReg = x => !homeReg || (homeReg.startsWith("s:") ? byCode[x.g]?.sido === homeReg.slice(2) : x.g === homeReg);
+    const inReg = x => regHas(homeReg, x.g);
     const L = S.ok.filter(x => inBand(x.v, homeBand) && inReg(x));
-    const nH = S.ok.filter(x => x.h && inReg(x)).length, rn = homeReg.startsWith("s:") ? homeReg.slice(2) : homeReg ? byCode[homeReg]?.name : "";
-    $("#hml").href = `#/hi/${day}${homeReg.startsWith("s:") ? `/s/${encodeURIComponent(homeReg.slice(2))}` : homeReg ? `/${homeReg}` : ""}`;
+    const nH = S.ok.filter(x => x.h && inReg(x)).length, rn = regLabel(homeReg), sdR = regSido(homeReg);
+    $("#hml").href = `#/hi/${day}${homeReg.startsWith("s:") || homeReg.startsWith("g:") ? `/s/${encodeURIComponent(sdR)}` : homeReg ? `/${homeReg}` : ""}`;
     $("#hml").textContent = `${rn ? rn + " " : ""}신고가 ${nH}건 ${homeReg ? "전체" : "지역별로"} 보기`;
     let html = "";
     if (homeTop === "jump") {  // 같은 단지·같은 평형은 한 줄로(가장 많이 오른 거래 + 건수)
@@ -1929,18 +1985,15 @@ async function viewHome() {
     $("#hmt").innerHTML = html || `<div class="msg">${homeReg ? "이 지역·" : "이 "}가격대에는 해당 거래가 없어요.</div>`;
   };
   pv.querySelectorAll("[data-ht]").forEach(b => b.onclick = () => { homeTop = b.dataset.ht; pv.querySelectorAll("[data-ht]").forEach(x => x.classList.toggle("on", x === b)); drawTop(); });
-  // 지역은 두 단계: 시·도를 고르면 그 안의 시·군·구 칸이 나온다
-  const sel = $("#hmr"), sel2 = $("#hmr2");
-  const sdOf = v => v.startsWith("s:") ? v.slice(2) : v ? byCode[v]?.sido || "" : "";
-  const fill2 = sd => { sel2.hidden = !sd; if (!sd) return;
-    sel2.innerHTML = `<option value="s:${sd}">${sd} 전체</option>` + regions.filter(r => r.sido === sd).sort((a, b) => a.name.localeCompare(b.name, "ko")).map(r => `<option value="${r.code}">${esc(r.name)}</option>`).join(""); };
-  const save = () => { try { localStorage.setItem("hmReg", homeReg); } catch (e) {} drawTop(); };
-  if (sel) {
-    if (homeReg && !SIDO.includes(sdOf(homeReg))) homeReg = "";
-    sel.value = sdOf(homeReg); fill2(sel.value); if (homeReg) sel2.value = homeReg;
-    sel.onchange = () => { fill2(sel.value); homeReg = sel.value ? "s:" + sel.value : ""; if (sel.value) sel2.value = homeReg; save(); };
-    sel2.onchange = () => { homeReg = sel2.value; save(); };
+  // 지역 고르기: 단추를 누르면 시·도 → 시·군 → 구 순서로 좁혀 가는 창 (옆 숫자 = 그날 신고된 거래 수)
+  const btn = $("#hmr");
+  if (btn) {
+    if (homeReg && !regLabel(homeReg)) homeReg = "";
+    const setBtn = () => { btn.textContent = regLabel(homeReg) || "전국"; };
+    setBtn();
+    btn.onclick = () => openRegPick(homeReg, x => byCode[x.g], S.ok, v => { homeReg = v; setBtn(); save(); });
   }
+  const save = () => { try { localStorage.setItem("hmReg", homeReg); } catch (e) {} drawTop(); };
   pv.querySelectorAll("[data-hb]").forEach(b => b.onclick = () => { homeBand = b.dataset.hb; pv.querySelectorAll("[data-hb]").forEach(x => x.classList.toggle("on", x === b)); drawTop(); });
   drawTop();
 }
