@@ -1237,11 +1237,16 @@ def main():
                 sido_ud[sido_of.get(code, "")][i][j] += x[j]
     def up_pct(v):  # 상승거래 비중(%) — 비교 30건 미만 달은 비움
         return [round(u / (u + f + d) * 100, 1) if u + f + d >= 30 else None for u, f, d in v]
+    idx = idx if mode == "new" else {}
     rank = build_rank(all_trades, codes, regions, asof, local, names, OUT)
     rank["ud"] = {"m": months, "r": dict(ud)}
     dump(os.path.join(OUT, "rank.json"), rank)
     print(f"순위: 주간 {len(rank['w'])}회 · 월간 {len(rank['m'])}회 · 분기 {len(rank['q'])}회 · 반기 {len(rank['h'])}회")
-    dump(os.path.join(OUT, "meta.json"), {"asof": asof_n, "months": months, "vol": total_vol,
+    ds = {}  # 시·도마다 '새로 신고된 거래'를 처음 기록한 날 — 그 전 날짜는 비교할 이전 자료가 없어 0이 아니라 '집계 전'
+    for d in sorted(idx if mode == "new" else {}):
+        for k in idx[d]["s"]:
+            ds.setdefault(k, d)
+    dump(os.path.join(OUT, "meta.json"), {"asof": asof_n, "months": months, "vol": total_vol, "ds": ds,
                                           "sv": {k: v for k, v in sido_vol.items()},
                                           "sp": {k: [median(x) if len(x) >= 30 else None for x in v] for k, v in sido_p84.items()},
                                           "sg": {k: round(median([x * 10 for x in v]) / 10, 1) for k, v in sido_g.items() if len(v) >= 30},
