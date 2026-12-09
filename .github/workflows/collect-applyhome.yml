@@ -20,6 +20,12 @@ jobs:
         with: {python-version: "3.12"}
       - env: {MOLIT_KEY: "${{ secrets.MOLIT_KEY }}"}
         run: python scripts/collect_applyhome.py
+      - name: 청약 일정 대조 (청약홈 오늘 접수 목록 ↔ 사이트 '청약 중')
+        continue-on-error: true
+        run: |
+          pip install -q shapely
+          python scripts/build_site.py > /tmp/build.log
+          python scripts/check_applyhome.py
       - if: always()
         run: |
           git config user.name "github-actions[bot]"
