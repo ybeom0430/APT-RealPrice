@@ -1195,8 +1195,8 @@ function drawMap() {
   const heatTag = (name, p, n, la, lo, kind, go, extra) => { const i = heatOf(kind, p);
     const el = mapTag(`<b>${esc(name)}</b><span>${p ? short(p) : n + "곳"}</span>`, la, lo, go, `${kind} ${i <= 1 ? "lt" : ""} ${extra || ""}`); el.style.background = HEAT[i]; el.style.setProperty("--tip", HEAT[i]); };
   if (bun && !apTodo) setTimeout(locateApply, 0);
-  // 넓게 볼 때: 수도권은 시·군·구까지(레벨 9~11), 그 밖의 지역은 레벨 11부터 시·도 하나씩 → 10 이하로 확대해야 시·군·구
-  const CAP = new Set(["서울", "경기", "인천"]), sdWide = sd => lv >= 12 || (lv >= 11 && !CAP.has(sd));
+  // 넓게 볼 때(레벨 11 이상)는 시·도 하나씩 → 10 이하로 확대해야 시·군·구 (전국 같은 기준)
+  const sdWide = () => lv >= 11;
   if (lv >= 11 && !tradeOff && mapData.sd) {
     Object.entries(mapData.sd).forEach(([sd, [la, lo, n, p0, j0]]) => { if (!sdWide(sd)) return; const c = sidoC(sd), y = c ? c[0] : la, x = c ? c[1] : lo; if (!inB(y, x)) return;
       heatTag(sd, pk === "j" ? j0 : p0, n, y, x, "rg", () => { nav(`#/map/s/${encodeURIComponent(sd)}`); }); });
@@ -1208,7 +1208,7 @@ function drawMap() {
     const roomR = roomer(lv);  // 겹치면 단지 많은 곳만 남긴다 (지방 군·광역시 구가 촘촘히 겹치지 않게)
     Object.entries(mapData.rg).sort((a, b) => b[1][2] - a[1][2]).forEach(([code, [la, lo, n, p0, j0]]) => { const r = byCode[code], p = pk === "j" ? j0 : p0; if (!r || !inB(la, lo)) return;
       if (!tradeOff && sdWide(r.sido)) return;
-      if (!tradeOff && !CAP.has(r.sido) && !roomR(la, lo, 74, 40)) return;
+      if (!tradeOff && !roomR(la, lo, 74, 40)) return;
       if (bun || rentM) { if (cnt[code]) mapTag(`<b>${esc(r.name)}</b><span>${rentM ? "임대" : "청약"} ${cnt[code]}곳</span>`, la, lo, () => { map.setLevel(rentM ? 6 : 7); map.panTo(new kakao.maps.LatLng(la, lo)); }, rentM ? "rg rnt" : "rg ap"); return; }
       heatTag(r.name, p, n, la, lo, "rg", () => { nav(`#/map/r/${code}`); }); });
   } else if (lv >= 7) {
