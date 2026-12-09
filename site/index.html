@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <base href="/">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>집도장 · 아파트 실거래가 · 신고가·청약 (서울·경기·인천·광역시)</title>
+<title>집도장 · 전국 아파트 실거래가 · 신고가·청약</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="robots" content="noai, noimageai">
-<meta name="description" content="집도장 — 계약서에 도장 찍힌 진짜 거래값. 서울·경기·인천·광역시 아파트 매매·전세·분양권 실거래가와 신고가, 청약 일정을 단지별로 매일 새벽 갱신해요. 로그인 없이 무료.">
+<meta name="description" content="집도장 — 계약서에 도장 찍힌 진짜 거래값. 전국 아파트 매매·전세·분양권 실거래가와 신고가, 청약 일정을 단지별로 매일 새벽 갱신해요. 로그인 없이 무료.">
 <link rel="canonical" href="https://jipdojang.pages.dev/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="집도장">
 <meta property="og:title" content="집도장 · 아파트 실거래가">
-<meta property="og:description" content="서울·경기·인천·광역시 아파트 실거래가, 신고가, 청약 일정을 매일 새벽 갱신. 로그인 없이 무료.">
+<meta property="og:description" content="전국 아파트 실거래가, 신고가, 청약 일정을 매일 새벽 갱신. 로그인 없이 무료.">
 <meta property="og:url" content="https://jipdojang.pages.dev/">
 <meta property="og:image" content="https://jipdojang.pages.dev/og.png">
 <meta property="og:locale" content="ko_KR">
@@ -1187,7 +1187,10 @@ function drawMap() {
   const heatTag = (name, p, n, la, lo, kind, go, extra) => { const i = heatOf(kind, p);
     const el = mapTag(`<b>${esc(name)}</b><span>${p ? short(p) : n + "곳"}</span>`, la, lo, go, `${kind} ${i <= 1 ? "lt" : ""} ${extra || ""}`); el.style.background = HEAT[i]; el.style.setProperty("--tip", HEAT[i]); };
   if (bun && !apTodo) setTimeout(locateApply, 0);
-  if (lv >= 9) {
+  if (lv >= 12 && !tradeOff && mapData.sd) {  // 전국이 보일 만큼 줄이면 시·도 하나씩 (시·군·구 250곳이 겹치지 않게)
+    Object.entries(mapData.sd).forEach(([sd, [la, lo, n, p0, j0]]) => { if (!inB(la, lo)) return;
+      const c = sidoC(sd); heatTag(sd, pk === "j" ? j0 : p0, n, c ? c[0] : la, c ? c[1] : lo, "rg", () => { nav(`#/map/s/${encodeURIComponent(sd)}`); }); });
+  } else if (lv >= 9) {
     const cnt = {}; if (bun && applyData) applyData.forEach(x => { if (apSub(x) && !x.rent && isLead(x)) cnt[x.g] = (cnt[x.g] || 0) + 1; });
     if (rentM) { rentals.forEach(k => { if (isRentK(k)) cnt[k[2]] = (cnt[k[2]] || 0) + 1; }); mapData.cx.forEach(c => { if (c[12]) cnt[c[3]] = (cnt[c[3]] || 0) + 1; }); }
     Object.entries(mapData.rg).forEach(([code, [la, lo, n, p0, j0]]) => { const r = byCode[code], p = pk === "j" ? j0 : p0; if (!r || !inB(la, lo)) return;
@@ -2227,17 +2230,17 @@ async function viewScope(code, dong) {
 const GUN = new Set(["가평", "양평", "연천"]);
 const SIDO_C0 = { 서울: [37.55, 126.99, 10], 경기: [37.42, 127.1, 11], 인천: [37.47, 126.66, 10] };
 const isLocal = () => false;  // 예전 "지방 거점(지도만)" 구분 — 이제 광역시도 시장 흐름까지 다 있다
-const sidoC = sd => SIDO_C0[sd] || (rs => { const c = rs.length && avgLL(rs); return c ? [c[0], c[1], sd === "세종" ? 8 : 9] : null; })(regions.filter(r => r.sido === sd));
+const sidoC = sd => SIDO_C0[sd] || (rs => { const c = rs.length && avgLL(rs); return c ? [c[0], c[1], sd === "세종" ? 8 : /^(강원|충북|충남|전북|전남|경북|경남)$/.test(sd) ? 11 : sd === "제주" ? 10 : 9] : null; })(regions.filter(r => r.sido === sd));
 function cityGroups(sd) {  // 경기의 구가 있는 시(고양덕양·고양일산동…)를 '고양' 하나로 묶는다
   const L = regions.filter(r => r.sido === sd), cnt = {};
   if (sd === "경기") L.forEach(r => { const k = r.name.slice(0, 2); cnt[k] = (cnt[k] || 0) + 1; });
   const out = new Map();
-  L.forEach(r => { const k = sd === "경기" && cnt[r.name.slice(0, 2)] > 1 && r.name.length > 2 ? r.name.slice(0, 2) : r.code;
+  L.forEach(r => { const k = r.city || (sd === "경기" && cnt[r.name.slice(0, 2)] > 1 && r.name.length > 2 ? r.name.slice(0, 2) : r.code);
     if (!out.has(k)) out.set(k, []); out.get(k).push(r); });
   return [...out.entries()].map(([k, rs]) => ({ k, rs, multi: rs.length > 1 })).sort((a, b) => gName(a).localeCompare(gName(b)));
 }
 const gName = g => g.multi ? g.k + "시" : rName(g.rs[0]);
-const rName = r => r.lc ? r.name.replace(new RegExp(`^${r.sido}\\s+`), "") || r.name : r.sido === "경기" ? (r.name.length > 2 && regions.filter(x => x.sido === "경기" && x.name.slice(0, 2) === r.name.slice(0, 2)).length > 1 ? r.name.slice(2) + "구" : r.name + (GUN.has(r.name) ? "군" : "시")) : r.sido === "인천" ? r.name.replace(/^인천/, "") : r.name;
+const rName = r => r.gu ? r.gu : r.lc ? r.name.replace(new RegExp(`^${r.sido}\\s+`), "") || r.name : r.sido === "경기" ? (r.name.length > 2 && regions.filter(x => x.sido === "경기" && x.name.slice(0, 2) === r.name.slice(0, 2)).length > 1 ? r.name.slice(2) + "구" : r.name + (GUN.has(r.name) ? "군" : "시")) : r.sido === "인천" ? r.name.replace(/^인천/, "") : r.name;
 /* 지도 범위 표시: 시·군·구를 고르면 동 경계를 가는 선으로, 동을 고르면 그 동만 칠하고 그 동 단지만 보인다 */
 let scope = null, shapes = [];
 const inPoly = (la, lo, ring) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [y1, x1] = ring[i], [y2, x2] = ring[j]; if ((y1 > la) !== (y2 > la) && lo < (x2 - x1) * (la - y1) / (y2 - y1) + x1) c = !c; } return c; };

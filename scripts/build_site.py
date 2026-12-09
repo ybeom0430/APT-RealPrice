@@ -646,7 +646,7 @@ def asof_today():
 SIDO_FULL = {"서울특별시": "서울", "부산광역시": "부산", "대구광역시": "대구", "인천광역시": "인천", "광주광역시": "광주", "대전광역시": "대전",
              "울산광역시": "울산", "세종특별자치시": "세종", "경기도": "경기", "강원도": "강원", "강원특별자치도": "강원", "충청북도": "충북",
              "충청남도": "충남", "전라북도": "전북", "전북특별자치도": "전북", "전라남도": "전남", "경상북도": "경북", "경상남도": "경남",
-             "제주특별자치도": "제주", "제주도": "제주"}
+             "제주특별자치도": "제주", "제주도": "제주", "전남광주통합특별시": "전남"}
 
 
 def sido_short(s):
@@ -659,12 +659,16 @@ def region_of_address(addr, sido, regions, dongs):
     """공고 주소 → 우리 지역코드. 시·구 이름이 모두 주소에 들어 있는 지역 중 가장 구체적인 것,
     같은 시에 구가 여럿인데 주소에 구가 없으면(새로 생긴 구 등) 주소의 법정동이 그 구 단지에 있는지로 고른다."""
     addr = (addr or "").replace("서해구", "서구")  # 인천 서구 새 이름
-    sido_k = {"서울": "서울", "경기": "경기", "인천": "인천"}.get(sido, "")
-    cand = [r for r in regions if r.get("sido") == sido_k]
+    sido_k = sido_short(sido)
+    pair = {"광주", "전남"}  # 전남광주통합특별시: 청약홈 지역 이름이 어느 쪽으로 오든 둘 다 본다
+    cand = [r for r in regions if r.get("sido") == sido_k or sido_k in pair and r.get("sido") in pair]
     toks = {}
     for r in cand:
         n = r["name"]
-        if sido_k in ("서울",) or n.endswith(("구", "군")) and sido_k == "인천":
+        if r.get("lc"):  # 광역시·도: '대구 중구' → 중구, '청주 상당구' → 청주·상당구, '충주시' → 충주, '보은군' → 보은군
+            n = re.sub(rf"^{r['sido']}\s+", "", n)
+            toks[r["code"]] = [r["city"], r["gu"]] if r.get("city") else [re.sub(r"시$", "", n)]
+        elif sido_k in ("서울",) or n.endswith(("구", "군")) and sido_k == "인천":
             toks[r["code"]] = [n[2:] if n.startswith("인천") else n]
         else:  # 수원장안 → 수원, 장안 / 평택 → 평택
             city, rest = n[:2], n[2:]
@@ -1158,13 +1162,19 @@ def main():
         return [round(statistics.median([r[0] for r in rows]), 5), round(statistics.median([r[1] for r in rows]), 5), len(rows),
                 median(p84) if len(p84) >= 3 else None, median(j84) if len(j84) >= 3 else None]
     by_r, by_d = defaultdict(list), defaultdict(list)
+    with open(os.path.join(DATA, "regions.json"), encoding="utf-8") as f:
+        sido_of = {x["code"]: x["sido"] for x in json.load(f)}
+    by_s = defaultdict(list)
     for r in map_cx:
         by_r[r[3]].append(r)
+        if r[3] in sido_of:
+            by_s[sido_of[r[3]]].append(r)
         by_d[(r[3], r[9])].append(r)
     dump(os.path.join(OUT, "map.json"), {
         "cols": ["lat", "lng", "name", "region", "seq", "price", "area", "chg1y", "hh", "dong", "year", "newhigh", "sale", "leader", "jeonse", "jratio"],
         "cx": map_cx,
         "rg": {k: agg(v) for k, v in by_r.items()},
+        "sd": {k: agg(v) for k, v in by_s.items()},  # 전국을 한눈에 볼 때(지도 많이 줄였을 때) 시·도 하나씩
         "dg": [[k[0], k[1]] + agg(v) for k, v in by_d.items() if len(v) >= 2]})
     dongs = {code: {c.get("umdNm", "").split()[-1] for c in per_region[code][0].values() if c.get("umdNm")} for code in per_region}
     apply = build_apply(regions, dongs, asof_today())
