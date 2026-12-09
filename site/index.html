@@ -405,6 +405,24 @@ svg.crown{width:1em;height:1em;vertical-align:-0.1em;margin-right:3px;flex:none}
 .mark{border:0;border-radius:7px;background:var(--seal);color:#fff;font-size:14px;transform:rotate(-6deg);box-shadow:inset 0 0 0 2px var(--seal),inset 0 0 0 3.5px rgba(255,255,255,.85)}
 .ttabs{background:var(--soft)} .ttabs a{color:var(--ink3)} .ttabs a.on{background:var(--solid);color:var(--on-solid)}
 .sch input{background:var(--soft);color:var(--ink)} .sch input::placeholder{color:var(--ink3)} .sch>svg{stroke:var(--ink3)}
+/* PC 맨 위 줄: 메뉴는 로고 옆 글자 탭(지금 보는 곳 밑줄), 검색창은 크게 가운데 */
+@media (min-width:1024px){
+  :root{--top:64px}
+  .top{gap:0;padding:0 24px}
+  .logo{margin-right:26px}
+  .ttabs{background:none;padding:0;gap:2px}
+  .ttabs a{position:relative;padding:8px 14px;font-size:15px;color:var(--ink2);border-radius:10px}
+  .ttabs a:hover{background:var(--soft);color:var(--ink)}
+  .ttabs a.on,.ttabs a.on.bun{background:none;color:var(--ink);font-weight:800}
+  .ttabs a.on::after{content:"";position:absolute;left:14px;right:14px;bottom:-12px;height:3px;border-radius:2px;background:var(--ink)}
+  .ttabs a.on.bun{color:#F06A00} .ttabs a.on.bun::after{background:#F06A00}
+  .sch{max-width:620px;margin:0 24px}
+  .sch input{height:46px;border-radius:12px;font-size:16px;padding-left:46px;border:1.5px solid transparent}
+  .sch input:focus{background:var(--card);border-color:var(--ink)}
+  .sch>svg{left:16px;top:14px;width:18px;height:18px}
+  .sug{top:52px}
+  .thm{margin:0 12px 0 auto}
+}
 #panel{background:var(--card)}
 .card{background:transparent;border-radius:0;padding:22px 0 6px;margin-top:6px;border-top:1px solid var(--line)}
 .hgrid>.card{margin:0}
@@ -575,7 +593,7 @@ html[data-theme=dark] .skel i{background:linear-gradient(90deg,var(--soft) 0%,va
 <header class="top">
   <a class="logo" href="/" aria-label="집도장 처음으로"><span class="mark" aria-hidden="true">집</span><span class="txt">집도장</span><span class="tag" id="tagline">아파트 실거래가</span></a>
   <nav class="ttabs" id="ttabs" aria-label="보기 선택"><a href="/" data-t="home" class="on">홈</a><a href="/map" data-t="map">지도</a><a href="/bunyang" data-t="bun" class="bun">분양</a><a href="/rank" data-t="rank">순위</a><a href="/vs" data-t="vs">비교</a></nav>
-  <div class="sch" id="tsch"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="단지·지하철역·학교·주소 (예: 지제역)" autocomplete="off" aria-label="검색"><div class="sug"></div></div>
+  <div class="sch" id="tsch"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="단지·지하철역·학교·주소 (예: 서울역)" autocomplete="off" aria-label="검색"><div class="sug"></div></div>
   <button class="thm" id="thm" type="button" aria-label="화면 밝기 바꾸기"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg></button>
   <span class="asof num" id="asof"></span>
 </header>
@@ -2830,7 +2848,7 @@ const loadSearch = async () => searchList || (searchList = await getJSON("data/s
     const placeLike = /(역|초|중|고|학교|대학교|로|길|번길|\d)$/.test(s) || /\d/.test(s);  // 역·학교·주소처럼 보이면 장소부터
     const body = secRg + (placeLike ? secPl + (mode === "bun" ? secAp + secCx : secCx + secAp) : mode === "bun" ? secAp + secPl + secCx : secCx + secAp + secPl);
     idx = -1;
-    sug.innerHTML = body || `<div class="empty">검색 결과가 없어요. 단지명 일부, 역 이름(예: 지제역), 학교 이름, 주소로 찾아 보세요.</div>`;
+    sug.innerHTML = body || `<div class="empty">검색 결과가 없어요. 단지명 일부, 역 이름(예: 서울역), 학교 이름, 주소로 찾아 보세요.</div>`;
     sug.style.display = "block";
   };
   const showRecent = () => {
