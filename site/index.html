@@ -2333,7 +2333,7 @@ async function viewMapHome(h) {
     const dongs = [...new Set(cl.map(c => c.d).filter(Boolean))].sort();
     const p84 = L.filter(c => c.p && c.p.a >= 84 && c.p.a < 86).map(c => c.p.v);
     show(`${crumb([...path, ...(dong ? [[rName(reg), `#/map/r/${a1}`], [dong]] : [[rName(reg)]])], dong ? `#/map/r/${a1}` : up)}
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h1 style="margin:0">${esc(dong || rName(reg))}</h1>${reg.lc ? `<span class="sub" style="margin:0">지방은 지도만 먼저 열었어요</span>` : `<a href="/m/${a1}${dong ? "/" + encodeURIComponent(dong) : ""}" style="color:var(--teal-dk);font-weight:700;font-size:14px">시장 흐름 보기 ›</a>`}</div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h1 style="margin:0">${esc(dong || rName(reg))}</h1><a href="/m/${a1}${dong ? "/" + encodeURIComponent(dong) : ""}" style="color:var(--teal-dk);font-weight:700;font-size:14px">시장 흐름 보기 ›</a></div>
       <p class="sub">단지 ${L.length}곳${p84.length >= 3 ? ` · 84㎡ 최근가 중간값 ${wonS(md(p84))}` : ""}<span id="bndn"></span></p>
       <div class="chips" id="dongs" style="margin-top:10px">${[`<a class="chip ${!dong ? "on" : ""}" href="/map/r/${a1}">전체 동</a>`].concat(dongs.map(d => `<a class="chip ${d === dong ? "on" : ""}" href="/map/r/${a1}/${encodeURIComponent(d)}">${esc(d)}</a>`)).join("")}</div>
       <section class="card">
