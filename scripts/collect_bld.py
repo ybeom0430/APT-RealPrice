@@ -122,16 +122,27 @@ def main():
             if (stats["got"] + stats["miss"]) % 500 == 0:
                 save()
 
+    # 응답이 끝없이 늘어지는 요청이 하나라도 있으면 전체가 멈춘다(2026.12.9 실제로 2시간 넘게 멈춤).
+    # → 정한 시간 + 5분이 지나면 기다리지 않고 받은 데까지 저장하고 끝낸다. 다음 단계(K-apt·지도 위치)가 늦어지지 않게.
+    from concurrent.futures import wait
+    ex = ThreadPoolExecutor(max_workers=a.workers)
+    futs = [ex.submit(work, c) for c in todo]
     try:
-        with ThreadPoolExecutor(max_workers=a.workers) as ex:
-            list(ex.map(work, todo))
+        wait(futs, timeout=max(0, deadline - time.time()) + 300)
     finally:
+        stop.set()
         with lock:
             save()
+    hung = sum(1 for f in futs if not f.done())
     used, got, miss, err = stats["used"], stats["got"], stats["miss"], stats["err"]
     ct.write_status("bld", done=got + miss, found=got, missing=miss, errors=err, calls=used,
                     limit_hit=stats["limit"], remaining=len(todo) - got - miss, total=len(done))
     print(f"대상 {len(todo)}개 중 조회 {got + miss}개 (찾음 {got}, 못 찾음 {miss}, 오류 {err}), 호출 {used}회, 남은 단지 {len(todo) - got - miss}개")
+    ex.shutdown(wait=False, cancel_futures=True)
+    if hung:
+        print(f"응답이 늘어진 요청 때문에 시간 안에 끝나지 않아 멈춤 — 받은 데까지 저장했습니다 (다음 실행 때 이어서)")
+        sys.stdout.flush()
+        os._exit(0)  # 멈춘 요청이 끝나기를 기다리지 않는다
 
 
 if __name__ == "__main__":
