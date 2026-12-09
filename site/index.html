@@ -2375,11 +2375,11 @@ async function viewMapHome(h) {
   if (kind === "s" && regions.some(r => r.sido === a1)) {
     const gs = cityGroups(a1), g = a2 && gs.find(x => x.k === a2 && x.multi);
     if (g) {
-      const c = avgLL(g.rs); if (c) panTo(c[0], c[1], 9);
+      mapReady.then(() => { const c = avgLL(g.rs); if (c) panTo(c[0], c[1], 9); });  // 주소로 바로 들어오면 지도 자료가 아직 없다 → 받은 뒤 이동
       return show(`${crumb([[a1, `#/map/s/${a1}`], [g.k + "시"]], `#/map/s/${a1}`)}<h1>${esc(g.k)}시</h1><p class="sub">구를 고르면 동이 나와요.</p>
         <section class="card">${chips(g.rs.map(r => [rName(r), `#/map/r/${r.code}`, r.m84 ? wonS(r.m84) : ""]))}</section>${legend}`);
     }
-    const sc = sidoC(a1); if (sc) panTo(sc[0], sc[1], sc[2]);
+    mapReady.then(() => { const sc = sidoC(a1); if (sc) panTo(sc[0], sc[1], sc[2]); });
     return show(`${crumb([[a1]], "#/map")}<h1>${a1}</h1><p class="sub">시·군·구를 고르면 지도가 그곳으로 이동하고 동 목록이 나와요. 옆 숫자는 84㎡ 시세예요.</p>
       <section class="card">${chips(gs.map(g => g.multi ? [g.k + "시", `#/map/s/${a1}/${g.k}`, `구 ${g.rs.length}곳 ›`] : [rName(g.rs[0]), `#/map/r/${g.rs[0].code}`, g.rs[0].m84 ? wonS(g.rs[0].m84) : ""]))}</section>${legend}`);
   }
