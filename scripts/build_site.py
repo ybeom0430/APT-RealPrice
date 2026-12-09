@@ -959,9 +959,11 @@ def build_apply(regions, dongs, asof):
             gsum, q1sum = sum(x.get("g", 0) for x in ms), sum(x.get("q1", 0) for x in ms)
             if gsum and any("q1" in x for x in ms):
                 out[-1]["cr"] = round(q1sum / gsum, 2)  # 1순위 평균 경쟁률(일반공급, 해당+기타지역)
-            # 1순위에서 모든 주택형이 공급 세대를 넘게 접수되면 2순위는 열리지 않는다 → 1순위 끝난 뒤엔 '청약 마감'
+            # 1순위에서 모든 주택형이 예비입주자까지 채울 만큼(공급 세대의 6배 = 공급 + 예비 500%) 접수되면 2순위는 열리지 않는다
+            # → 1순위 끝난 뒤엔 '청약 마감'. (공급 세대만 넘었다고 마감으로 보면 안 된다: 2026.12.9 세종 L6·L7이 실제로는 2순위 접수 중이었음.
+            #   지난 공고 2,500여 건으로 확인: 6배 이상이면 2순위 접수자가 있던 경우 684건 중 11건, 1배 기준이면 1,264건 중 423건)
             r1 = sorted(v.strip() for k, v in r.items() if k.startswith("GNRL_RNK1_") and re.fullmatch(r"\d{4}-\d{2}-\d{2}", (v or "").strip()))
-            full1 = ms and all(x.get("g") and x.get("q1", 0) >= x["g"] for x in ms if x.get("g"))  and any(x.get("g") for x in ms)
+            full1 = ms and all(x.get("g") and x.get("q1", 0) >= x["g"] * 6 for x in ms if x.get("g"))  and any(x.get("g") for x in ms)
             if r1 and st == "청약 중" and today > r1[-1] and full1:
                 out[-1]["st"], out[-1]["re"] = ("청약 마감" if pz and today < pz else "계약 예정"), r1[-1]
     out += build_rent_apply(regions, dongs, today, since, asof)

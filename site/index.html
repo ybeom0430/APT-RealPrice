@@ -1950,7 +1950,7 @@ async function viewHome() {
           <p class="hk-sd">${kpiSplit(sd => has ? S.ok.filter(x => x.h && byCode[x.g]?.sido === sd).length : (meta.n7s?.[sd] || [0, 0])[1], sd => has ? `#/hi/${day}/s/${encodeURIComponent(sd)}` : `#/m/s/${sd}`, has ? pendOn(day) : null)}</p></div>
         <div><a class="hk-main" href="/trend"><span>지난 7일 계약</span><b class="num">${meta.n7.toLocaleString()}</b><small>건</small></a>
           <p class="hk-sd">${kpiSplit(sd => (meta.n7s?.[sd] || [0])[0], sd => `#/m/s/${sd}`)}</p></div>
-        <div><a class="hk-main" href="/bunyang"><span>전국 청약</span><b class="num" style="color:#F06A00">${soon.length}</b><small>곳</small></a>
+        <div><a class="hk-main" href="/bunyang"><span>아파트 청약</span><b class="num" style="color:#F06A00">${soon.length}</b><small>곳</small></a>
           <p class="hk-sd"><a href="/bunyang">${live ? `지금 접수 <b class="num">${live}</b>` : "접수 예정"} ›</a></p></div>
       </div>
     </div>
