@@ -72,6 +72,18 @@ def main():
         if official is not None:
             probs = compare(official, d["items"])
             res.update(ok=not probs, official=len(official), problems=probs)
+            # 앞으로 이틀 치 청약홈 일정에 있는데 아직 공고 자료를 못 받은 곳 → 미리 알림(문제로 치지는 않음: 공공데이터가 하루쯤 늦게 올라오기도 함)
+            by_no = {x["no"].rstrip("r").split("-")[0] for x in d["items"]}
+            warn = []
+            for k in (1, 2):
+                day = (dt.datetime.strptime(today, "%Y%m%d") + dt.timedelta(days=k)).strftime("%Y%m%d")
+                try:
+                    for no, label in sorted(parse(fetch(day)).items()):
+                        if no not in by_no:
+                            warn.append(f"{day} 청약홈 일정({label}) {no} — 아직 공고 자료 없음")
+                except Exception:
+                    pass
+            res["warnings"] = sorted(set(warn))
     os.makedirs(os.path.join(ROOT, "data", "status"), exist_ok=True)
     with open(os.path.join(ROOT, "data", "status", "applyhome_check.json"), "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False, indent=1)
