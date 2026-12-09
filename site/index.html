@@ -1170,19 +1170,23 @@ function setSnap(s) { snap = s; panel.style.setProperty("--sheet-y", SNAP[s]() +
 
 /* 카카오 지도 (지금은 핀 없이 배경으로만) */
 let map = null;
-function initMap() {
+let kakaoP = null;  // 카카오 지도 도구는 한 번만 받는다 (지도 화면 + 검색창의 역·학교·주소 찾기가 같이 씀)
+const kakaoSdk = () => kakaoP || (kakaoP = new Promise((ok, no) => {
   const s = document.createElement("script");
   s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&autoload=false&libraries=services`;
-  s.onload = () => { try { kakao.maps.load(() => {
+  s.onload = () => { try { kakao.maps.load(ok); } catch (e) { no(e); } };
+  s.onerror = no;
+  document.head.appendChild(s);
+}));
+function initMap() {
+  kakaoSdk().then(() => { try { {
     map = new kakao.maps.Map($("#mapc"), { center: new kakao.maps.LatLng(37.42, 127.0), level: 10 });
     map.setMaxLevel(12);
     addEventListener("resize", () => map && map.relayout());
     $(".mapnote").remove();
     getJSON("data/rentals.json").then(d => { rentals = d.items || []; drawMap(); }).catch(() => {});
     getJSON("data/map.json").then(d => { mapData = d; mapReadyRes(); kakao.maps.event.addListener(map, "idle", drawMap); kakao.maps.event.addListener(map, "dragend", () => setTimeout(followMap, 50)); drawMap(); if (pendingFocus) focusMap(...pendingFocus); else if (pendingApply) focusApply(pendingApply); else if (pendingPan) { panTo(...pendingPan); pendingPan = null; } else if (here().startsWith("#/map/r/")) route(); }).catch(() => {});
-  }); } catch (e) { mapFail(); } };
-  s.onerror = mapFail;
-  document.head.appendChild(s);
+  } } catch (e) { mapFail(); } }, mapFail);
 }
 function mapFail() {
   const n = $(".mapnote"); if (n) n.innerHTML = `<span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.5"/></svg></span><span><b>지도를 불러오지 못했어요</b>잠시 뒤 새로고침해 주세요. 왼쪽 목록은 그대로 쓸 수 있어요.</span>`;
@@ -2798,9 +2802,9 @@ let searchList = null;
 const loadSearch = async () => searchList || (searchList = await getJSON("data/search.json"));
 {
   const box = $("#tsch"), inp = $("input", box), sug = $(".sug", box); let idx = -1, tok = 0, timer = 0;
-  const SUDO = /^(서울|경기|인천)/;
+  const SUDO = /^(서울|경기|인천|부산|대구|광주|대전|울산|세종|강원|충청|충북|충남|전라|전북|전남|전남광주|경상|경북|경남|제주)/;  // 전국 (국내 주소만)
   const kakaoHits = q => new Promise(res => {
-    if (!(window.kakao && kakao.maps.services)) return res([]);
+    if (!(window.kakao && kakao.maps.services)) return kakaoSdk().then(() => kakaoHits(q).then(res), () => res([]));
     const ps = new kakao.maps.services.Places(), geo = new kakao.maps.services.Geocoder(), OK = kakao.maps.services.Status.OK;
     let out = [], left = 2;
     const done = () => { if (--left === 0) res(out); };
