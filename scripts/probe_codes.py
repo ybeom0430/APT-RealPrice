@@ -68,6 +68,11 @@ def main():
     key = ct.load_key()
     if os.environ.get("PROBE") == "local":
         return main_local(key)
+    if os.environ.get("PROBE") == "nation":  # 도 지역 확대 전 후보 코드 확인 (data/test/_new_regions.json)
+        import json
+        LOCAL.clear(); LOCAL.update({r["code"]: r["sido"] + " " + r["name"] for r in json.load(open("data/test/_new_regions.json", encoding="utf-8"))})
+        LOCAL_SCAN.clear()
+        return main_local(key, ("202312", "202510", "202610"))
     if os.environ.get("PROBE") == "gwangju":  # 전남광주통합특별시(12xxx) 광주 5개 구
         LOCAL.clear(); LOCAL.update({"12210": "광주 동구", "12240": "광주 서구", "12270": "광주 남구", "12300": "광주 북구", "12330": "광산구"})
         LOCAL_SCAN.clear()
@@ -90,10 +95,10 @@ def main():
     print("\n".join(out))
 
 
-def main_local(key):
-    out = ["코드\t이름\t202510\t202610"]
+def main_local(key, yms=("202510", "202610")):
+    out = ["코드\t이름\t" + "\t".join(yms)]
     for lawd, name in LOCAL.items():
-        out.append("\t".join([lawd, name] + [str(count(key, lawd, ym)) for ym in ("202510", "202610")]))
+        out.append("\t".join([lawd, name] + [str(count(key, lawd, ym)) for ym in yms]))
     out.append("")
     out.append("[스캔: 202610 기준 거래가 있는데 위 목록에 없는 코드]")
     for lawd in LOCAL_SCAN:
