@@ -589,7 +589,7 @@ html[data-theme=dark] .skel i{background:linear-gradient(90deg,var(--soft) 0%,va
     <div class="mapbg"></div>
     <div id="mapc"></div>
     <div class="mfil" id="mfil" aria-label="지도 조건">
-      <div class="mpk" id="mpk" role="group" aria-label="가격 종류"><button data-k="s">매매</button><button data-k="j">전세</button></div>
+      <div class="mpk" id="mpk" role="group" aria-label="가격 종류"><button data-k="s">매매</button><button data-k="j">전세</button><button data-k="p">평당가</button></div>
       <select data-k="a" aria-label="면적"><option value="">면적 전체</option><option value="s">60㎡ 이하</option><option value="m">60~85㎡</option><option value="l">85㎡ 초과</option></select>
       <select data-k="h" aria-label="세대수"><option value="0">세대수 전체</option><option value="300">300세대+</option><option value="1000">1,000세대+</option></select>
       <select data-k="y" aria-label="준공"><option value="0">준공 전체</option><option value="5">5년 이내</option><option value="10">10년 이내</option><option value="-20">20년 넘음</option></select>
@@ -1180,7 +1180,7 @@ function mapTag(html, lat, lng, onClick, cls) {
 let heat = null;  // 84㎡ 시세 순위 → 색 단계(넓게 볼 때 비싼 곳이 진하게)
 const HEAT = ["#EEF0F2", "#C9CDD3", "#8B929B", "#4B525B", "#22252A"];  // 홈과 같은 먹색 단계(비쌀수록 진하게)
 function heatOf(kind, p) {
-  const j = pk === "j" ? 1 : 0;  // 매매/전세 따로 단계를 잡는다
+  const j = pk === "j" ? 1 : pk === "p" ? 2 : 0;  // 매매/전세/평당가 따로 단계를 잡는다
   if (!heat) heat = {}; if (!heat[pk]) { const q = a => { const v = a.filter(Boolean).sort((x, y) => x - y); return [.2, .4, .6, .8].map(t => v[Math.floor(v.length * t)]); };
     heat[pk] = { rg: q(Object.values(mapData.rg).map(x => x[3 + j])), dg: q(mapData.dg.map(x => x[5 + j])) }; }
   if (!p) return 0; const t = heat[pk][kind]; let i = 0; while (i < 4 && p > t[i]) i++; return i;  // 0·1단계는 밝아서 글자를 먹색으로
@@ -1193,26 +1193,26 @@ function drawMap() {
   const short = v => v >= 10000 ? (v / 10000).toFixed(v >= 100000 ? 0 : 1).replace(/\.0$/, "") + "억" : Math.round(v / 1000) / 10 + "천";
   const bun = mode === "bun", rentM = mode === "rent", tradeOff = bun || rentM;  // 분양·임대 탭에선 매매 표시 없음
   const heatTag = (name, p, n, la, lo, kind, go, extra) => { const i = heatOf(kind, p);
-    const el = mapTag(`<b>${esc(name)}</b><span>${p ? short(p) : n + "곳"}</span>`, la, lo, go, `${kind} ${i <= 1 ? "lt" : ""} ${extra || ""}`); el.style.background = HEAT[i]; el.style.setProperty("--tip", HEAT[i]); };
+    const el = mapTag(`<b>${esc(name)}</b><span>${p ? (pk === "p" ? ppaS(p) : short(p)) : n + "곳"}</span>`, la, lo, go, `${kind} ${i <= 1 ? "lt" : ""} ${extra || ""}`); el.style.background = HEAT[i]; el.style.setProperty("--tip", HEAT[i]); };
   if (bun && !apTodo) setTimeout(locateApply, 0);
   // 넓게 볼 때(레벨 11 이상)는 시·도 하나씩 → 10 이하로 확대해야 시·군·구 (전국 같은 기준)
   const sdWide = () => lv >= 11;
   if (lv >= 11 && !tradeOff && mapData.sd) {
-    Object.entries(mapData.sd).forEach(([sd, [la, lo, n, p0, j0]]) => { if (!sdWide(sd)) return; const c = sidoC(sd), y = c ? c[0] : la, x = c ? c[1] : lo; if (!inB(y, x)) return;
-      heatTag(sd, pk === "j" ? j0 : p0, n, y, x, "rg", () => { nav(`#/map/s/${encodeURIComponent(sd)}`); }); });
+    Object.entries(mapData.sd).forEach(([sd, [la, lo, n, p0, j0, q0]]) => { if (!sdWide(sd)) return; const c = sidoC(sd), y = c ? c[0] : la, x = c ? c[1] : lo; if (!inB(y, x)) return;
+      heatTag(sd, pk === "j" ? j0 : pk === "p" ? q0 : p0, n, y, x, "rg", () => { nav(`#/map/s/${encodeURIComponent(sd)}`); }); });
   }
   if (lv >= 12 && !tradeOff && mapData.sd) {
   } else if (lv >= 9) {
     const cnt = {}; if (bun && applyData) applyData.forEach(x => { if (apSub(x) && !x.rent && isLead(x)) cnt[x.g] = (cnt[x.g] || 0) + 1; });
     if (rentM) { rentals.forEach(k => { if (isRentK(k)) cnt[k[2]] = (cnt[k[2]] || 0) + 1; }); mapData.cx.forEach(c => { if (c[12]) cnt[c[3]] = (cnt[c[3]] || 0) + 1; }); }
     const roomR = roomer(lv);  // 겹치면 단지 많은 곳만 남긴다 (지방 군·광역시 구가 촘촘히 겹치지 않게)
-    Object.entries(mapData.rg).sort((a, b) => b[1][2] - a[1][2]).forEach(([code, [la, lo, n, p0, j0]]) => { const r = byCode[code], p = pk === "j" ? j0 : p0; if (!r || !inB(la, lo)) return;
+    Object.entries(mapData.rg).sort((a, b) => b[1][2] - a[1][2]).forEach(([code, [la, lo, n, p0, j0, q0]]) => { const r = byCode[code], p = pk === "j" ? j0 : pk === "p" ? q0 : p0; if (!r || !inB(la, lo)) return;
       if (!tradeOff && sdWide(r.sido)) return;
       if (!tradeOff && !roomR(la, lo, 74, 40)) return;
       if (bun || rentM) { if (cnt[code]) mapTag(`<b>${esc(r.name)}</b><span>${rentM ? "임대" : "청약"} ${cnt[code]}곳</span>`, la, lo, () => { map.setLevel(rentM ? 6 : 7); map.panTo(new kakao.maps.LatLng(la, lo)); }, rentM ? "rg rnt" : "rg ap"); return; }
       heatTag(r.name, p, n, la, lo, "rg", () => { nav(`#/map/r/${code}`); }); });
   } else if (lv >= 7) {
-    mapData.dg.forEach(([code, dong, la, lo, n, p0, j0]) => { const p = pk === "j" ? j0 : p0; if (!inB(la, lo) || (scope && scope.dong && (code !== scope.code || dong !== scope.dong))) return;
+    mapData.dg.forEach(([code, dong, la, lo, n, p0, j0, q0]) => { const p = pk === "j" ? j0 : pk === "p" ? q0 : p0; if (!inB(la, lo) || (scope && scope.dong && (code !== scope.code || dong !== scope.dong))) return;
       if (!tradeOff) heatTag(dong, p, n, la, lo, "dg", () => { nav(`#/map/r/${code}/${encodeURIComponent(dong)}`); }); });
   }
   if (lv <= 8) setTimeout(locateApply, 0);
@@ -1246,12 +1246,12 @@ function drawMap() {
     // 표시끼리 겹치면 뒤에 오는 단지는 작은 점으로(누르면 그 단지로)
     vis.slice(0, lv >= 5 ? 150 : 400).forEach(c0 => { const on = c0[4] === focusSeq, fp = on && focusPx && focusPx.seq === c0[4] ? focusPx : null;
       const c = fp ? Object.assign(c0.slice(), { 5: fp.s, 6: fp.a, 7: fp.g, 11: fp.h, 14: fp.j, 15: fp.jr }) : c0;  // 보고 있는 단지는 단지 화면에서 고른 평형으로
-      const g = c[7], v = jn ? c[14] : c[5], go = () => { nav(`#/c/${c[3]}/${encodeURIComponent(c[4])}`); };
+      const g = c[7], v = jn ? c[14] : c[5], pp = pk === "p", vs = x => pp ? ppaS(ppaOf(x, c[6])) : short(x), go = () => { nav(`#/c/${c[3]}/${encodeURIComponent(c[4])}`); };
       if (!v && on) return mapTag(`<b class="nt">${jn ? "전세 없음" : "거래 없음"}</b><span class="ar">${c[6]}㎡</span>`, c[0], c[1], go, "cpx ntk on");
       if (!v) return dotTag(c[0], c[1], `${c[2]} · 최근 1년 전세 거래 없음`, go, 0, "nj");  // 전세 보기: 전세 기록 없는 단지는 회색 점
-      if (!on && !room(c[0], c[1], lv <= 3 ? 96 : 66, lv <= 3 ? 48 : 36)) return dotTag(c[0], c[1], `${c[2]} · ${jn ? "전세 " : ""}${short(v)}`, go, !jn && c[11]);
+      if (!on && !room(c[0], c[1], lv <= 3 ? 96 : 66, lv <= 3 ? 48 : 36)) return dotTag(c[0], c[1], `${c[2]} · ${jn ? "전세 " : pp ? "평당 " : ""}${vs(v)}`, go, !jn && c[11]);
       const em = jn ? (c[15] ? `<em class="jr">${c[15]}%</em>` : "") : g != null && Math.abs(g) >= 0.5 ? `<em class="${g > 0 ? "u" : "d"}">${g > 0 ? "▲" : "▼"}${Math.abs(Math.round(g))}%</em>` : "";
-      mapTag(`${c[13] ? `<i class="dj" title="${esc(c[9])} 대장 단지">${CROWN}</i>` : ""}${!jn && c[11] ? `<i class="nh">신고가</i>` : ""}<b>${short(v)}</b><span class="ar">${c[6]}㎡${em}</span>${lv <= 3 ? `<span class="n">${esc(c[2])}${c[10] ? ` · ${c[10]}` : ""}</span>` : ""}`, c[0], c[1],
+      mapTag(`${c[13] ? `<i class="dj" title="${esc(c[9])} 대장 단지">${CROWN}</i>` : ""}${!jn && c[11] ? `<i class="nh">신고가</i>` : ""}<b>${vs(v)}</b><span class="ar">${pp ? "평당 · " : ""}${c[6]}㎡${em}</span>${lv <= 3 ? `<span class="n">${esc(c[2])}${c[10] ? ` · ${c[10]}` : ""}</span>` : ""}`, c[0], c[1],
         go, `cpx ${jn ? "jn" : ""} ${on ? "on" : ""}`).title = `${c[2]}${c[10] ? ` (${c[10]}년)` : ""}${jn && c[15] ? ` · 전세가율 ${c[15]}%` : ""}`; });
     if (!mf.p && !jn) rentals.forEach(k => {  // 최근 3년 매매 신고가 없는 단지: 가격 대신 '거래 없음'과 세대수 (자리가 남을 때만)
       if (!inB(k[3], k[4]) || (scope && scope.dong && k[2] !== scope.code)) return;  // 임대 단지도 '임대'로 함께 보인다
@@ -1453,7 +1453,10 @@ $("#mtool").querySelectorAll("button[data-m]").forEach(b => b.onclick = () => se
 /* 지도 조건(면적·세대수·준공): 지도 표시와 왼쪽 단지 목록에 같이 적용 */
 const mf = { a: "", h: 0, y: 0, p: "" }; let listRerender = null, bndOn = true;
 /* 매매가 ↔ 전세가: 지도 숫자·색 단계·가격대 조건·왼쪽 목록이 같이 바뀐다(기기에 기억) */
-let pk = "s"; try { pk = localStorage.getItem("mpk") === "j" ? "j" : "s"; } catch (e) {}
+let pk = "s"; try { pk = { j: "j", p: "p" }[localStorage.getItem("mpk")] || "s"; } catch (e) {}
+/* 평당가 보기: 사이트 다른 화면과 같은 기준 — 거래가 ÷ 전용면적(평), 만원 */
+const ppaOf = (v, a) => v && a ? v * 3.3058 / a : null;
+const ppaS = v => `${Math.round(v).toLocaleString()}만`;
 const jCut = () => (+meta.asof || 0) - 10000;  // 전세는 최근 1년 안 거래만 시세로 쓴다
 const cJv = c => c.jv && c.jv.dt >= jCut() ? c.jv.v : null;
 const cxOk = c => (pk !== "j" || c[14] || !mf.p) && mfOk(c[6], c[8], c[10], (pk === "j" ? c[14] : c[5]) || undefined);
@@ -2412,18 +2415,19 @@ async function viewMapHome(h) {
       </section>${srcFoot(["rt", "ka", "ad"])}`);
     let shown = 30;
     const render = () => {
-      const jn = pk === "j" && regionTab === "apt", val = c => jn ? cJv(c) : c.p.v;  // 전세 보기: 최근 1년 전세 있는 단지만
+      const jn = pk === "j" && regionTab === "apt", pp = pk === "p" && regionTab === "apt", val = c => jn ? cJv(c) : c.p.v;  // 전세 보기: 최근 1년 전세 있는 단지만
+      const ppv = c => ppaOf(c.p.v, c.p.a);  // 평당가 보기
       const src = (regionTab === "apt" ? L : sl.list.filter(c => !dong || c.d === dong)).filter(c => c.p && (!jn || cJv(c)));
       const q = $("#lq").value.trim().replace(/\s+/g, "");
       const rows = src.filter(c => (!q || c.n.replace(/\s+/g, "").includes(q)) && (regionTab !== "apt" || mfOk(c.p.a, c.hh, +c.y, val(c))));
-      $("#lhd").innerHTML = jn ? "84㎡(없으면 가까운 평형) 최근 1년 전세 보증금 · <b>%</b>는 전세가율(전세÷매매)" : "84㎡(없으면 가까운 평형) 최근 거래가";
+      $("#lhd").innerHTML = jn ? "84㎡(없으면 가까운 평형) 최근 1년 전세 보증금 · <b>%</b>는 전세가율(전세÷매매)" : pp ? "84㎡(없으면 가까운 평형) 최근 거래가의 <b>평당가</b> — 거래가 ÷ 전용면적(평)" : "84㎡(없으면 가까운 평형) 최근 거래가";
       const fl = [mf.a && { s: "60㎡ 이하", m: "60~85㎡", l: "85㎡ 초과" }[mf.a], mf.h && `${mf.h.toLocaleString()}세대+`, mf.y && (mf.y > 0 ? `${mf.y}년 이내` : "20년 넘음")].filter(Boolean);
       $("#mfn").textContent = fl.length ? ` · 지금 조건: ${fl.join(", ")} (${rows.length}곳)` : "";
-      rows.sort(regionSort === "price" ? (a, b) => val(b) - val(a) : regionSort === "date" ? (a, b) => b.p.dt - a.p.dt : regionSort === "chg" ? (a, b) => (b.g ?? -99) - (a.g ?? -99) : regionSort === "hh" ? (a, b) => (b.hh || 0) - (a.hh || 0) : regionSort === "new" ? (a, b) => (+b.y || 0) - (+a.y || 0) : (a, b) => b.c3 - a.c3 || b.n36 - a.n36);
+      rows.sort(regionSort === "price" ? (pp ? (a, b) => ppv(b) - ppv(a) : (a, b) => val(b) - val(a)) : regionSort === "date" ? (a, b) => b.p.dt - a.p.dt : regionSort === "chg" ? (a, b) => (b.g ?? -99) - (a.g ?? -99) : regionSort === "hh" ? (a, b) => (b.hh || 0) - (a.hh || 0) : regionSort === "new" ? (a, b) => (+b.y || 0) - (+a.y || 0) : (a, b) => b.c3 - a.c3 || b.n36 - a.n36);
       const pre = regionTab === "apt" ? "c" : "s";
       $("#cl").innerHTML = rows.slice(0, shown).map(c => { const d = String(jn ? c.jv.dt : c.p.dt); return `<a class="li" href="/${pre}/${a1}/${encodeURIComponent(c.s)}">
         <span class="nm"><b>${c.dj ? CROWN : ""}${esc(c.n)}</b><span>${dong ? "" : esc(c.d) + " · "}${c.y ? `${c.y}년 · ` : ""}${c.hh ? `${c.hh.toLocaleString()}세대 · ` : ""}3개월 ${c.c3}건</span></span>
-        <span class="pr num"><b>${jn ? `<small class="jt">전세</small>` : ""}${won(val(c))}</b><span class="sub2">${sqp(c.p.a)} · ${d.slice(2, 4)}.${d.slice(4, 6)}.${d.slice(6)} ${jn ? (c.jr ? `<em class="jr">${c.jr}%</em>` : "") : chg(c.g)}</span></span></a>`; }).join("") || `<div class="msg">조건에 맞는 단지가 없습니다.</div>`;
+        <span class="pr num"><b>${jn ? `<small class="jt">전세</small>` : pp ? `<small class="jt">평당</small>` : ""}${pp ? ppaS(ppv(c)) : won(val(c))}</b><span class="sub2">${sqp(c.p.a)} · ${d.slice(2, 4)}.${d.slice(4, 6)}.${d.slice(6)} ${jn ? (c.jr ? `<em class="jr">${c.jr}%</em>` : "") : chg(c.g)}</span></span></a>`; }).join("") || `<div class="msg">조건에 맞는 단지가 없습니다.</div>`;
       $("#more").style.display = shown < rows.length ? "block" : "none";
       pv.querySelectorAll("#rtab button").forEach(b => b.classList.toggle("on", b.dataset.k === regionTab));
     };
@@ -2532,9 +2536,8 @@ async function viewVs(arg) {
     const now = ok.filter(r => r[0] >= Q).map(r => r[3]), ago = ok.filter(r => r[0] >= shiftM(Q, -12) && r[0] < A).map(r => r[3]);
     const jsAll = x.rents.filter(r => !r[4] && typeOf(r[1]) === x.t), js = jsAll.filter(r => r[0] >= A).map(r => r[3]), sm = y1.length ? md(y1.map(r => r[3])) : null, jm = js.length ? md(js) : null;
     let jr = null; for (const k of [6, 12]) { const f = shiftM(meta.asof, -k), a = ok.filter(r => r[0] >= f).map(r => r[3]), b = jsAll.filter(r => r[0] >= f).map(r => r[3]); if (a.length >= 2 && b.length >= 2) { jr = Math.round(mdI(b) / mdI(a) * 100); break; } }
-    const area = y1.length ? md(y1.map(r => r[1])) : x.t;
     return { last, mx, n1: y1.length, g: now.length && ago.length ? Math.round((mdI(now) / mdI(ago) - 1) * 1000) / 10 : null, off: last && mx ? (last[3] / mx[3] - 1) * 100 : null,
-      ppa: sm ? Math.round(sm / (area / 3.3058)) : null, jm, jr, age: x.c.y ? nowYear() - +x.c.y : null }; });
+      ppa: last ? Math.round(ppaOf(last[3], x.t)) : null /* 평당가: 단지 화면·지도와 같은 기준(최근 거래가 ÷ 전용면적 평) */, jm, jr, age: x.c.y ? nowYear() - +x.c.y : null }; });
   const best = (k, hi) => { const v = met.map(m => m[k]).filter(v => v != null); if (v.length < 2) return null; return hi ? Math.max(...v) : Math.min(...v); };
   const cell = (i, k, txt, hi) => { const b = best(k, hi), v = met[i][k]; return `<td class="${b != null && v === b ? "vsb" : ""}">${txt}</td>`; };
   const pct = v => v == null ? "-" : `<span class="${v > 0 ? "up" : v < 0 ? "dn" : ""}">${v > 0 ? "+" : ""}${v.toFixed(1)}%</span>`;
@@ -2569,7 +2572,7 @@ async function viewVs(arg) {
     <section class="card"><div class="card-h"><h2>한눈에 비교</h2><span class="sub" style="margin:0">굵은 칸이 그 줄에서 가장 좋은 값</span></div>
       <div class="scroll"><table class="vst-t"><thead><tr><th></th>${all.map(x => `<th><span class="cmpdot" style="background:${x.col}"></span>${esc(x.lab)}</th>`).join("")}</tr></thead>
       <tbody>${rows.map(([h, f]) => `<tr><th>${h}</th>${all.map((_, i) => f(i)).join("")}</tr>`).join("")}</tbody></table></div>
-      <p class="sub" style="margin:8px 0 0;font-size:12px">1년 전보다 = 최근 3개월 중간값을 1년 전 같은 3개월과 비교 · 전세가율 = 최근 6개월(거래가 적으면 1년) 전세 중간값 ÷ 매매 중간값 · 평당가는 최근 1년 거래가 중간값을 전용면적 평으로 나눈 값 · '가장 좋은 값'은 상승률·전세가율·거래·세대수는 높은 쪽, 평당가는 낮은 쪽이에요</p></section>`
+      <p class="sub" style="margin:8px 0 0;font-size:12px">1년 전보다 = 최근 3개월 중간값을 1년 전 같은 3개월과 비교 · 전세가율 = 최근 6개월(거래가 적으면 1년) 전세 중간값 ÷ 매매 중간값 · 평당가는 최근 거래가를 전용면적 평으로 나눈 값(단지 화면·지도와 같은 기준) · '가장 좋은 값'은 상승률·전세가율·거래·세대수는 높은 쪽, 평당가는 낮은 쪽이에요</p></section>`
     : `<div class="vs-empty"><p>비교할 단지를 위에서 골라 주세요.</p><p class="sub">단지 화면의 <b>다른 단지와 비교</b>에서 <b>자세히 비교 ›</b>를 눌러도 여기로 와요.</p></div>`}
     ${srcFoot(["rt", "bd", "ka"])}`);
   const add = s => { if (vsSel.length >= VS_MAX || vsSel.some(x => x.s === s)) return; vsSel.push({ s, g: codeOf[s] || s.split("-")[0], t: 0 }); nav("#" + vsPath(), 1); };
@@ -2688,7 +2691,7 @@ async function viewComplex(code, seq, wantType, kind) {
     else $("#hero").innerHTML = pkSeg + (last ? `<span class="lbl">전용 ${sub ? sub.toFixed(2) : type}㎡${ahE ? ` · 공급 ${ahE[1].toFixed(2)}㎡(${Math.round(ahE[1] / 3.3058)}평)` : ""} 최근 실거래</span>
       <div class="price num">${won(last[3])}</div><div class="meta">${ymd(last[0])} 계약 · ${last[2]}층${last[5] ? " · 직거래" : ""}</div>
       <div class="pills"><span class="pill">1년 전보다 ${g == null ? "<b>-</b>" : chg(g)}</span><span class="pill">최고가 대비 ${offHigh == null ? "<b>-</b>" : offHigh > -0.05 ? `<b style="color:var(--up)">최고가</b>` : chg(offHigh)}</span>
-      ${vsSale != null ? `<span class="pill">${isS ? `최고 분양가 대비 <b class="num">${last[3] - ahE[2] >= 0 ? "+" : "−"}${won(Math.abs(last[3] - ahE[2]))}</b>` : "분양가 대비"} ${chg(vsSale)}</span>` : ""}<span class="pill">평당 <b class="num">${myPPA ? Math.round(myPPA).toLocaleString() + "만" : "-"}</b></span>${jr ? `<span class="pill">전세가율 <b class="num">${jr}%</b></span>` : ""}</div>`
+      ${vsSale != null ? `<span class="pill">${isS ? `최고 분양가 대비 <b class="num">${last[3] - ahE[2] >= 0 ? "+" : "−"}${won(Math.abs(last[3] - ahE[2]))}</b>` : "분양가 대비"} ${chg(vsSale)}</span>` : ""}<span class="pill" title="위 최근 실거래가 ÷ 전용면적(평) — 지도·목록의 평당가와 같은 기준">평당 <b class="num">${last && +type ? ppaS(ppaOf(last[3], +type)) : "-"}</b></span>${jr ? `<span class="pill">전세가율 <b class="num">${jr}%</b></span>` : ""}</div>`
       : `<span class="lbl">이 면적은 최근 3년간 정상 거래가 없습니다.</span>`);
     $("#hero").querySelectorAll("[data-pk]").forEach(b => b.onclick = () => { if (b.dataset.pk !== pk) { setPk(b.dataset.pk); draw(); } });
     const fpx = { seq, a: type, s: last ? last[3] : null, g, h: last && last === hiSet.top && last[0] >= shiftM(meta.asof, -3) ? 1 : 0, j: lastJ0 && lastJ0[0] >= jCut() ? lastJ0[3] : null, jr };

@@ -1161,8 +1161,9 @@ def main():
     def agg(rows):
         p84 = [r[5] for r in rows if 84 <= r[6] < 86]
         j84 = [r[14] for r in rows if 84 <= r[6] < 86 and r[14]]
+        ppa = [round(r[5] * 3.3058 / r[6]) for r in rows if r[5] and r[6]]  # 평당가(만원) = 단지 최근 거래가 ÷ 전용면적(평) — 사이트 다른 화면과 같은 기준
         return [round(statistics.median([r[0] for r in rows]), 5), round(statistics.median([r[1] for r in rows]), 5), len(rows),
-                median(p84) if len(p84) >= 3 else None, median(j84) if len(j84) >= 3 else None]
+                median(p84) if len(p84) >= 3 else None, median(j84) if len(j84) >= 3 else None, median(ppa) if len(ppa) >= 3 else None]
     by_r, by_d = defaultdict(list), defaultdict(list)
     with open(os.path.join(DATA, "regions.json"), encoding="utf-8") as f:
         sido_of = {x["code"]: x["sido"] for x in json.load(f)}
