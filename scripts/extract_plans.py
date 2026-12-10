@@ -87,7 +87,7 @@ def main():
     os.makedirs(OUT, exist_ok=True); os.makedirs(REV, exist_ok=True)
     idx_p = os.path.join(OUT, "index.json")
     idx = json.load(open(idx_p, encoding="utf-8")) if os.path.exists(idx_p) else {}
-    cut = (dt.date.today() - dt.timedelta(days=400)).strftime("%Y.%m.%d")
+    cut = (dt.date.today() - dt.timedelta(days=560)).strftime("%Y.%m.%d")  # 공고 목록(약 1년 반)과 같은 범위
     rows = [r for r in csv.DictReader(open(os.path.join(ROOT, "data", "lh_notice.csv"), encoding="utf-8"))
             if ((r["PAN_ID"] == ONLY) if ONLY else (r["PAN_NT_ST_DT"] >= cut and r["PAN_ID"] not in idx and "정정" not in r["PAN_NM"]))]
     rows.sort(key=lambda r: r["PAN_NT_ST_DT"], reverse=True)
