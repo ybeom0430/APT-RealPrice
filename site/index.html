@@ -1999,7 +1999,7 @@ function openRegPick(cur, regOf, items, done, pend) {
   place();
 }
 let homeSmall = (() => { try { return localStorage.getItem("hmSmall") === "1"; } catch (e) { return false; } })();
-let homeTop = "busy", homeBand = "", homeReg = (() => { try { return localStorage.getItem("hmReg") || ""; } catch (e) { return ""; } })();  // 지역: "" | "s:서울" | 시군구 코드
+let homeTop = "jump", homeBand = "", homeReg = (() => { try { return localStorage.getItem("hmReg") || ""; } catch (e) { return ""; } })();  // 지역: "" | "s:서울" | 시군구 코드
 /* 가격대: 20~30대가 많이 보는 기준 — 6억(보금자리론 등 대출 기준선), 12억 */
 const BANDS = [["", "전체"], ["a", "6억 이하"], ["b", "6~12억"], ["c", "12억 초과"]];
 const inBand = (v, b) => !b || (b === "a" ? v <= 60000 : b === "b" ? v > 60000 && v <= 120000 : v > 120000);
