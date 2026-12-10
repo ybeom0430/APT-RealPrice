@@ -521,6 +521,13 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
 .mv-sp{display:flex;align-items:flex-end;gap:4px;height:40px;margin-top:4px} .mv-sp span{width:16px;background:color-mix(in srgb,var(--card) 55%,var(--teal-dk));border-radius:3px 3px 0 0} .mv-sp span:last-child{background:var(--teal-dk)}
 .mvm{margin:0 0 6px} .mv-n{color:var(--ink3);font-size:12px} .mv-b{display:flex;gap:8px;flex-wrap:wrap;padding:0 2px 12px}
 @media (min-width:1024px){.calwrap{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:36px;align-items:start} .calwrap .cal-day{border-top:0;margin-top:0;padding-top:4px} .mvl{max-width:760px}}
+.mv summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"nm r ar" "pq pq pq";column-gap:10px;row-gap:3px}
+.mv summary .nm{grid-area:nm} .mv summary .r{grid-area:r} .mv summary::after{grid-area:ar} .mv-p{display:none} .mv-q{grid-area:pq;font-size:12.5px;color:var(--ink2)} .mv-q:empty{display:none}
+.mv-q small,.mv-p small{color:var(--ink3);font-size:12px;margin-right:6px} .mv-q b{font-weight:700} .mv-q .up,.mv ul .up{color:var(--up)} .mv-q .dn,.mv ul .dn{color:var(--down)}
+@media (min-width:1024px){.mvl{max-width:none} .mv summary{grid-template-columns:minmax(0,1fr) 150px 230px 100px 16px;grid-template-areas:"nm p pq r ar";align-items:center;padding:14px 4px}
+  .mv summary .nm b{font-size:16px} .mv summary small{font-size:13px} .mv-p{display:block;grid-area:p;text-align:right;font-size:14.5px;font-weight:600} .mv-p small{display:none}
+  .mv-q{text-align:right;font-size:14px} .mv-q small{display:block;margin:0} .mv-q:empty{display:block} .mv summary .r{font-size:14px} .mv summary .r b{font-size:16px} .mv ul{font-size:14.5px;padding-left:4px} .mvh{display:grid!important}}
+.mvh{display:none;grid-template-columns:minmax(0,1fr) 150px 230px 100px 16px;column-gap:10px;padding:8px 4px;font-size:12.5px;color:var(--ink3);border-bottom:1px solid var(--line)} .mvh span:not(:first-child){text-align:right}
 /* 검색엔진용 미리 그린 내용 (functions-lib/seo.js) — 화면이 그려지기 전 잠깐 보임 */
 .seo{padding:20px 18px;line-height:1.6;word-break:keep-all} .seo h1{font-size:22px;margin:6px 0 2px} .seo h2{font-size:16px;margin:22px 0 6px} .seo p{color:var(--ink2);margin:0 0 10px} .seo-path{font-size:13px} .seo a{color:inherit} .seo dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:14px 0} .seo dt{color:var(--ink2)} .seo dd{margin:0;font-weight:600} .seo ul{padding-left:18px;margin:0} .seo li{margin:3px 0}
 .nf{text-align:center;padding:72px 16px 40px} .nf h1{font-size:24px;margin:18px 0 8px} .nf p{color:var(--ink2);line-height:1.6;margin:0 0 22px}
@@ -1770,7 +1777,7 @@ async function viewApply(no) {
     <p class="facts sm">${[x.bc ? `시공 ${esc(x.bc)}` : "", x.by ? `시행 ${esc(x.by)}` : "", ...(L.lh ? [`<a href="${esc(L.lh)}" target="_blank" rel="noopener">${L.lhT}</a>`, `<a href="${esc(x.url)}" target="_blank" rel="noopener">청약홈 게재본 ↗</a>`] : [`<a href="${esc(x.url)}" target="_blank" rel="noopener">청약홈 공고 ↗</a>`]), L.hp ? `<a href="${esc(L.hp)}" target="_blank" rel="noopener">분양 홈페이지 ↗</a>` : ""].filter(Boolean).map(v => `<span>${v}</span>`).join("<i></i>")}</p>
     <div class="hero"><span class="lbl">지금 단계 · 신청: <b style="color:var(--ink)">${(CH[x.ch] || CH["청약홈"])[0]}</b>${L.lh ? ` <a href="${esc(L.lh)}" target="_blank" rel="noopener" style="color:var(--teal-dk)">${x.lu ? "이 공고 신청하러 가기" : "신청하러 가기"} ↗</a>` : x.ch === "청약홈" || x.ch === "민간임대" ? ` <a href="https://www.applyhome.co.kr" target="_blank" rel="noopener" style="color:var(--teal-dk)">applyhome.co.kr ↗</a>` : " (공고문에서 신청처 확인)"}</span><div class="price" style="font-size:30px">${stName(x)}</div>
       <div class="tl">${steps.map(([k, v]) => { const d = v.slice(0, 10), past = d < today; return `<div class="${past ? "past" : ""}"><span>${k}</span><b class="num">${v.replace(/-/g, ".")}</b></div>`; }).join("")}</div></div>
-    ${p84 && near && !x.rent && !oldAp ? `<div class="brief"><h3>주변 새 아파트와 비교</h3><ul><li>이 단지 84㎡ 최고 분양가는 <b>${won(p84)}</b>이에요. ${esc(reg.name)}에서 ${near.y0}년 이후 준공한 아파트 ${near.n}곳의 84㎡ 최근 거래가 중간값은 <b>${won(Math.round(near.v))}</b>로, 분양가가 <b class="${p84 > near.v ? "up" : "dn"}">${Math.abs((p84 / near.v - 1) * 100).toFixed(0)}% ${p84 > near.v ? "높아요" : "낮아요"}</b>.</li><li>입지·브랜드·입주 시기가 달라 단순 비교는 참고용이에요. 단지별 시세는 <a href="/r/${reg.code}">${esc(reg.name)} 단지 목록</a>에서 볼 수 있어요.</li></ul></div>` : ""}
+    ${p84 && near && !x.rent && !oldAp ? `<div class="brief"><h3>주변 새 아파트와 비교</h3><ul><li>이 단지 84㎡ 최고 분양가는 <b>${won(p84)}</b>이에요. ${esc(reg.name)}에서 ${near.y0}년 이후 준공한 아파트 ${near.n}곳의 84㎡ 최근 거래가 중간값은 <b>${won(Math.round(near.v))}</b>로, 분양가가 <b class="${p84 > near.v ? "up" : "dn"}">${Math.abs((p84 / near.v - 1) * 100).toFixed(0)}% ${p84 > near.v ? "높아요" : "낮아요"}</b>.</li>${pqLine(x)}<li>입지·브랜드·입주 시기가 달라 단순 비교는 참고용이에요. 단지별 시세는 <a href="/r/${reg.code}">${esc(reg.name)} 단지 목록</a>에서 볼 수 있어요.</li></ul></div>` : ""}
     ${(() => { const ms = x.m.filter(m => m.g || m.s), G = ms.reduce((a, m) => a + (m.g || 0), 0), Q1 = ms.reduce((a, m) => a + (m.q1 || 0), 0), Q2 = ms.reduce((a, m) => a + (m.q2 || 0), 0),
         S = ms.reduce((a, m) => a + (m.s || 0), 0), SQ = ms.reduce((a, m) => a + (m.sq || 0), 0), hasG = ms.some(m => m.q1 != null);
       if (!ms.length) return `<section class="card"><div class="card-h"><h2>청약 경쟁률</h2></div><p class="sub" style="margin:0">${x.st === "청약 예정" ? "청약 접수가 끝나면 경쟁률이 나와요." : "청약홈 경쟁률 자료에 이 공고가 아직 없어요."}</p></section>`;
@@ -1843,7 +1850,7 @@ async function viewIpju() {
       <p class="sub">앞으로 3개월 안에 입주하는 아파트와 동네 전세 흐름</p>
       <div class="chips" style="margin-top:12px" id="isd">${sds.map(sd => `<button class="chip ${sd === ipSido ? "on" : ""}" data-s="${sd}">${sd === "전체" ? "전국" : sd}</button>`).join("")}</div>
       <section class="card" id="bl">${moveHtml(L)}</section>
-      <p class="foot">입주 예정은 모집공고에 적힌 달까지만 공개돼요(날짜는 단지가 따로 알려요). 실제 입주는 늦어질 수 있어요. 전세 중간값은 국토교통부 전월세 신고 자료(84㎡, 월세 없는 전세, 월 3건 이상)예요.</p>${srcFoot(["ap", "rt"])}`);
+      <p class="foot">입주 예정은 모집공고에 적힌 달까지만 공개돼요(날짜는 단지가 따로 알려요). 실제 입주는 늦어질 수 있어요. 분양가는 모집공고의 주택형별 최고 금액(발코니 확장·옵션 제외)이고, 분양권 가격은 같은 단지·같은 주택형으로 확실히 맞춰진 거래만 보여 줘요(이름·면적·동이 애매하면 빼요). 전세 중간값은 국토교통부 전월세 신고 자료(84㎡, 월세 없는 전세, 월 3건 이상)예요.</p>${srcFoot(["ap", "rt"])}`);
     $("#isd").querySelectorAll("button").forEach(b => b.onclick = () => { ipSido = b.dataset.s; draw(); });
     $("#bl").querySelectorAll("[data-mvm]").forEach(b => b.onclick = () => { bunMv = b.dataset.mvm; draw(); });
   };
@@ -1885,6 +1892,12 @@ function calHtml(L) {
     ${next ? `<button class="tomap ghost cal-nx" data-day="${next}">다음 청약 접수 ${+next.slice(5, 7)}.${+next.slice(8)} ›</button>` : ""}</div></div>`;
 }
 
+/* 분양권 실거래 vs 분양가 (build_site pq = [전용, 그 주택형 최고 분양가, 최근 거래 중간값, 건수, 기간 개월, 마지막 거래일]) */
+const pqDiff = x => x.pq ? x.pq[2] - x.pq[1] : 0;
+const pqShort = x => { if (!x.pq) return ""; const d = pqDiff(x), cls = d > 0 ? "up" : d < 0 ? "dn" : "";
+  return `<small>분양권 ${Math.floor(x.pq[0])}㎡ ${wonS(x.pq[2])}</small><b class="${cls}">${d === 0 ? "분양가와 같음" : `분양가 ${d > 0 ? "+" : "−"}${won(Math.abs(d))}`}</b>`; };
+const pqLine = x => { if (!x.pq) return ""; const [ex, p, v, n, mon, last] = x.pq, d = v - p, ls = String(last);
+  return `<li>분양권 실거래 (전용 ${ex}㎡) 최근 ${mon}개월 ${n}건 중간값 <b>${won(v)}</b> — 이 주택형 최고 분양가 ${won(p)}보다 <b class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d === 0 ? "같아요" : `${won(Math.abs(d))} ${d > 0 ? "높아요" : "낮아요"}`}</b> <small class="mv-n">마지막 거래 ${+ls.slice(4, 6)}.${+ls.slice(6)}</small></li>`; };
 /* 입주 예정: 이번 달부터 3개월(이번 달 + 다음 2달) 안에 입주하는 단지. 한 줄씩, 누르면 동네 전세 흐름 */
 /* 지역을 "충북 청주 흥덕구"·"경기 수원 장안구"처럼 (구만 쓰면 어느 도시인지 모름) */
 const placeOf = r => { const n = rName(r); return `${r.sido} ${r.city ? r.city + " " : r.sido === "경기" && /구$/.test(n) && r.name.length > 2 ? r.name.slice(0, 2) + " " : ""}${n}`; };
@@ -1905,9 +1918,10 @@ function moveHtml(L) {
   const sumHH = A => A.reduce((s, x) => s + (x.hh || 0), 0);
   const tabsM = `<div class="chips mvm">${Ms.map(ym => `<button class="chip ${ym === bunMv ? "on" : ""}" data-mvm="${ym}">${+ym.slice(4)}월 입주 <small>${byM[ym].length}곳 · ${sumHH(byM[ym]).toLocaleString()}세대</small></button>`).join("")}</div>`;
   return tabsM + [bunMv].map(ym => { const A = byM[ym].sort((a, b) => (b.hh || 0) - (a.hh || 0));
-    return `<div class="mvl">${A.map(x => { const reg = byCode[x.g], same = regHH[x.mv + "|" + x.g] || 0;
-      return `<details class="mv"><summary><span class="nm"><b>${esc(x.n)}</b><small>${reg ? esc(placeOf(reg)) : esc(x.sido)}</small></span><span class="r num"><b>${(x.hh || 0).toLocaleString()}</b>세대</span></summary>
-        <ul>${reg && same > (x.hh || 0) ? `<li>같은 달 ${esc(rName(reg))} 입주 합계 <b>${same.toLocaleString()}세대</b></li>` : ""}${jline(reg)}</ul>
+    return `<div class="mvh"><span>단지</span><span>분양가</span><span>분양권 실거래 · 분양가 대비</span><span>세대수</span><span></span></div><div class="mvl">${A.map(x => { const reg = byCode[x.g], same = regHH[x.mv + "|" + x.g] || 0;
+      const pr = priceRange(x.m || []), q = pqShort(x);
+      return `<details class="mv"><summary><span class="nm"><b>${esc(x.n)}</b><small>${reg ? esc(placeOf(reg)) : esc(x.sido)}</small></span><span class="mv-p num">${pr ? `<small>분양가</small>${pr}` : ""}</span><span class="mv-q">${q}</span><span class="r num"><b>${(x.hh || 0).toLocaleString()}</b>세대</span></summary>
+        <ul>${pqLine(x)}${reg && same > (x.hh || 0) ? `<li>같은 달 ${esc(rName(reg))} 입주 합계 <b>${same.toLocaleString()}세대</b></li>` : ""}${jline(reg)}</ul>
         <div class="mv-b"><a class="tomap ghost" href="/a/${x.no}">분양 정보 ›</a>${reg ? `<a class="tomap ghost" href="/m/${reg.code}">${esc(rName(reg))} 시세 흐름 ›</a>` : ""}</div></details>`; }).join("")}</div>`; }).join("");
 }
 

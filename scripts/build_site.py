@@ -926,6 +926,73 @@ def link_lh(items):
             x["lu"] = best[0][2]
 
 
+def silv_match(x, groups):
+    """분양 공고 x 와 같은 단지의 분양권 묶음 하나를 찾는다 — 엄격하게, 애매하면 None.
+    1) 분양권 거래의 전용면적이 거의 다(80% 이상) 공고 주택형 면적(±0.06㎡)과 맞을 것 (차수·다른 단지 걸러짐)
+    2) 그리고 동 이름이 공고 주소에 있거나, 단지명이 꽤 닮았을 것
+    3) 후보가 둘 이상이면 점수 차가 뚜렷할 때만"""
+    exs = [m["ex"] for m in x.get("m") or [] if m.get("ex")]
+    if not exs:
+        return None
+    k = re.sub(r"\(.*?\)|\s|아파트|단지", "", x.get("n") or "")
+    norm = lambda n: re.sub(r"\(.*?\)|\s|아파트|단지", "", n or "")
+    merged = {}  # 띄어쓰기만 다른 같은 단지(예: '연희공원호반써밋파크에디션' · '연희공원 호반써밋 파크에디션')는 합친다
+    for g in sorted(groups.values(), key=lambda g: -len(norm(g["n"]))):
+        gk = norm(g["n"])  # 같은 동에서 앞에 지역 이름만 더 붙은 이름이면 같은 단지('인천 연희공원…' = '연희공원…'). 뒤에 붙는 '2차' 등은 다른 단지
+        same = next((key for key, v in merged.items() if v["d"] == g["d"] and gk and key.endswith(gk)), gk)
+        m = merged.setdefault(same, {"n": g["n"], "d": g["d"], "key": same, "rows": []})
+        m["rows"] += [r for r in g["rows"] if r[6] != "입"]
+    cands = []
+    for gk, g in merged.items():
+        rows = g["rows"]
+        if not rows:
+            continue
+        fit = sum(1 for r in rows if any(abs(r[1] - e) <= 0.06 for e in exs)) / len(rows)  # 거래 건수 기준
+        if fit < 0.8:
+            continue
+        sim = difflib.SequenceMatcher(None, gk, k).ratio()
+        dong = bool(g["d"]) and g["d"] in (x.get("a") or "")
+        if not (dong or sim >= 0.6):
+            continue
+        g["rows"] = sorted(rows)
+        cands.append((fit + sim + (0.5 if dong else 0), g))
+    cands.sort(key=lambda c: -c[0])
+    if not cands or (len(cands) > 1 and cands[0][0] - cands[1][0] < 0.3):
+        return None
+    return cands[0][1]
+
+
+def link_silv(apply, silv_by, asof):
+    """분양 공고에 분양권 실거래를 붙인다: 주택형마다 최근 3개월(없으면 6개월) 거래 중간값 vs 그 주택형 최고 분양가.
+    pq = [전용, 최고 분양가, 거래 중간값, 건수, 기간(개월), 마지막 거래일] — 거래가 가장 많은 주택형 하나"""
+    used = {}
+    for x in apply:
+        if x.get("rent") or x.get("st") not in ("분양 완료", "계약 중", "계약 예정"):
+            continue
+        g = silv_match(x, silv_by.get(x.get("g")) or {})
+        if not g:
+            continue
+        best = None
+        for mon in (3, 6):
+            cut = int((asof - dt.timedelta(days=mon * 30)).strftime("%Y%m%d"))
+            rows = [r for r in g["rows"] if not r[4] and r[0] >= cut]
+            for m in x["m"]:
+                if not m.get("p") or not m.get("ex"):
+                    continue
+                rr = [r for r in rows if abs(r[1] - m["ex"]) <= 0.06]
+                if len(rr) >= 2 and (best is None or len(rr) > best[3]):
+                    best = [m["ex"], m["p"], median([r[3] for r in rr]), len(rr), mon, rr[-1][0]]
+            if best:
+                break
+        if best:
+            x["pq"] = best
+            used.setdefault((x.get("g"), g["d"], g["key"]), []).append(x)
+    for xs in used.values():  # 분양권 묶음 하나에 공고 여러 개(차수가 같은 이름으로 신고된 경우 등)가 걸리면 어느 쪽 거래인지 몰라 모두 뺀다
+        if len({(re.sub(r"\s|[()]|본청약|사전청약|잔여세대|무순위", "", y["n"]), y["pq"][1]) for y in xs}) > 1:  # 띄어쓰기만 다른 같은 공고(무순위 등)는 같은 것으로. 분양가가 다르면 다른 차수
+            for y in xs:
+                y.pop("pq", None)
+
+
 def build_apply(regions, dongs, asof):
     """청약홈 공고 → 분양 중·예정 목록 (화면용). 최근 1년 공고 + 계약이 아직 안 끝난 공고."""
     pp, mp = os.path.join(DATA, "applyhome_pblanc.csv"), os.path.join(DATA, "applyhome_mdl.csv")
@@ -1070,6 +1137,7 @@ def main():
     sido_p84 = defaultdict(lambda: [[] for _ in range(36)])  # 시·도별 월 84㎡ 거래가(취소·시세 제외 거래 빼고)
 
     region_out = []
+    silv_by = {}  # 지역별 분양권 묶음 — 분양 공고와 맞춰 웃돈 보기
     new84 = {}  # 지역별 최근 7년 안 준공 단지의 84㎡ 최근 거래가 — 분양가와 비교용
     n_rent = 0
     map_cx = []
@@ -1105,6 +1173,7 @@ def main():
         dump(os.path.join(OUT, "r", f"{code}.json"), {seq: rents[seq] for seq in rents if seq in tr})
         n_rent += sum(len(v) for v in rents.values())
         silv = load_silv(code)
+        silv_by[code] = silv
         s_list = []
         for k, g in silv.items():
             sm = summarize(k, {"aptNm": g["n"], "umdNm": g["d"], "jibun": g["j"]}, g["rows"], cut3m, asof_n)
@@ -1233,6 +1302,7 @@ def main():
         "dg": [[k[0], k[1]] + agg(v) for k, v in by_d.items() if len(v) >= 2]})
     dongs = {code: {c.get("umdNm", "").split()[-1] for c in per_region[code][0].values() if c.get("umdNm")} for code in per_region}
     apply = build_apply(regions, dongs, asof_today())
+    link_silv(apply, silv_by, asof)
     for x in apply:  # 분양가 vs 주변 새 아파트 시세 (단지 화면 '주변 새 아파트와 비교'와 같은 기준)
         p84 = [m["p"] for m in x.get("m") or [] if m.get("p") and math.floor(m.get("ex") or 0) == 84]
         v = new84.get(x.get("g")) or []
