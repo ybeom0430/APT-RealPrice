@@ -100,6 +100,33 @@ export function sidoPage(sd, regions) {
   return { rules: head({ title, desc, url, ld: crumbs([["집도장", "/"], [sd, `/m/s/${encodeURIComponent(sd)}`]]) }), body };
 }
 
+/* 청약 공고 화면: 일정·분양가·세대수·주택형 표 (data/a/{번호}.json) */
+const md = d => d ? `${+d.slice(5, 7)}.${+d.slice(8, 10)}` : "";
+const wonS = v => v >= 10000 ? `${(v / 10000).toFixed(2).replace(/0$/, "").replace(/\.0$/, "")}억` : `${v.toLocaleString("ko-KR")}만`;
+export function applyPage(x, regions) {
+  if (!x || !x.no) return null;
+  const r = regions.find(y => y.code === x.g), where = r ? fullName(r, regions) : (x.sido || ""), url = `${BASE}/a/${encodeURIComponent(x.no)}`;
+  const ps = (x.m || []).map(m => m.p).filter(Boolean), range = ps.length ? (Math.min(...ps) === Math.max(...ps) ? wonS(ps[0]) : `${wonS(Math.min(...ps))}~${wonS(Math.max(...ps))}`) : "";
+  const steps = [["특별공급", x.sp, x.sp], ["청약 접수", x.rb || x.sp, x.re], ["당첨자 발표", x.pz, x.pz], ["계약", x.cb, x.ce]].filter(z => z[1]);
+  const span = z => `${z[1].replace(/-/g, ".")}${z[2] && z[2] !== z[1] ? " ~ " + z[2].replace(/-/g, ".") : ""}`;
+  const nv = x.nv ? (() => { const d = (x.nv[0] / x.nv[1] - 1) * 100; return Math.abs(d) < 3 ? "주변 새 아파트 시세와 비슷" : `주변 새 아파트보다 ${Math.abs(d).toFixed(0)}% ${d < 0 ? "낮음" : "높음"}`; })() : "";
+  const mv = x.mv ? `${x.mv.slice(0, 4)}.${x.mv.slice(4, 6)}` : "";
+  const title = `${x.n} 분양가·청약 일정 · 집도장`;
+  const desc = [`${x.n}(${where}) ${x.st}.`, steps.length ? steps.map(z => `${z[0]} ${md(z[1])}${z[2] && z[2] !== z[1] ? "~" + md(z[2]) : ""}`).join(", ") + "." : "",
+    range ? `분양가 ${range}.` : "", nv ? `84㎡ ${nv}.` : "", x.hh ? `${x.hh.toLocaleString("ko-KR")}세대${mv ? `, ${mv} 입주 예정` : ""}.` : ""].filter(Boolean).join(" ");
+  const facts = [["지금 단계", x.st], ...steps.map(z => [z[0], span(z)]), ["분양가", range], ["84㎡ 분양가 비교", nv], ["공급 세대", x.hh ? `${x.hh.toLocaleString("ko-KR")}세대` : ""],
+    ["입주 예정", mv], ["시공", x.bc], ["시행", x.by], ["위치", x.a]].filter(f => f[1]);
+  const rows = (x.m || []).filter(m => m.ty).slice(0, 30);
+  const body = `<div class="pv seo"><article>
+<p class="seo-path"><a href="/">집도장</a> › <a href="/bunyang">청약</a>${r ? ` › <a href="/m/${r.code}">${esc(where)}</a>` : ""}</p>
+<h1>${esc(x.n)} 분양가·청약 일정</h1><p>${esc(where)}</p>
+<dl>${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+${rows.length ? `<h2>주택형별 분양가</h2><ul>${rows.map(m => `<li>${esc(m.ty)} · 전용 ${m.ex}㎡${m.n ? ` · ${m.n}세대` : ""}${m.p ? ` · 최고 ${esc(wonS(m.p))}` : ""}</li>`).join("")}</ul>` : ""}
+<p>자료: 한국부동산원 청약홈 모집공고. 자격과 일정은 꼭 모집공고문에서 확인해 주세요. 달력·경쟁률·주변 시세 비교는 잠시 뒤 이 화면에 그려져요.</p>
+</article></div>`;
+  return { rules: head({ title, desc, url, ld: crumbs([["집도장", "/"], ["청약", "/bunyang"], [x.n, `/a/${encodeURIComponent(x.no)}`]]) }), body };
+}
+
 /* Cloudflare 쪽: 원래 화면을 받아 위 내용을 끼워 넣는다 */
 async function getJSON(env, req, path) {
   const res = await env.ASSETS.fetch(new URL(path, req.url));

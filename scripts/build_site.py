@@ -1309,6 +1309,12 @@ def main():
         if p84 and len(v) >= 3 and not x.get("rent"):
             x["nv"] = [max(p84), median(v), len(v)]
     dump(os.path.join(OUT, "apply.json"), {"asof": asof_today().strftime("%Y%m%d"), "items": apply})
+    os.makedirs(os.path.join(OUT, "a"), exist_ok=True)  # 공고 하나씩 — 검색엔진용 미리 그린 화면(functions/a)이 가볍게 읽도록
+    for f in glob.glob(os.path.join(OUT, "a", "*.json")):
+        os.remove(f)
+    for x in apply:
+        if re.fullmatch(r"[0-9A-Za-z_-]+", str(x.get("no") or "")):
+            dump(os.path.join(OUT, "a", f"{x['no']}.json"), x)
     print(f"분양 목록 {len(apply)}건 (진행 중 {sum(x['st'] != '분양 완료' for x in apply)}건, 지역 못 찾음 {sum(not x['g'] for x in apply)}건)")
     # 동 범위(scripts/build_bnd.py 결과)를 그대로 화면용으로 복사
     bsrc, bdst = os.path.join(DATA, "bnd"), os.path.join(OUT, "bnd")
@@ -1386,10 +1392,10 @@ def main():
                                           "trades": sum(len(v) for k, v in all_trades.items() if codes[k] not in local),
                                           "complexes": sum(1 for k in all_trades if codes[k] not in local), "rents": n_rent})
     print(f"기준일 {asof}, 단지 {len(all_trades)}, 최근목록 {len(recent)} ({mode})")
-    write_sitemap(search, regions, asof_n)
+    write_sitemap(search, regions, asof_n, apply)
 
 
-def write_sitemap(search, regions, asof_n):
+def write_sitemap(search, regions, asof_n, apply=None):
     """구글·네이버에 알릴 주소 목록: 메뉴 화면 + 시·도 + 시·군·구 + 단지(한 단지 = 한 주소, 화면의 대표 주소와 같게)"""
     from urllib.parse import quote
     base = "https://jipdojang.pages.dev"
@@ -1397,6 +1403,7 @@ def write_sitemap(search, regions, asof_n):
     urls = [("/", "1.0"), ("/map", "0.8"), ("/bunyang", "0.8"), ("/ipju", "0.8"), ("/rank", "0.7"), ("/trend", "0.7")]
     urls += [(f"/m/s/{quote(sd)}", "0.6") for sd in dict.fromkeys(r["sido"] for r in regions)]
     urls += [(f"/m/{r['code']}", "0.6") for r in regions]
+    urls += [(f"/a/{x['no']}", "0.6") for x in (apply or []) if re.fullmatch(r"[0-9A-Za-z_-]+", str(x.get("no") or ""))]
     urls += [(f"/c/{x[3]}/{quote(x[0])}", "0.5") for x in search if x[0] and x[3]]
     urls = urls[:50000]  # 한 파일 한도
     lm = f"<lastmod>{day}</lastmod>" if day else ""

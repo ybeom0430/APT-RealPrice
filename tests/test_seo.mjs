@@ -1,6 +1,6 @@
 // 검색엔진용 미리 그린 화면(functions-lib/seo.js) 시험 — 작은 가짜 자료로
 import assert from "node:assert/strict";
-import { complexPage, regionPage, sidoPage, fullName, won } from "../functions-lib/seo.js";
+import { complexPage, regionPage, sidoPage, applyPage, fullName, won } from "../functions-lib/seo.js";
 const R = [
   { code: "41463", sido: "경기", name: "용인기흥" }, { code: "41465", sido: "경기", name: "용인수지" },
   { code: "41390", sido: "경기", name: "시흥" }, { code: "41820", sido: "경기", name: "가평" },
@@ -24,4 +24,9 @@ assert.equal(complexPage("99999", "41463-59", L, R), null);
 assert.ok(regionPage("41463", L, R).body.includes("경기 용인시 기흥구 아파트 2개 단지"));
 assert.ok(sidoPage("충북", R).body.includes('href="/m/43111"'));
 assert.equal(sidoPage("없는도", R), null);
+const ap = applyPage({ no: "2026000611", n: "병점<복합>", g: "41463", sido: "경기", st: "청약 중", sp: "2026-12-07", rb: "2026-12-07", re: "2026-12-10", pz: "2026-12-23",
+  hh: 726, mv: "203006", m: [{ ty: "84.9A", ex: 84.9, n: 10, p: 69218 }, { ty: "59A", ex: 59, n: 5, p: 50089 }], nv: [69218, 85000, 9] }, R);
+assert.ok(ap.body.includes("병점&lt;복합&gt; 분양가·청약 일정</h1>"));
+assert.ok(ap.body.includes("5.01억~6.92억") && ap.body.includes("19% 낮음") && ap.body.includes("12.10"));
+assert.equal(applyPage(null, R), null);
 console.log("검색엔진용 화면 시험 통과");

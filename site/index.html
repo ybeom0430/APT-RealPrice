@@ -1758,7 +1758,7 @@ async function viewApply(no) {
   if (!x) { show(`<div class="msg">공고를 찾을 수 없어요. <a href="/">처음으로</a></div>`); return; }
   const reg = byCode[x.g];
   const lead0 = x.grp ? ap.find(a => a.no === x.grp) : null, oldAp = lead0 && lead0.pb > x.pb ? lead0 : null;  // 사전청약처럼 예전 공고를 보는 중
-  document.title = `${x.n} 분양 · 집도장`;
+  document.title = `${x.grp ? x.gn : x.n} 분양가·청약 일정 · 집도장`;
   focusApply(x);
   const L = apLinks(x);
   const steps = x.rent ? [["청약 접수", x.rb && `${x.rb}${x.re && x.re !== x.rb ? " ~ " + x.re : ""}`], ["계약", x.cb && `${x.cb}${x.ce && x.ce !== x.cb ? " ~ " + x.ce : ""}`]].filter(z => z[1]) : [["특별공급", x.sp], ["1순위~ 청약", x.rb && `${x.rb}${x.re && x.re !== x.rb ? " ~ " + x.re : ""}`], ["계약", x.cb && `${x.cb}${x.ce && x.ce !== x.cb ? " ~ " + x.ce : ""}`]].filter(z => z[1]);
