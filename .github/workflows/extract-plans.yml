@@ -34,6 +34,7 @@ jobs:
           PLAN_ONLY: ${{ github.event.inputs.only }}
           PLAN_DUMP: ${{ github.event.inputs.only }}
         run: python scripts/extract_plans.py
+        timeout-minutes: 50  # 작업 전체 제한(60분)보다 먼저 끊어, 아래 저장 단계가 반드시 돌게
       - if: always()
         run: |
           git config user.name "github-actions[bot]"
