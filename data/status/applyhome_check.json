@@ -1,7 +1,8 @@
 {
- "checked_at": "2026-12-09 14:11",
- "day": "20261209",
+ "checked_at": "2026-12-10 13:13",
+ "day": "20261210",
  "ok": true,
- "official": 9,
- "problems": []
+ "official": 1,
+ "problems": [],
+ "warnings": []
 }
