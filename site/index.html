@@ -2639,7 +2639,7 @@ async function viewVs(arg) {
     const now = ok.filter(r => r[0] >= Q).map(r => r[3]), ago = ok.filter(r => r[0] >= shiftM(Q, -12) && r[0] < A).map(r => r[3]);
     const jsAll = x.rents.filter(r => !r[4] && typeOf(r[1]) === x.t), js = jsAll.filter(r => r[0] >= A).map(r => r[3]), sm = y1.length ? md(y1.map(r => r[3])) : null, jm = js.length ? md(js) : null;
     let jr = null; for (const k of [6, 12]) { const f = shiftM(meta.asof, -k), a = ok.filter(r => r[0] >= f).map(r => r[3]), b = jsAll.filter(r => r[0] >= f).map(r => r[3]); if (a.length >= 2 && b.length >= 2) { jr = Math.round(mdI(b) / mdI(a) * 100); break; } }
-    return { last, mx, n1: y1.length, g: now.length && ago.length ? Math.round((mdI(now) / mdI(ago) - 1) * 1000) / 10 : null, off: last && mx ? (last[3] / mx[3] - 1) * 100 : null,
+    return { last, mx, n1: y1.length, g: now.length && ago.length ? (Math.round((mdI(now) / mdI(ago) - 1) * 1000) / 10 || 0) : null, off: last && mx ? (last[3] / mx[3] - 1) * 100 : null,
       ppa: last ? Math.round(ppaOf(last[3], x.t)) : null /* 평당가: 단지 화면·지도와 같은 기준(최근 거래가 ÷ 전용면적 평) */, jm, jr, age: x.c.y ? nowYear() - +x.c.y : null }; });
   const best = (k, hi) => { const v = met.map(m => m[k]).filter(v => v != null); if (v.length < 2) return null; return hi ? Math.max(...v) : Math.min(...v); };
   const cell = (i, k, txt, hi) => { const b = best(k, hi), v = met[i][k]; return `<td class="${b != null && v === b ? "vsb" : ""}">${txt}</td>`; };
@@ -2766,7 +2766,7 @@ async function viewComplex(code, seq, wantType, kind) {
     hiSet.top = [...hiSet].pop();  // 지금까지 깨지지 않은 신고가 1건. 나머지는 '당시 최고'(그 뒤에 다시 경신됨)
     const last = ok[ok.length - 1], c3 = shiftM(meta.asof, -3);
     const now = ok.filter(r => r[0] >= c3).map(r => r[3]), ago = ok.filter(r => r[0] >= shiftM(c3, -12) && r[0] < shiftM(meta.asof, -12)).map(r => r[3]);
-    const g = now.length && ago.length ? Math.round((mdI(now) / mdI(ago) - 1) * 1000) / 10 : null;
+    const g = now.length && ago.length ? (Math.round((mdI(now) / mdI(ago) - 1) * 1000) / 10 || 0) : null;
     const maxR = ok.length ? ok.reduce((a, b) => b[3] > a[3] ? b : a) : null;
     const offHigh = last && maxR ? (last[3] / maxR[3] - 1) * 100 : null;
     const rt = rents.filter(inT), jsAll = rt.filter(r => !r[4]), jsP = jsAll.filter(r => r[0] >= from), wsP = rt.filter(r => r[4] && r[0] >= from);
