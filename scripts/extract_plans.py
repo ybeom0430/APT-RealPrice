@@ -40,12 +40,16 @@ def is_label_page(im):
     return sat > 0.25
 
 
-def trim(im, pad=12):
+def trim(im, pad=12, edge=4):
+    """여백을 잘라 낸다. 내용이 잘라 낸 영역의 가장자리에 닿아 있으면(그림이 잘렸거나 다른 내용과 붙어 있음) None —
+    팸플릿마다 배치가 달라 잘못 잘린 그림을 싣지 않기 위해"""
     g = im.convert("L").point(lambda v: 255 if v < 235 else 0)
     bb = g.getbbox()
     if not bb:
         return None
     x0, y0, x1, y1 = bb
+    if x0 <= edge or y0 <= edge or x1 >= im.width - edge or y1 >= im.height - edge:
+        return None
     return im.crop((max(0, x0 - pad), max(0, y0 - pad), min(im.width, x1 + pad), min(im.height, y1 + pad)))
 
 
