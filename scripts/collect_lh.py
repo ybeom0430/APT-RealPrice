@@ -39,7 +39,8 @@ def fetch_kind(kind, start, end, log):
     out, page = [], 1
     while page <= 30:
         q = {"ServiceKey": ct.load_key(), "PG_SZ": "100", "PAGE": str(page), "UPP_AIS_TP_CD": kind,
-             "PAN_NT_ST_DT": start, "CLSG_DT": end}
+             "PAN_NT_ST_DT": start, "CLSG_DT": end,  # 안내서 이름
+             "PAN_ST_DT": start.replace(".", ""), "PAN_ED_DT": end.replace(".", "")}  # 실제로 먹는 이름 (응답 dsSch 에 보임)
         text = ct.fetch(URL + "?" + urllib.parse.urlencode(q))
         try:
             data = json.loads(text)
@@ -60,7 +61,7 @@ def fetch_kind(kind, start, end, log):
 def main():
     today = dt.date.today()
     start = (today - dt.timedelta(days=540)).strftime("%Y.%m.%d")
-    end = (today + dt.timedelta(days=365)).strftime("%Y.%m.%d")
+    end = today.strftime("%Y.%m.%d")  # 게시일 기준 기간
     log, rows = [], []
     try:
         for k in KINDS:
