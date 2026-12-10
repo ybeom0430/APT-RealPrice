@@ -1259,6 +1259,26 @@ def main():
                                           "trades": sum(len(v) for k, v in all_trades.items() if codes[k] not in local),
                                           "complexes": sum(1 for k in all_trades if codes[k] not in local), "rents": n_rent})
     print(f"기준일 {asof}, 단지 {len(all_trades)}, 최근목록 {len(recent)} ({mode})")
+    write_sitemap(search, regions, asof_n)
+
+
+def write_sitemap(search, regions, asof_n):
+    """구글·네이버에 알릴 주소 목록: 메뉴 화면 + 시·도 + 시·군·구 + 단지(한 단지 = 한 주소, 화면의 대표 주소와 같게)"""
+    from urllib.parse import quote
+    base = "https://jipdojang.pages.dev"
+    day = f"{str(asof_n)[:4]}-{str(asof_n)[4:6]}-{str(asof_n)[6:8]}" if asof_n else ""
+    urls = [("/", "1.0"), ("/map", "0.8"), ("/bunyang", "0.8"), ("/rank", "0.7"), ("/trend", "0.7")]
+    urls += [(f"/m/s/{quote(sd)}", "0.6") for sd in dict.fromkeys(r["sido"] for r in regions)]
+    urls += [(f"/m/{r['code']}", "0.6") for r in regions]
+    urls += [(f"/c/{x[3]}/{quote(x[0])}", "0.5") for x in search if x[0] and x[3]]
+    urls = urls[:50000]  # 한 파일 한도
+    lm = f"<lastmod>{day}</lastmod>" if day else ""
+    with open(os.path.join(os.path.dirname(OUT), "sitemap.xml"), "w", encoding="utf-8") as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
+        for u, pr in urls:
+            f.write(f"  <url><loc>{base}{u}</loc>{lm}<priority>{pr}</priority></url>\n")
+        f.write("</urlset>\n")
+    print(f"사이트맵 {len(urls):,}개 주소")
 
 
 if __name__ == "__main__":
