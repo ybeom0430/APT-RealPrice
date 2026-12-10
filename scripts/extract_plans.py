@@ -95,6 +95,9 @@ def main():
             subprocess.run(["pdftoppm", "-f", str(p), "-l", str(p), "-r", "150", "-png", pdf, "/tmp/big"], check=True)
             bf = next(f"/tmp/{x}" for x in os.listdir("/tmp") if x.startswith("big") and x.endswith(".png"))
             big = Image.open(bf).convert("RGB"); os.remove(bf)
+            if os.environ.get("PLAN_DUMP"):  # 시험용: 평면도 쪽 원본을 남겨 자르기 방식을 맞춰 본다
+                dd = os.path.join(ROOT, "data", "status", "plan_pages", pan); os.makedirs(dd, exist_ok=True)
+                bb = big.copy(); bb.thumbnail((1400, 1400)); bb.save(os.path.join(dd, f"{p}.jpg"), quality=70)
             k = len(got) + 1  # 평면도 쪽 순서 (주택형 글자는 그림 글자라 못 읽는 경우가 많아, 사이트에서 주택형 목록과 개수가 같을 때만 순서대로 붙인다)
             w, h = big.size
             d3 = trim(big.crop((int(w * .50), int(h * .12), int(w * .96), int(h * .67))))  # 아래 0.67부터는 쪽 안내·열쇠 그림
