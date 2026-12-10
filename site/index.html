@@ -528,6 +528,8 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
   .mv summary .nm b{font-size:16px} .mv summary small{font-size:13px} .mv-p{display:block;grid-area:p;text-align:right;font-size:14.5px;font-weight:600} .mv-p small{display:none}
   .mv-q{text-align:right;font-size:14px} .mv-q small{display:block;margin:0} .mv-q:empty{display:block} .mv summary .r{font-size:14px} .mv summary .r b{font-size:16px} .mv ul{font-size:14.5px;padding-left:4px} .mvh{display:grid!important}}
 .mvh{display:none;grid-template-columns:minmax(0,1fr) 150px 230px 100px 16px;column-gap:10px;padding:8px 4px;font-size:12.5px;color:var(--ink3);border-bottom:1px solid var(--line)} .mvh span:not(:first-child){text-align:right}
+.fav-sub{font-size:12.5px;font-weight:700;color:var(--ink3);margin:10px 2px 2px} .fav-sub:first-child{margin-top:0}
+.fav2{display:grid;gap:14px} @media (min-width:1024px){.fav2{grid-template-columns:1fr 1fr;align-items:start}}
 /* 검색엔진용 미리 그린 내용 (functions-lib/seo.js) — 화면이 그려지기 전 잠깐 보임 */
 .seo{padding:20px 18px;line-height:1.6;word-break:keep-all} .seo h1{font-size:22px;margin:6px 0 2px} .seo h2{font-size:16px;margin:22px 0 6px} .seo p{color:var(--ink2);margin:0 0 10px} .seo-path{font-size:13px} .seo a{color:inherit} .seo dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:14px 0} .seo dt{color:var(--ink2)} .seo dd{margin:0;font-weight:600} .seo ul{padding-left:18px;margin:0} .seo li{margin:3px 0}
 .nf{text-align:center;padding:72px 16px 40px} .nf h1{font-size:24px;margin:18px 0 8px} .nf p{color:var(--ink2);line-height:1.6;margin:0 0 22px}
@@ -1769,7 +1771,7 @@ async function viewApply(no) {
     if (v.length >= 3) near = { v: md(v), n: v.length, y0 }; } catch (e) {} }
   show(`
     <div class="crumb">${backBtn("#/bunyang")}<a href="/bunyang">청약</a><span>›</span>${reg ? `<a href="/m/${reg.code}">${esc(reg.name)}</a>` : `<span>${esc(x.sido)}</span>`}</div>
-    <h1>${esc(x.grp ? x.gn : x.n)}</h1>
+    <div class="h1row"><h1>${esc(x.grp ? x.gn : x.n)}</h1><span class="h1btns"><button class="sharebtn favbtn ${isFavAp(x.no) ? "on" : ""}" id="apFav" aria-pressed="${isFavAp(x.no)}">${STAR}<span>${isFavAp(x.no) ? "관심 청약" : "관심"}</span></button></span></div>
     ${x.grp ? `<div class="seg aptab">${apGroup(x).map(y => `<a href="/a/${y.no}" class="${y.no === x.no ? "on" : ""}">${esc(y.lab)}<small>${y.hh ? y.hh.toLocaleString() + "세대" : ""}</small></a>`).join("")}</div>
     <p class="sub" style="margin-top:4px">${oldAp ? `<b style="color:#B25E00">지금 보는 건 예전 공고예요.</b> 최신 내용은 '${esc(oldAp.lab)}' 탭에서 보세요.` : apSame(x).length === apGroup(x).length ? "공급 방식별로 따로 낸 공고예요." : "같은 단지의 공고 모음이에요."}</p>` : ""}
     <p class="sub">${esc(x.a)}</p><p class="sub" id="apx" style="color:#B25E00;margin-top:-4px"></p>
@@ -1800,6 +1802,9 @@ async function viewApply(no) {
       <div class="planbox"><b>평면도 보기</b><span>주택형별 평면도는 사업주체가 올린 분양 홈페이지와 모집공고 자료에서 확인할 수 있어요.</span>
         <div>${L.lh ? `<a class="tomap" href="${esc(L.lh)}" target="_blank" rel="noopener">${L.lhT}</a>` : ""}${L.hp ? `<a class="tomap${L.lh ? " ghost" : ""}" href="${esc(L.hp)}" target="_blank" rel="noopener">분양 홈페이지 ↗</a>` : ""}<a class="tomap ghost" href="${esc(x.url)}" target="_blank" rel="noopener">${L.lh ? "청약홈 게재본 ↗" : "청약홈 모집공고 ↗"}</a></div></div></section>
     <p class="foot">${x.rent ? "자료: 한국부동산원 청약홈 공공지원민간임대 공고. 공급금액은 청약홈에 적힌 주택형별 최고 금액(만원, 부가세 포함)으로, 임대보증금·월임대료 구성과 층별 금액은 사업주체의 입주자모집공고문에서 확인하세요. 공공지원민간임대는 무주택 등 자격 요건이 있습니다." : `자료: 한국부동산원 청약홈 분양정보. 분양가는 주택형별 최고 금액(보통 고층)이며 층·향에 따라 낮을 수 있습니다. 평당 분양가는 공급면적 기준입니다. 공급세대는 일반공급과 특별공급을 더한 수로, 조합원 몫은 빠져 있습니다. 정확한 내용은 청약홈 공고문을 확인하세요.`}</p>${srcFoot(["ap"])}`);
+  if ($("#apFav")) $("#apFav").onclick = ev => { const on = toggleFavAp(x.no, x.grp ? x.gn : x.n), b = ev.currentTarget;
+    if (on === null) return toast(`관심 청약은 ${FAV_MAX}곳까지 담을 수 있어요. 관심 화면에서 하나를 빼고 다시 눌러 주세요.`);
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.querySelector("span").textContent = on ? "관심 청약" : "관심"; toast(on ? "관심 청약에 담았어요. 관심 화면과 홈에서 일정을 모아 볼 수 있어요." : "관심 청약에서 뺐어요."); };
 }
 
 const CH = { "무순위": ["무순위·잔여세대", "c-rm"], "청약홈": ["청약홈", "c-ah"], LH: ["LH 청약플러스", "c-lh"], SH: ["SH 공공분양", "c-pub"], GH: ["GH 공공분양", "c-pub"], iH: ["iH 공공분양", "c-pub"], "민간참여": ["공공분양(민간참여)", "c-pub"], "민간임대": ["청약홈(공공지원민간임대)", "c-rent"] };
@@ -2053,6 +2058,23 @@ async function seeFav(g, s) {  // 단지 화면을 열면 '봤음' → 홈의 �
   f.seen = day; saveFavs(L);
 }
 const isFav = (g, s) => favs().some(f => f.g === g && f.s === s);
+/* 관심 청약: 공고 번호로 이 기기에 저장 (최대 5곳) */
+const favAps = () => { try { return JSON.parse(localStorage.getItem("favAp") || "[]").slice(0, FAV_MAX); } catch (e) { return []; } };
+const isFavAp = no => favAps().some(f => f.no === no);
+function toggleFavAp(no, n) {
+  let L = favAps(); const on = !L.some(f => f.no === no);
+  if (on && L.length >= FAV_MAX) return null;
+  L = on ? [{ no, n }, ...L] : L.filter(f => f.no !== no);
+  try { localStorage.setItem("favAp", JSON.stringify(L)); } catch (e) {}
+  return on;
+}
+/* 다음 일정: 오늘 이후 가장 가까운 단계 (특별공급 → 1·2순위 접수 → 당첨자 발표 → 계약) */
+function nextStep(x) {
+  const S = [["특별공급", x.sp, x.sp], ["청약 접수", x.rb || x.sp, x.re || x.rb], ["당첨자 발표", x.pz, x.pz], ["계약", x.cb, x.ce || x.cb]].filter(z => z[1]);
+  const z = S.find(z => (z[2] || z[1]) >= TODAY); if (!z) return null;
+  const dd = Math.round((new Date(z[1] + "T00:00:00Z") - new Date(TODAY + "T00:00:00Z")) / 864e5);
+  return { k: z[0], a: z[1], b: z[2], on: z[1] <= TODAY, dd };
+}
 function toggleFav(g, s, n) {  // 담으면 true, 빼면 false, 5개가 꽉 차서 못 담으면 null
   let L = favs(); const on = !L.some(f => f.g === g && f.s === s);
   if (on && L.length >= FAV_MAX) return null;
@@ -2064,9 +2086,19 @@ function toast(msg) { let t = $("#toast"); if (!t) { t = document.createElement(
   t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2200); }
 async function mountFavs(el, recent) {  // 홈: 관심 단지 최근 거래가 + 마지막으로 본 뒤 새로 신고된 거래·신고가
   if (recent) mountFavs.recent = recent; recent = mountFavs.recent || [];
-  document.querySelectorAll(".favn").forEach(x => x.textContent = `${favs().length}/${FAV_MAX}`);
-  let L = favs();
-  if (!L.length) { el.innerHTML = `<div class="fav-empty">${STAR}<p>단지 화면에서 <b>관심</b>을 누르면 여기에 모여요(최대 ${FAV_MAX}곳). 새 거래가 신고되면 표시해 드려요.</p></div>`; return; }
+  document.querySelectorAll(".favn").forEach(x => x.textContent = favAps().length ? `단지 ${favs().length} · 청약 ${favAps().length}` : `${favs().length}/${FAV_MAX}`);
+  const part = el.dataset.part || "";  // 관심 화면: "c" 단지만 / "a" 청약만, 홈: 둘 다
+  let L = part === "a" ? [] : favs(), A = part === "c" ? [] : favAps(), apHtml = "";
+  if (part && !L.length && !A.length) { el.innerHTML = `<div class="msg">${part === "a" ? "청약 공고 화면에서 <b>관심</b>을 누르면 접수·발표·계약 일정을 여기서 챙겨 드려요." : "단지 화면에서 <b>관심</b>을 누르면 새 거래가 신고될 때 표시해 드려요."}</div>`; return; }
+  if (!L.length && !A.length) { el.innerHTML = `<div class="fav-empty">${STAR}<p>단지 화면이나 청약 공고에서 <b>관심</b>을 누르면 여기에 모여요(각각 최대 ${FAV_MAX}곳). 새 거래와 다가오는 청약 일정을 표시해 드려요.</p></div>`; return; }
+  if (A.length) { const ap = await loadApply();
+    apHtml = (part ? "" : `<p class="fav-sub">관심 청약</p>`) + A.map(f => { const x = ap.find(y => y.no === f.no), st = x && nextStep(x);
+      const when = !x ? "공고 정보가 없어요" : st ? `${st.k} ${md2(st.a)}${st.b && st.b !== st.a ? "~" + md2(st.b) : ""}` : stName(x);
+      const dd = st ? (st.on ? `<i class="fav-new hi">${st.k === "청약 접수" ? "접수 중" : "진행 중"}</i>` : st.dd <= 7 ? `<i class="fav-new ${st.dd <= 3 ? "hi" : ""}">D-${st.dd}</i>` : "") : "";
+      return `<div class="fav-row${dd ? " has-new" : ""}"><a class="trow" href="/a/${f.no}"><span class="nm"><b>${esc(f.n)}</b><small>${dd}${x ? esc(byCode[x.g]?.name || x.sido) + " · " : ""}${when}</small></span>
+        <span class="rt num">${x ? `<b>${priceRange(x.m || []) || ""}</b><small>${x.nv ? (() => { const d = nvPct(x); return Math.abs(d) < 3 ? "주변 시세와 비슷" : `주변보다 <span style="color:var(${d < 0 ? "--down" : "--up"})">${Math.abs(d).toFixed(0)}% ${d < 0 ? "낮음" : "높음"}</span>`; })() : esc(stName(x))}</small>` : ""}</span></a>
+        <button class="fav-x" data-no="${esc(f.no)}" aria-label="관심 청약에서 빼기">×</button></div>`; }).join(""); }
+  if (!L.length) { el.innerHTML = apHtml; el.querySelectorAll(".fav-x[data-no]").forEach(b => b.onclick = () => { toggleFavAp(b.dataset.no); document.querySelectorAll(".hmf").forEach(x => mountFavs(x)); }); return; }
   const news = f => recent.filter(x => x.s === f.s && !x.x && x.k > (f.seen || ""));
   L = L.map(f => ({ ...f, nw: news(f) })).sort((a, b) => (b.nw.some(x => x.h) - a.nw.some(x => x.h)) || (b.nw.length > 0) - (a.nw.length > 0));  // 새 소식 있는 단지 위로
   const lists = {}; await Promise.all([...new Set(L.map(f => f.g))].map(async g => { try { lists[g] = await getJSON(`data/c/${g}.json`); } catch (e) { lists[g] = []; } }));
@@ -2075,7 +2107,10 @@ async function mountFavs(el, recent) {  // 홈: 관심 단지 최근 거래가 +
     return `<div class="fav-row${f.nw.length ? " has-new" : ""}"><a class="trow" href="/c/${f.g}/${encodeURIComponent(f.s)}"><span class="nm"><b>${esc(cleanN(c ? c.n : f.n))}</b><small>${bdg}${esc(byCode[f.g]?.name || "")}${c && c.d ? " " + esc(c.d) : ""}${p ? ` · ${sqp(typeOf(p.a))}` : ""}</small></span>
       <span class="rt num">${p ? `<b>${won(p.v)}</b><small>${String(p.dt).slice(2, 4)}.${+String(p.dt).slice(4, 6)}.${+String(p.dt).slice(6)}${g != null && Math.abs(g) >= 0.5 ? ` · 1년 <span style="color:var(${g > 0 ? "--up" : "--down"})">${g > 0 ? "▲" : "▼"}${Math.abs(g).toFixed(1)}%</span>` : ""}</small>` : `<small>최근 거래 없음</small>`}</span></a>
       <button class="fav-x" data-g="${f.g}" data-s="${esc(f.s)}" aria-label="관심 단지에서 빼기">×</button></div>`; }).join("");
-  el.querySelectorAll(".fav-x").forEach(b => b.onclick = () => { toggleFav(b.dataset.g, b.dataset.s); document.querySelectorAll(".hmf").forEach(x => mountFavs(x)); });
+  if (apHtml) el.innerHTML = `<p class="fav-sub">관심 단지</p>` + el.innerHTML + apHtml;
+  if (part) el.querySelectorAll(".fav-sub").forEach(x => x.remove());
+  el.querySelectorAll(".fav-x[data-s]").forEach(b => b.onclick = () => { toggleFav(b.dataset.g, b.dataset.s); document.querySelectorAll(".hmf").forEach(x => mountFavs(x)); });
+  el.querySelectorAll(".fav-x[data-no]").forEach(b => b.onclick = () => { toggleFavAp(b.dataset.no); document.querySelectorAll(".hmf").forEach(x => mountFavs(x)); });
 }
 
 /* 출처: 화면마다 맨 아래에 어떤 자료를 썼는지 표시 */
@@ -2158,11 +2193,13 @@ const BANDS = [["", "전체"], ["a", "6억 이하"], ["b", "6~12억"], ["c", "12
 const inBand = (v, b) => !b || (b === "a" ? v <= 60000 : b === "b" ? v > 60000 && v <= 120000 : v > 120000);
 /* 관심 단지(휴대폰 아래 메뉴 '관심'): 홈의 관심 단지 칸을 한 화면으로 */
 async function viewFav() {
-  document.title = "관심 단지 · 집도장";
+  document.title = "관심 단지·청약 · 집도장";
   let recent = { items: [] }; try { recent = await getJSON("data/recent.json"); } catch (e) {}
-  show(`<div class="pg-h"><h1>관심 단지</h1><p class="sub">최대 ${FAV_MAX}곳까지 모아 두고, 새 거래가 신고되면 표시해 드려요</p></div>
-    <section class="card"><div class="card-h"><h2>내 관심 단지</h2><span class="favn sub" style="margin:0"></span></div><div class="hmf"></div></section>`);
-  mountFavs($(".hmf"), recent.mode === "new" ? recent.items : []);
+  show(`<div class="pg-h"><h1>관심</h1><p class="sub">단지는 새 거래가 신고되면, 청약은 접수·발표·계약이 다가오면 표시해 드려요 · 각각 최대 ${FAV_MAX}곳 · 이 기기에 저장</p></div>
+    <div class="fav2"><section class="card"><div class="card-h"><h2>관심 단지 <small class="lnk-s">${favs().length}/${FAV_MAX}</small></h2></div><div class="hmf" data-part="c"></div></section>
+    <section class="card"><div class="card-h"><h2>관심 청약 <small class="lnk-s">${favAps().length}/${FAV_MAX}</small></h2><a class="lnk" href="/bunyang">청약 달력 ›</a></div><div class="hmf" data-part="a"></div></section></div>`);
+  const it = recent.mode === "new" ? recent.items : [];
+  pv.querySelectorAll(".hmf").forEach(el => mountFavs(el, it));
 }
 async function viewHome() {
   document.title = `집도장 · ${SCOPE} 아파트 실거래가`;
@@ -2174,7 +2211,7 @@ async function viewHome() {
   const live = soon.filter(x => x.st === "청약 중").length;
   const md_ = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
   const lnk = x => `#/c/${x.g}/${encodeURIComponent(x.s)}/${typeOf(x.a)}`, where = x => `${esc(byCode[x.g]?.name || "")} · ${sqp(typeOf(x.a))} · ${x.f}층`;
-  const favHead = `<div class="card-h"><h2>관심 단지 <small class="lnk-s favn"></small></h2><span class="lnk-s">이 기기에 저장</span></div>`;
+  const favHead = `<div class="card-h"><h2>관심 <small class="lnk-s favn"></small></h2><span class="lnk-s">이 기기에 저장</span></div>`;
   show(`<div class="home-wrap"><div class="home">
     <div class="hm-top">
       <span class="dt">${has ? `${md_(day)} 업데이트` : `${ymd(meta.asof)} 계약분까지`}</span>
