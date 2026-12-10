@@ -300,7 +300,19 @@ details.foot summary{cursor:pointer;font-weight:700;color:var(--ink2);list-style
 .hm-go b{font-size:15px} .hm-go span{font-size:12.5px;color:var(--ink3);margin-top:2px} .hm-go a:hover b{color:var(--teal-dk)}
 .hm-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .hm-reg{height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 30px 0 12px;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235B616B' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;max-width:140px}
-.hm-reg[hidden]{display:none} .chip.sm-tg{margin-left:auto;font-size:12.5px} .chip.sm-tg:not(.on){color:var(--ink3);background:none;border-style:dashed}
+.hm-reg[hidden]{display:none}
+/* 오늘의 도장 카드 */
+.stp-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:18px 0 8px} .stp-h b{font-size:15px} .stp-h span{font-size:12.5px;color:var(--ink3)}
+.stp{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:6px 2px 8px;margin:0 -2px 6px} .stp::-webkit-scrollbar{display:none}
+.stc{position:relative;flex:none;width:208px;scroll-snap-align:start;background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:14px 14px 12px;display:flex;flex-direction:column;gap:3px;color:var(--ink)}
+.stc:hover{box-shadow:0 0 0 1.5px var(--up),var(--sh)}
+.stc .stamp-l{align-self:flex-start;color:var(--up);box-shadow:inset 0 0 0 1.5px var(--up);background:color-mix(in srgb,var(--card) 88%,var(--up));border-radius:5px;font-size:11.5px;font-weight:800;padding:1px 6px;transform:rotate(-6deg);margin:0 0 4px 2px}
+.stc-p{font-size:24px;font-weight:800;color:var(--up);line-height:1.1}
+.stc>b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px} .stc small{font-size:12px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stc-v{font-size:12.5px;color:var(--ink3);margin-top:4px} .stc-v b{color:var(--ink);font-size:13px}
+.stc-r{position:absolute;top:12px;right:14px;font-style:normal;font-weight:800;font-size:13px;color:var(--line2)}
+.stc.end{justify-content:center;align-items:center;text-align:center;gap:10px;background:var(--soft);box-shadow:none;width:150px} .stc.end b{font-size:14px;line-height:1.5}
+.stc.end button{border:0;background:var(--card);color:var(--ink2);border-radius:999px;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer} .chip.sm-tg{margin-left:auto;font-size:12.5px} .chip.sm-tg:not(.on){color:var(--ink3);background:none;border-style:dashed}
 .rpk-bg{position:fixed;inset:0;z-index:90;background:transparent}
 .rpk{position:fixed;z-index:91;width:400px;max-height:min(72vh,560px);overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.16);padding:14px 16px 18px}
 .rpk-h{display:flex;align-items:center;gap:6px;position:sticky;top:-14px;background:var(--card);margin:-14px -16px 0;padding:14px 16px 4px;z-index:1} .rpk-h b{font-size:17px;flex:1}
@@ -1972,7 +1984,7 @@ function openRegPick(cur, regOf, items, done, pend) {
   if (innerWidth >= 761) { const rc = $("#hmr").getBoundingClientRect(); box.style.left = Math.min(rc.left, innerWidth - box.offsetWidth - 12) + "px"; box.style.top = Math.min(rc.bottom + 6, innerHeight - box.offsetHeight - 12) + "px"; }
 }
 let homeSmall = (() => { try { return localStorage.getItem("hmSmall") === "1"; } catch (e) { return false; } })();
-let homeTop = "jump", homeBand = "", homeReg = (() => { try { return localStorage.getItem("hmReg") || ""; } catch (e) { return ""; } })();  // 지역: "" | "s:서울" | 시군구 코드
+let homeTop = "busy", homeBand = "", homeReg = (() => { try { return localStorage.getItem("hmReg") || ""; } catch (e) { return ""; } })();  // 지역: "" | "s:서울" | 시군구 코드
 /* 가격대: 20~30대가 많이 보는 기준 — 6억(보금자리론 등 대출 기준선), 12억 */
 const BANDS = [["", "전체"], ["a", "6억 이하"], ["b", "6~12억"], ["c", "12억 초과"]];
 const inBand = (v, b) => !b || (b === "a" ? v <= 60000 : b === "b" ? v > 60000 && v <= 120000 : v > 120000);
@@ -1999,6 +2011,7 @@ async function viewHome() {
     <div class="hm-top">
       <span class="dt">${has ? `${md_(day)} 업데이트` : `${ymd(meta.asof)} 계약분까지`}</span>
       <h1>${has ? `${SCOPE} 아파트 거래 <span class="num">${S.ok.length.toLocaleString()}건</span>이<br>새로 신고됐어요` : `지난 7일, ${SCOPE} 아파트<br><span class="num">${meta.n7.toLocaleString()}건</span>이 거래됐어요`}</h1>
+      ${has ? `<div class="stp-h"><b>오늘 도장 찍힌 신고가</b><span id="stpn"></span></div><div class="stp" id="stp"></div>` : ""}
       <div class="hm-k">
         <div><a class="hk-main" href="${has ? `#/hi/${day}` : "#/trend"}"><span>${has ? "새로 신고된 신고가" : "지난 7일 신고가"}</span><b class="num" style="color:var(--up)">${(has ? S.H.length : meta.h7).toLocaleString()}</b><small>건</small></a>
           <p class="hk-sd">${kpiSplit(sd => has ? S.ok.filter(x => x.h && byCode[x.g]?.sido === sd).length : (meta.n7s?.[sd] || [0, 0])[1], sd => has ? `#/hi/${day}/s/${encodeURIComponent(sd)}` : `#/m/s/${sd}`, has ? pendOn(day) : null)}</p></div>
@@ -2025,6 +2038,20 @@ async function viewHome() {
   </div><aside class="hm-rail"><section class="card">${favHead}<div class="hmf"></div></section></aside></div>`);
   pv.querySelectorAll(".hmf").forEach(el => mountFavs(el, recent.mode === "new" ? recent.items : []));  // 넓은 화면은 오른쪽 빈 곳(hm-rail), 좁은 화면은 본문 안(hm-favin)
   const yymm = d => `${String(d).slice(2, 4)}.${+String(d).slice(4, 6)}`;
+  // 오늘의 도장: 그날 신고가를 많이 오른 순으로 옆으로 넘겨 보는 카드 (고른 지역 기준, 원룸·소형 제외) — 집도장만의 첫 화면
+  const drawStamps = () => {
+    const el = $("#stp"); if (!el) return;
+    const g = new Map();
+    S.ok.filter(x => x.h && x.pv && !(x.a < 40) && regHas(homeReg, x.g)).forEach(x => { const k = x.s + "|" + typeOf(x.a), o = g.get(k); if (!o || x.v / x.pv > o.v / o.pv) g.set(k, x); });
+    const L = [...g.values()].sort((a, b) => b.v / b.pv - a.v / a.pv), rn = regLabel(homeReg);
+    $("#stpn").textContent = `${rn || SCOPE} · 많이 오른 순`;
+    const nH = S.ok.filter(x => x.h && regHas(homeReg, x.g)).length;
+    el.innerHTML = L.slice(0, 10).map((x, i) => `<a class="stc" href="${lnk(x)}"><span class="stamp-l">신고가</span><span class="stc-p num">+${((x.v / x.pv - 1) * 100).toFixed(1)}%</span>
+      <b>${esc(cleanN(x.n))}</b><small>${esc(regLabel(x.g) || byCode[x.g]?.name || "")} · ${typeOf(x.a)}㎡(${pyeong(typeOf(x.a))}평)</small><span class="stc-v num">${won(x.pv)} → <b>${won(x.v)}</b></span><i class="stc-r">${i + 1}</i></a>`).join("")
+      + (L.length ? `<div class="stc end"><a href="${$("#hml") ? $("#hml").getAttribute("href") : `#/hi/${day}`}"><b>신고가 ${nH}건<br>모두 보기 ›</b></a><button type="button" id="stsh">공유 이미지</button></div>` : `<div class="stc end"><b>${pendOn(day)(regSido(homeReg)) ? "새로 넣은 지역이라<br>내일부터 보여드려요" : "이 지역은 오늘<br>신고가가 없어요"}</b></div>`);
+    el.scrollLeft = 0;
+    const sh = $("#stsh"); if (sh) sh.onclick = () => shareImage(() => makeDayCard(S, SCOPE), `집도장_${SCOPE}_${day}_새로신고.png`, `${SCOPE} ${md_(day)} 새로 신고된 아파트 거래`, `${SCOPE} ${md_(day)} 새로 신고된 아파트 거래 · 집도장\n${location.origin}`);
+  };
   const drawTop = () => {
     if (!has) return;
     const inReg = x => regHas(homeReg, x.g);
@@ -2050,6 +2077,7 @@ async function viewHome() {
         <span class="rt num"><b>${o.n}건</b><small>${o.lo === o.hi ? won(o.lo) : `${wonS(o.lo)}~${wonS(o.hi)}`}</small></span></a>`).join("");
     }
     $("#hmt").innerHTML = html || (homeReg && pendOn(day)(regSido(homeReg)) ? `<div class="msg">새로 넣은 지역이라 내일 업데이트부터 '새로 신고된 거래'를 보여드려요.<br><a href="/m/${homeReg.startsWith("s:") || homeReg.startsWith("g:") ? "s/" + encodeURIComponent(sdR) : homeReg}" style="color:var(--teal-dk);font-weight:700">지금은 시장 흐름에서 최근 거래 보기 ›</a></div>` : `<div class="msg">${homeReg ? "이 지역·" : "이 "}가격대에는 해당 거래가 없어요.</div>`);
+    drawStamps();
   };
   pv.querySelectorAll("[data-ht]").forEach(b => b.onclick = () => { homeTop = b.dataset.ht; pv.querySelectorAll("[data-ht]").forEach(x => x.classList.toggle("on", x === b)); drawTop(); });
   // 지역 고르기: 단추를 누르면 시·도 → 시·군 → 구 순서로 좁혀 가는 창 (옆 숫자 = 그날 신고된 거래 수)
