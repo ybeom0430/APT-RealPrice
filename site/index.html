@@ -467,7 +467,7 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
 .home-wrap{display:grid;grid-template-columns:minmax(0,960px) 300px;gap:32px;justify-content:center;align-items:start}
 .home-wrap .home{margin:0;width:100%}
 .hm-rail{position:sticky;top:12px} .hm-rail>.card{margin:22px 0 0;border-top:0;background:var(--soft);border-radius:14px;padding:16px 14px 8px} .hm-rail .fav-row{border-top-color:#E3E6EA}
-.hm-favin{display:none}
+.hm-favin{display:none} .hm-favin:has(.fav-empty){display:none!important}  /* 관심 단지가 있으면 홈 맨 위(헤드라인 바로 아래), 없으면 숨김 */
 @media (max-width:1359px){.home-wrap{display:block} .home-wrap .home{margin:0 auto} .hm-rail{display:none} .hm-favin{display:block;margin-top:16px}}
 .lnk-s{font-size:12px;color:var(--ink3)}
 .fav-row{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line)} .fav-row:first-child{border-top:0} .fav-row .trow{flex:1;border:0}
@@ -484,7 +484,6 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
   #hmt .trow:nth-of-type(n+4){display:none}
   .trow .pdt{display:none}
   .hm-band{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none} .hm-band::-webkit-scrollbar{display:none} .hm-band .chip{flex:none}
-  .hm-favin:has(.fav-empty){display:none}
   .home .hm-go{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px;margin-top:12px}
   .home .hm-go a{min-height:0;padding:12px 6px;align-items:center;text-align:center} .home .hm-go span{display:none} .home .hm-go b{font-size:13.5px}
   .home .disc{display:none}
@@ -1160,7 +1159,7 @@ async function makeDayCard(S, scopeName) {
     font(500, 24); x.fillStyle = "#8B919A"; x.fillText(fit(sub, 520), P + 44, yy + 36);
     x.textAlign = "right"; font(800, 36); x.fillStyle = col || "#22252A"; x.fillText(right, W - P, yy + 2);
     font(500, 24); x.fillStyle = "#8B919A"; x.fillText(rsub, W - P, yy + 36); x.textAlign = "left"; };
-  const where = t => `${byCode[t.g]?.name || ""} · ${sqp(typeOf(t.a))} · ${t.f}층`;
+  const where = t => `${regLabel(t.g) || byCode[t.g]?.name || ""} · ${sqp(typeOf(t.a))} · ${t.f}층`;
   y = 400; sec("가장 크게 뛴 신고가", y); y += 80;
   if (S.jump.length) S.jump.forEach((t, i) => { line(i, cleanN(t.n), where(t), `+${((t.v / t.pv - 1) * 100).toFixed(1)}%`, `${won(t.pv)} → ${won(t.v)}`, y, "#E5383B"); y += 96; });
   else { font(500, 26); x.fillStyle = "#8B919A"; x.fillText("신고가가 없어요", P, y); y += 96; }
@@ -2013,6 +2012,7 @@ async function viewHome() {
     <div class="hm-top">
       <span class="dt">${has ? `${md_(day)} 업데이트` : `${ymd(meta.asof)} 계약분까지`}</span>
       <h1>${has ? `${SCOPE} 아파트 거래 <span class="num">${S.ok.length.toLocaleString()}건</span>이<br>새로 신고됐어요` : `지난 7일, ${SCOPE} 아파트<br><span class="num">${meta.n7.toLocaleString()}건</span>이 거래됐어요`}</h1>
+      <section class="card hm-favin">${favHead}<div class="hmf"></div></section>
       ${has ? `<div class="stp-h"><b>오늘 도장 찍힌 신고가</b><span id="stpn"></span></div><div class="stp" id="stp"></div>` : ""}
       <div class="hm-k">
         <div><a class="hk-main" href="${has ? `#/hi/${day}` : "#/trend"}"><span>${has ? "새로 신고된 신고가" : "지난 7일 신고가"}</span><b class="num" style="color:var(--up)">${(has ? S.H.length : meta.h7).toLocaleString()}</b><small>건</small></a>
@@ -2030,7 +2030,6 @@ async function viewHome() {
       <section class="card"><div class="card-h"><h2>다가오는 청약 <small style="font-size:13px;color:var(--ink3);font-weight:600">전국</small></h2><a href="/bunyang" class="lnk">전체 ›</a></div>
         ${applyRows(soon.slice(0, innerWidth < 761 ? 3 : 4), true) || `<div class="msg">예정된 청약이 없어요.</div>`}</section>
     </div>
-    <section class="card hm-favin">${favHead}<div class="hmf"></div></section>
     <div class="hm-go">
       <a href="/trend"><b>시장 흐름 ›</b><span>가격·거래량 그래프, 지역 순위</span></a>
       <a href="/map"><b>지도에서 찾기 ›</b><span>동네별 단지와 최근 거래가</span></a>
@@ -2052,7 +2051,9 @@ async function viewHome() {
       <b>${esc(cleanN(x.n))}</b><small>${esc(regLabel(x.g) || byCode[x.g]?.name || "")} · ${typeOf(x.a)}㎡(${pyeong(typeOf(x.a))}평)</small><span class="stc-v num">${won(x.pv)} → <b>${won(x.v)}</b></span><i class="stc-r">${i + 1}</i></a>`).join("")
       + (L.length ? `<div class="stc end"><a href="${$("#hml") ? $("#hml").getAttribute("href") : `#/hi/${day}`}"><b>신고가 ${nH}건<br>모두 보기 ›</b></a><button type="button" id="stsh">공유 이미지</button></div>` : `<div class="stc end"><b>${pendOn(day)(regSido(homeReg)) ? "새로 넣은 지역이라<br>내일부터 보여드려요" : "이 지역은 오늘<br>신고가가 없어요"}</b></div>`);
     el.scrollLeft = 0;
-    const sh = $("#stsh"); if (sh) sh.onclick = () => shareImage(() => makeDayCard(S, SCOPE), `집도장_${SCOPE}_${day}_새로신고.png`, `${SCOPE} ${md_(day)} 새로 신고된 아파트 거래`, `${SCOPE} ${md_(day)} 새로 신고된 아파트 거래 · 집도장\n${location.origin}`);
+    // 공유 이미지: 지역을 골라 두었으면 그 지역 기준, 아니면 전국
+    const sh = $("#stsh"); if (sh) sh.onclick = () => { const nm = rn || SCOPE, S2 = homeReg ? daySummary(recent.items.filter(x => regHas(homeReg, x.g)), day) : S;
+      shareImage(() => makeDayCard(S2, nm), `집도장_${nm}_${day}_새로신고.png`, `${nm} ${md_(day)} 새로 신고된 아파트 거래`, `${nm} ${md_(day)} 새로 신고된 아파트 거래 · 집도장\n${location.origin}`); };
   };
   const drawTop = () => {
     if (!has) return;
