@@ -68,12 +68,23 @@ jobs:
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_lh.py
+      - name: LH 새 공고 평면도 잘라 싣기 (팸플릿에서, 하루 최대 5건)
+        if: always() && steps.guard.outputs.skip != 'true'
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+          PLAN_MAX: "5"
+        run: |
+          sudo apt-get install -y poppler-utils >/dev/null
+          pip install -q pillow
+          python scripts/extract_plans.py
       - name: 실거래·청약 먼저 올리기 (사이트에 바로 반영)
         if: always() && steps.guard.outputs.skip != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A data
+          git add -A data site/plan
           git commit -m "실거래가 수집 $(date -u +%Y-%m-%d)" || echo "바뀐 내용 없음"
           git pull --rebase origin main && git push
       # ↓ 아래는 단지 정보 보강(오래 걸림). 끝나면 한 번 더 올린다.
@@ -123,7 +134,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A data
+          git add -A data site/plan
           git commit -m "단지 정보 보강 $(date -u +%Y-%m-%d)" || echo "바뀐 내용 없음"
           git pull --rebase origin main && git push
       - name: 점검 결과 알림
