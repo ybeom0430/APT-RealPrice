@@ -6,6 +6,9 @@ on:
       max:
         description: "한 번에 처리할 공고 수"
         default: "12"
+      only:
+        description: "이 공고ID 하나만 (시험용, 쪽마다 기록을 남김)"
+        default: ""
 
 permissions:
   contents: write
@@ -28,6 +31,7 @@ jobs:
       - env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
           PLAN_MAX: ${{ github.event.inputs.max }}
+          PLAN_ONLY: ${{ github.event.inputs.only }}
         run: python scripts/extract_plans.py
       - if: always()
         run: |

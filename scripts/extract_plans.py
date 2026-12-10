@@ -15,7 +15,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "site", "plan")
 REV = os.path.join(ROOT, "data", "status", "plan_review")
 DTL = "https://apis.data.go.kr/B552555/lhLeaseNoticeDtlInfo1/getLeaseNoticeDtlInfo1"
-MAXN = int(os.environ.get("PLAN_MAX", "12"))  # 한 번에 처리할 공고 수 (팸플릿이 수십 MB라)
+MAXN = int(os.environ.get("PLAN_MAX", "12"))
+ONLY = os.environ.get("PLAN_ONLY", "")
+DEBUG = bool(ONLY)  # 한 번에 처리할 공고 수 (팸플릿이 수십 MB라)
 
 
 def detail(pan, url):
@@ -58,6 +60,7 @@ def ocr_label(im):
     bw.save("/tmp/lab.png")
     t = subprocess.run(["tesseract", "/tmp/lab.png", "-", "--psm", "7", "-c", "tessedit_char_whitelist=0123456789ABCDEFGHT"],
                        capture_output=True, text=True).stdout.replace(" ", "").strip()
+    open("/tmp/lab.txt", "w").write(t)
     m = re.search(r"([0-9BOISGT]{2,3})([A-H]{1,2})", t)
     if not m:
         return None
@@ -80,7 +83,7 @@ def main():
     idx = json.load(open(idx_p, encoding="utf-8")) if os.path.exists(idx_p) else {}
     cut = (dt.date.today() - dt.timedelta(days=400)).strftime("%Y.%m.%d")
     rows = [r for r in csv.DictReader(open(os.path.join(ROOT, "data", "lh_notice.csv"), encoding="utf-8"))
-            if r["PAN_NT_ST_DT"] >= cut and r["PAN_ID"] not in idx and "정정" not in r["PAN_NM"]]
+            if ((r["PAN_ID"] == ONLY) if ONLY else (r["PAN_NT_ST_DT"] >= cut and r["PAN_ID"] not in idx and "정정" not in r["PAN_NM"]))]
     rows.sort(key=lambda r: r["PAN_NT_ST_DT"], reverse=True)
     done = 0
     for r in rows:
@@ -108,12 +111,17 @@ def main():
             th = Image.open(next(f"/tmp/{x}" for x in os.listdir("/tmp") if x.startswith("thumb") and x.endswith(".png"))).convert("RGB")
             for x in os.listdir("/tmp"):
                 if x.startswith("thumb"): os.remove(f"/tmp/{x}")
-            if not is_label_page(th):
+            lp = is_label_page(th)
+            if DEBUG:
+                print("  쪽", p, th.size, "색상자" if lp else "-")
+            if not lp:
                 continue
             subprocess.run(["pdftoppm", "-f", str(p), "-l", str(p), "-r", "150", "-png", pdf, "/tmp/big"], check=True)
             bf = next(f"/tmp/{x}" for x in os.listdir("/tmp") if x.startswith("big") and x.endswith(".png"))
             big = Image.open(bf).convert("RGB"); os.remove(bf)
             lab = ocr_label(big)
+            if DEBUG:
+                print("  쪽", p, "글자", lab, open("/tmp/lab.txt").read().strip() if os.path.exists("/tmp/lab.txt") else "")
             if not lab or lab in got:
                 continue
             w, h = big.size
