@@ -536,6 +536,9 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
 .js-r.ok .js-lv{color:var(--teal-dk)} .js-r.mid .js-lv{color:var(--ink2)} .js-r.warn .js-lv{color:#C2700A} .js-r.bad .js-lv{color:var(--seal)}
 .js-why{margin:6px 0 0;padding-left:16px;font-size:13px;color:var(--ink2)} .js-b{font-size:12px;color:var(--ink3);margin-top:6px!important}
 .js-ck{margin-top:10px} .js-ck summary{cursor:pointer;font-weight:700;font-size:14px;padding:6px 0} .js-ck ul{margin:4px 0 0;padding-left:16px;font-size:13.5px;line-height:1.65;color:var(--ink2)}
+.plc .pl-t{margin:0 0 10px} .plc .pl-t .chip small{margin-left:4px;color:inherit;opacity:.7;font-size:11px} .plc .pl-t .chip.no{opacity:.45}
+.pl-img{background:var(--soft);border-radius:12px;display:grid;place-items:center;min-height:220px;padding:10px} .pl-img img{display:block;max-width:100%;max-height:420px;border-radius:6px;background:#fff}
+.pl-f{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:12px 2px 4px;font-size:14px} .pl-f dt{color:var(--ink2)} .pl-f dd{margin:0;font-weight:700} .pl-f small{color:var(--ink3);font-weight:500;margin-left:4px} .pl-src{font-size:11.5px!important;margin:6px 0 0!important}
 /* 검색엔진용 미리 그린 내용 (functions-lib/seo.js) — 화면이 그려지기 전 잠깐 보임 */
 .seo{padding:20px 18px;line-height:1.6;word-break:keep-all} .seo h1{font-size:22px;margin:6px 0 2px} .seo h2{font-size:16px;margin:22px 0 6px} .seo p{color:var(--ink2);margin:0 0 10px} .seo-path{font-size:13px} .seo a{color:inherit} .seo dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:14px 0} .seo dt{color:var(--ink2)} .seo dd{margin:0;font-weight:600} .seo ul{padding-left:18px;margin:0} .seo li{margin:3px 0}
 .nf{text-align:center;padding:72px 16px 40px} .nf h1{font-size:24px;margin:18px 0 8px} .nf p{color:var(--ink2);line-height:1.6;margin:0 0 22px}
@@ -1758,6 +1761,35 @@ function apLinks(x) {
   const hp = x.hp && /^https?:/.test(x.hp) && !/^https?:\/\/(www\.)?apply\.lh\.or\.kr\/?$/i.test(x.hp) ? x.hp : "";
   return { lh: x.ch === "LH" ? (x.lu || LH_HOME) : "", lhT: x.lu ? "LH 청약플러스 공고 ↗" : "LH 청약플러스 ↗", hp };
 }
+/* 평면도 (청약 공고 화면): LH 분양 팸플릿에서 잘라 둔 주택형별 3D·2D 평면도 (scripts/extract_plans.py → /plan/index.json).
+   공고 ↔ LH 공고ID는 x.lu(LH 청약플러스 상세 주소)의 panId. 주택형 "84.99A" ↔ 그림 "84A" */
+let planIdx = null;
+const planKey = m => `${Math.floor(m.ex)}${(m.ty || "").replace(/^[\d.]+/, "").replace(/[^A-Z]/g, "")}`;
+async function mountPlans(x) {
+  const el = $("#plc"), pan = (x.lu || "").match(/panId=([0-9]+)/);
+  if (!el || !pan) return;
+  try { planIdx = planIdx || await getJSON("plan/index.json"); } catch (e) { return; }
+  const Q = planIdx[pan[1]]; if (!Q || !Object.keys(Q).length) return;
+  const seen = new Set(), types = (x.m || []).filter(m => m.ex).sort((a, b) => a.ex - b.ex || planKey(a).localeCompare(planKey(b))).filter(m => { const k = planKey(m); if (seen.has(k)) return false; seen.add(k); return true; });
+  if (types.length !== Object.keys(Q).length) return;  // 팸플릿 평면도 쪽 수와 주택형 수가 다르면 어느 그림이 어느 타입인지 확실치 않아 띄우지 않음
+  const P = {}, file = {}; types.forEach((m, i) => { P[planKey(m)] = Q[String(i + 1)]; file[planKey(m)] = i + 1; });
+  let cur = types[0], view = "3d";
+  const draw = () => {
+    const k = planKey(cur), p = P[k], has3 = p && p[0], has2 = p && p[1];
+    if (view === "3d" && !has3 && has2) view = "2d"; if (view === "2d" && !has2 && has3) view = "3d";
+    const src = p ? `/plan/${pan[1]}/${file[k]}${view === "2d" ? "-2d" : ""}.jpg` : "", rate = cur.sup ? Math.round(cur.ex / cur.sup * 100) : null;
+    el.innerHTML = `<div class="card-h"><h2>평면도</h2>${has3 && has2 ? `<div class="seg" id="plv"><button data-v="3d" class="${view === "3d" ? "on" : ""}">3D</button><button data-v="2d" class="${view === "2d" ? "on" : ""}">평면</button></div>` : ""}</div>
+      <div class="chips pl-t">${types.map(m => { const kk = planKey(m); return `<button class="chip ${kk === k ? "on" : ""}${P[kk] ? "" : " no"}" data-k="${kk}">${kk}${m.sup ? `<small>${Math.round(m.sup / 3.3058)}평</small>` : ""}</button>`; }).join("")}</div>
+      <div class="pl-img">${src ? `<a href="${src}" target="_blank" rel="noopener" title="크게 보기"><img src="${src}" alt="${esc(x.n)} ${k} ${view === "2d" ? "평면도" : "3D 평면도"}" loading="lazy"></a>` : `<p class="msg">이 타입은 팸플릿에서 평면도를 찾지 못했어요.</p>`}</div>
+      <dl class="pl-f">${cur.sup ? `<dt>공급 / 전용</dt><dd>${cur.sup.toFixed(2)} / ${cur.ex.toFixed(2)}㎡ <small>전용률 ${rate}%</small></dd>` : `<dt>전용</dt><dd>${cur.ex.toFixed(2)}㎡</dd>`}
+        ${cur.n ? `<dt>공급 세대</dt><dd>${cur.n.toLocaleString()}세대</dd>` : ""}${cur.p ? `<dt>최고 분양가</dt><dd>${won(cur.p)}</dd>` : ""}</dl>
+      <p class="sub pl-src">자료: LH 분양 팸플릿(공공데이터포털 「한국토지주택공사 분양임대공고별 상세정보」) · 그림은 이해를 돕기 위한 것으로 실제와 다를 수 있어요</p>`;
+    const on = el.querySelector(".pl-t .on"); if (on) on.parentElement.scrollLeft = Math.max(0, on.offsetLeft - 24);
+    el.querySelectorAll(".pl-t button").forEach(b => b.onclick = () => { cur = types.find(m => planKey(m) === b.dataset.k) || cur; draw(); });
+    el.querySelectorAll("#plv button").forEach(b => b.onclick = () => { view = b.dataset.v; draw(); });
+  };
+  el.hidden = false; draw();
+}
 async function viewApply(no) {
   show(`${SKEL}`);
   const ap = await loadApply(), x = ap.find(a => a.no === no);
@@ -1801,6 +1833,7 @@ async function viewApply(no) {
           <td class="r num ${/△/.test(m.rh || "") ? "dn" : ""}">${rateTxt(m.rh)}</td><td class="r num ${/△/.test(m.ro || "") ? "dn" : ""}">${rateTxt(m.ro)}</td><td class="r num">${m.s ? `${(m.sq || 0).toLocaleString()} / ${m.s}` : "-"}</td></tr>`).join("")}
         </tbody></table></div>`}
         <p class="sub" style="margin:8px 0 0;font-size:12px">${x.rent ? "경쟁률 = 일반공급 접수 ÷ 일반공급 세대(특별공급 제외)." : "1순위 경쟁률 = 1순위 접수(해당+기타지역) ÷ 일반공급 세대. 해당지역에서 미달이면 남은 세대를 기타지역에 배정해 따로 셉니다."} 은행 전산 사정으로 청약홈 최종 정보와 조금 다를 수 있어요.</p></section>`; })()}
+    <section class="card plc" id="plc" hidden></section>
     <section class="card"><div class="card-h"><h2>${x.rent ? "주택형별 공급금액" : "주택형별 분양가"}</h2><span class="sub" style="margin:0">${x.rent ? "청약홈 공급금액(최고) · 만원" : "최고 분양가 · 만원"}</span></div>
       <div class="scroll"><table><thead><tr><th>타입(전용)</th><th class="r">공급(평)</th><th class="r">공급세대</th><th class="r">${x.rent ? "공급금액" : "최고 분양가"}</th><th class="r">평당</th></tr></thead><tbody>
       ${x.m.map(m => `<tr><td class="num"><b>${Math.floor(m.ex)}${esc(m.ty.replace(/^[\d.]+/, ""))}</b> <span style="color:var(--ink3);font-size:12px">${m.ex.toFixed(2)}㎡</span></td><td class="r num">${m.sup ? `${m.sup.toFixed(2)}㎡(${Math.round(m.sup / 3.3058)})` : "-"}</td><td class="r num">${m.n ? m.n.toLocaleString() : "-"}</td><td class="r num"><b>${m.p ? won(m.p) : "-"}</b></td><td class="r num">${m.p && m.sup ? Math.round(m.p / (m.sup / 3.3058)).toLocaleString() + "만" : "-"}</td></tr>`).join("")}
@@ -1808,6 +1841,7 @@ async function viewApply(no) {
       <div class="planbox"><b>평면도 보기</b><span>주택형별 평면도는 사업주체가 올린 분양 홈페이지와 모집공고 자료에서 확인할 수 있어요.</span>
         <div>${L.lh ? `<a class="tomap" href="${esc(L.lh)}" target="_blank" rel="noopener">${L.lhT}</a>` : ""}${L.hp ? `<a class="tomap${L.lh ? " ghost" : ""}" href="${esc(L.hp)}" target="_blank" rel="noopener">분양 홈페이지 ↗</a>` : ""}<a class="tomap ghost" href="${esc(x.url)}" target="_blank" rel="noopener">${L.lh ? "청약홈 게재본 ↗" : "청약홈 모집공고 ↗"}</a></div></div></section>
     <p class="foot">${x.rent ? "자료: 한국부동산원 청약홈 공공지원민간임대 공고. 공급금액은 청약홈에 적힌 주택형별 최고 금액(만원, 부가세 포함)으로, 임대보증금·월임대료 구성과 층별 금액은 사업주체의 입주자모집공고문에서 확인하세요. 공공지원민간임대는 무주택 등 자격 요건이 있습니다." : `자료: 한국부동산원 청약홈 분양정보. 분양가는 주택형별 최고 금액(보통 고층)이며 층·향에 따라 낮을 수 있습니다. 평당 분양가는 공급면적 기준입니다. 공급세대는 일반공급과 특별공급을 더한 수로, 조합원 몫은 빠져 있습니다. 정확한 내용은 청약홈 공고문을 확인하세요.`}</p>${srcFoot(["ap"])}`);
+  mountPlans(x);
   if ($("#apFav")) $("#apFav").onclick = ev => { const on = toggleFavAp(x.no, x.grp ? x.gn : x.n), b = ev.currentTarget;
     if (on === null) return toast(`관심 청약은 ${FAV_MAX}곳까지 담을 수 있어요. 관심 화면에서 하나를 빼고 다시 눌러 주세요.`);
     b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.querySelector("span").textContent = on ? "관심 청약" : "관심"; toast(on ? "관심 청약에 담았어요. 관심 화면과 홈에서 일정을 모아 볼 수 있어요." : "관심 청약에서 뺐어요."); };

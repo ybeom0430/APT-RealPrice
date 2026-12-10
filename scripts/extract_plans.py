@@ -93,7 +93,7 @@ def main():
             big = Image.open(bf).convert("RGB"); os.remove(bf)
             k = len(got) + 1  # 평면도 쪽 순서 (주택형 글자는 그림 글자라 못 읽는 경우가 많아, 사이트에서 주택형 목록과 개수가 같을 때만 순서대로 붙인다)
             w, h = big.size
-            d3 = trim(big.crop((int(w * .50), int(h * .12), int(w * .96), int(h * .70))))
+            d3 = trim(big.crop((int(w * .50), int(h * .12), int(w * .96), int(h * .67))))  # 아래 0.67부터는 쪽 안내·열쇠 그림
             d2 = trim(big.crop((int(w * .16), int(h * .24), int(w * .50), int(h * .72))))
             os.makedirs(os.path.join(OUT, pan), exist_ok=True)
             ok3 = ok2 = False
