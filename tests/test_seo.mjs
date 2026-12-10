@@ -1,0 +1,27 @@
+// 검색엔진용 미리 그린 화면(functions-lib/seo.js) 시험 — 작은 가짜 자료로
+import assert from "node:assert/strict";
+import { complexPage, regionPage, sidoPage, fullName, won } from "../functions-lib/seo.js";
+const R = [
+  { code: "41463", sido: "경기", name: "용인기흥" }, { code: "41465", sido: "경기", name: "용인수지" },
+  { code: "41390", sido: "경기", name: "시흥" }, { code: "41820", sido: "경기", name: "가평" },
+  { code: "36110", sido: "세종", name: "세종" }, { code: "43111", sido: "충북", name: "청주 상당구", city: "청주", gu: "상당구", lc: 1 },
+  { code: "51820", sido: "강원", name: "강원 고성군", lc: 1 }, { code: "28110", sido: "인천", name: "인천제물포구" },
+];
+const names = Object.fromEntries(R.map(r => [r.code, fullName(r, R)]));
+assert.deepEqual(names, { 41463: "경기 용인시 기흥구", 41465: "경기 용인시 수지구", 41390: "경기 시흥시", 41820: "경기 가평군",
+  36110: "세종", 43111: "충북 청주시 상당구", 51820: "강원 고성군", 28110: "인천 제물포구" });
+assert.equal(won(42400), "4억 2,400만원"); assert.equal(won(70000), "7억원"); assert.equal(won(9500), "9,500만원");
+const L = [
+  { s: "41463-59", n: "쌍용<스윗>", d: "보라동", y: "2002", hh: 1596, t: [84], p: { a: 84, v: 42400, dt: 20261124, f: 11 }, g: 9.4, c3: 22 },
+  { s: "41463-1", n: "다른단지", d: "동백동", p: { a: 59, v: 53000, dt: 20261101, f: 3 }, c3: 30 },
+];
+const c = complexPage("41463", "41463-59", L, R);
+assert.ok(c.body.includes("쌍용&lt;스윗&gt; 실거래가</h1>"));       // 이름 속 기호는 글자로
+assert.ok(c.body.includes("4억 2,400만원 · 전용 84㎡ · 11층 · 2026.11.24 계약"));
+assert.ok(c.body.includes('href="/c/41463/41463-1"'));              // 같은 지역 다른 단지 링크
+assert.equal(complexPage("41463", "없음", L, R), null);              // 없는 단지 → 원래 화면
+assert.equal(complexPage("99999", "41463-59", L, R), null);
+assert.ok(regionPage("41463", L, R).body.includes("경기 용인시 기흥구 아파트 2개 단지"));
+assert.ok(sidoPage("충북", R).body.includes('href="/m/43111"'));
+assert.equal(sidoPage("없는도", R), null);
+console.log("검색엔진용 화면 시험 통과");

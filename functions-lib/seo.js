@@ -1,0 +1,123 @@
+/* 검색엔진용 미리 그린 화면 (단지 /c/…, 지역 /m/…, 시·도 /m/s/…)
+   브라우저는 원래대로 화면을 그리고, 구글·네이버는 처음 받은 HTML에서 바로 단지 이름·최근 거래값을 읽는다.
+   무슨 문제가 생기든 원래 화면(index.html)을 그대로 돌려준다 — 사이트가 멈추는 일은 없게. */
+
+export const BASE = "https://jipdojang.pages.dev";
+const GUN = new Set(["가평", "양평", "연천"]);
+
+export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+export const won = v => { const e = Math.floor(v / 10000), m = v % 10000; return !e ? `${m.toLocaleString("ko-KR")}만원` : m ? `${e}억 ${m.toLocaleString("ko-KR")}만원` : `${e}억원`; };
+const ymd = n => { const s = String(n); return `${s.slice(0, 4)}.${s.slice(4, 6)}.${s.slice(6, 8)}`; };
+const pct = g => g == null ? "" : `${g > 0 ? "+" : ""}${g}%`;
+
+/* 지역 이름을 사람들이 검색하는 모양으로: 성남분당 → 경기 성남시 분당구, 청주 상당구 → 충북 청주시 상당구 */
+export function fullName(r, regions) {
+  const n = r.name, sd = r.sido;
+  if (n === sd) return sd;  // 세종
+  if (r.city && r.gu) return `${sd} ${r.city}시 ${r.gu}`;
+  if (r.lc) return n.startsWith(sd + " ") ? n : `${sd} ${n}`;
+  if (sd === "경기") {
+    if (n.length > 2 && regions.filter(x => x.sido === "경기" && x.name.slice(0, 2) === n.slice(0, 2)).length > 1) return `경기 ${n.slice(0, 2)}시 ${n.slice(2)}구`;
+    return `경기 ${n}${GUN.has(n) ? "군" : "시"}`;
+  }
+  if (sd === "인천") return `인천 ${n.replace(/^인천/, "")}`;
+  return `${sd} ${n}`;
+}
+
+function head({ title, desc, url, ld }) {
+  return [
+    ["title", el => el.setInnerContent(title)],
+    ['meta[name="description"]', el => el.setAttribute("content", desc)],
+    ['meta[property="og:title"]', el => el.setAttribute("content", title)],
+    ['meta[property="og:description"]', el => el.setAttribute("content", desc)],
+    ['meta[property="og:url"]', el => el.setAttribute("content", url)],
+    ["head", el => el.append(`<link rel="canonical" href="${esc(url)}">` + (ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""), { html: true })],
+  ];
+}
+const crumbs = list => ({ "@context": "https://schema.org", "@type": "BreadcrumbList",
+  itemListElement: list.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: BASE + path })) });
+
+/* 단지 화면: 이름·위치·최근 매매/전세·1년 변동·세대수·준공 + 같은 지역 다른 단지 링크 */
+export function complexPage(code, seq, list, regions) {
+  const r = regions.find(x => x.code === code), c = list.find(x => x.s === seq);
+  if (!r || !c) return null;
+  const where = fullName(r, regions), loc = `${where}${c.d ? " " + c.d : ""}`, url = `${BASE}/c/${code}/${encodeURIComponent(seq)}`;
+  const facts = [];
+  if (c.p) facts.push(["최근 매매", `${won(c.p.v)} · 전용 ${c.p.a}㎡ · ${c.p.f}층 · ${ymd(c.p.dt)} 계약`]);
+  if (c.jv) facts.push(["최근 전세", `${won(c.jv.v)} · ${ymd(c.jv.dt)} 계약`]);
+  if (c.g != null && c.p) facts.push([`1년 전보다 (${c.p.a}㎡, 최근 3개월 중간값)`, pct(c.g)]);
+  if (c.jr) facts.push(["전세가율", `${c.jr}%`]);
+  if (c.hh) facts.push(["세대수", `${(+c.hh).toLocaleString("ko-KR")}세대${c.dn ? ` · ${c.dn}개 동` : ""}`]);
+  if (c.y) facts.push(["준공", `${c.y}년`]);
+  if (c.t && c.t.length) facts.push(["평형(전용)", c.t.map(t => `${t}㎡`).join(", ")]);
+  if (c.bc) facts.push(["시공사", c.bc]);
+  if (c.r) facts.push(["도로명", `${where} ${c.r}`]);
+  const title = `${c.n} 실거래가 · ${where} · 집도장`;
+  const desc = [`${c.n}(${loc}) 아파트 실거래가.`,
+    c.p ? `최근 매매 ${won(c.p.v)}(전용 ${c.p.a}㎡, ${ymd(c.p.dt)}).` : "",
+    c.jv ? `최근 전세 ${won(c.jv.v)}.` : "",
+    c.hh ? `${(+c.hh).toLocaleString("ko-KR")}세대${c.y ? `, ${c.y}년 준공` : ""}.` : "",
+    "국토교통부 신고 자료를 매일 갱신해요."].filter(Boolean).join(" ");
+  const near = list.filter(x => x.s !== seq && x.p).sort((a, b) => (b.c3 || 0) - (a.c3 || 0)).slice(0, 12);
+  const body = `<div class="pv seo"><article>
+<p class="seo-path"><a href="/">집도장</a> › <a href="/m/s/${encodeURIComponent(r.sido)}">${esc(r.sido)}</a> › <a href="/m/${code}">${esc(where)}</a></p>
+<h1>${esc(c.n)} 실거래가</h1><p>${esc(loc)}</p>
+<dl>${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+<p>평형별 거래 내역·그래프·신고가는 잠시 뒤 이 화면에 그려져요. 금액은 국토교통부 실거래가 공개 자료 기준이에요.</p>
+${near.length ? `<h2>${esc(where)} 다른 단지</h2><ul>${near.map(x => `<li><a href="/c/${code}/${encodeURIComponent(x.s)}">${esc(x.n)} 실거래가</a> ${esc(won(x.p.v))}</li>`).join("")}</ul>` : ""}
+</article></div>`;
+  return { rules: head({ title, desc, url, ld: crumbs([["집도장", "/"], [r.sido, `/m/s/${encodeURIComponent(r.sido)}`], [where, `/m/${code}`], [c.n, `/c/${code}/${encodeURIComponent(seq)}`]]) }), body };
+}
+
+/* 시·군·구 화면: 거래 많은 단지 목록(링크) */
+export function regionPage(code, list, regions) {
+  const r = regions.find(x => x.code === code);
+  if (!r) return null;
+  const where = fullName(r, regions), url = `${BASE}/m/${code}`;
+  const top = list.filter(x => x.p).sort((a, b) => (b.c3 || 0) - (a.c3 || 0) || (b.hh || 0) - (a.hh || 0)).slice(0, 40);
+  const title = `${where} 아파트 실거래가·시장 흐름 · 집도장`;
+  const desc = `${where} 아파트 ${list.length.toLocaleString("ko-KR")}개 단지의 매매·전세 실거래가와 신고가, 1년 변동을 단지별로 봐요. 국토교통부 신고 자료를 매일 갱신해요.`;
+  const body = `<div class="pv seo"><article>
+<p class="seo-path"><a href="/">집도장</a> › <a href="/m/s/${encodeURIComponent(r.sido)}">${esc(r.sido)}</a></p>
+<h1>${esc(where)} 아파트 실거래가</h1><p>${esc(desc)}</p>
+<h2>최근 거래가 많은 단지</h2><ul>${top.map(x => `<li><a href="/c/${code}/${encodeURIComponent(x.s)}">${esc(x.n)}</a>${x.d ? ` ${esc(x.d)}` : ""} · 최근 ${esc(won(x.p.v))} (전용 ${x.p.a}㎡)</li>`).join("")}</ul>
+</article></div>`;
+  return { rules: head({ title, desc, url, ld: crumbs([["집도장", "/"], [r.sido, `/m/s/${encodeURIComponent(r.sido)}`], [where, `/m/${code}`]]) }), body };
+}
+
+/* 시·도 화면: 시·군·구 목록(링크) */
+export function sidoPage(sd, regions) {
+  const rs = regions.filter(x => x.sido === sd);
+  if (!rs.length) return null;
+  const url = `${BASE}/m/s/${encodeURIComponent(sd)}`;
+  const title = `${sd} 아파트 실거래가·시장 흐름 · 집도장`;
+  const desc = `${sd} ${rs.length}개 시·군·구 아파트 매매·전세 실거래가와 신고가, 청약 일정을 매일 갱신해요.`;
+  const body = `<div class="pv seo"><article>
+<p class="seo-path"><a href="/">집도장</a></p>
+<h1>${esc(sd)} 아파트 실거래가</h1><p>${esc(desc)}</p>
+<ul>${rs.map(x => `<li><a href="/m/${x.code}">${esc(fullName(x, regions))} 아파트 실거래가</a></li>`).join("")}</ul>
+</article></div>`;
+  return { rules: head({ title, desc, url, ld: crumbs([["집도장", "/"], [sd, `/m/s/${encodeURIComponent(sd)}`]]) }), body };
+}
+
+/* Cloudflare 쪽: 원래 화면을 받아 위 내용을 끼워 넣는다 */
+async function getJSON(env, req, path) {
+  const res = await env.ASSETS.fetch(new URL(path, req.url));
+  if (!res.ok) throw new Error(path + " " + res.status);
+  return res.json();
+}
+export async function serve(ctx, build) {
+  const page = await ctx.next();
+  if (ctx.request.method !== "GET" || !(page.headers.get("content-type") || "").includes("text/html")) return page;
+  let out;
+  try { out = await build((p) => getJSON(ctx.env, ctx.request, p)); } catch (e) { out = null; }
+  const res = out ? (() => {
+    let rw = new HTMLRewriter();
+    for (const [sel, fn] of out.rules) rw = rw.on(sel, { element: fn });
+    rw = rw.on("#pv", { element: el => el.setInnerContent(out.body, { html: true }) });
+    return rw.transform(page);
+  })() : page;
+  const h = new Headers(res.headers);
+  h.set("X-Robots-Tag", "noai, noimageai");  // _headers 파일은 이 경로에 안 붙어서 여기서 직접
+  return new Response(res.body, { status: res.status, headers: h });
+}
