@@ -300,7 +300,7 @@ details.foot summary{cursor:pointer;font-weight:700;color:var(--ink2);list-style
 .hm-go b{font-size:15px} .hm-go span{font-size:12.5px;color:var(--ink3);margin-top:2px} .hm-go a:hover b{color:var(--teal-dk)}
 .hm-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .hm-reg{height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 30px 0 12px;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235B616B' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;max-width:140px}
-.hm-reg[hidden]{display:none}
+.hm-reg[hidden]{display:none} .lnk-b{border:0;background:none;color:var(--teal-dk);font-weight:700;font-size:14px;cursor:pointer;margin-top:6px}
 /* 오늘의 도장 카드 */
 .stp-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:18px 0 8px} .stp-h b{font-size:15px} .stp-h span{font-size:12.5px;color:var(--ink3)}
 .stp{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:6px 2px 8px;margin:0 -2px 6px} .stp::-webkit-scrollbar{display:none}
@@ -1954,6 +1954,8 @@ function openRegPick(cur, regOf, items, done, pend) {
   const bg = document.createElement("div"); bg.className = "rpk-bg";
   const box = document.createElement("div"); box.className = "rpk"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "지역 고르기");
   const close = () => { bg.remove(); box.remove(); document.removeEventListener("keydown", onKey); };
+  const place = () => { if (innerWidth < 761 || !box.isConnected) return;  // 단계마다 창 높이가 달라지므로 그때그때 화면 안으로
+    const rc = $("#hmr").getBoundingClientRect(); box.style.left = Math.max(12, Math.min(rc.left, innerWidth - box.offsetWidth - 12)) + "px"; box.style.top = Math.max(12, Math.min(rc.bottom + 6, innerHeight - box.offsetHeight - 12)) + "px"; };
   const onKey = e => { if (e.key === "Escape") close(); };
   const head = (title, back) => `<div class="rpk-h">${back != null ? `<button class="rpk-bk" data-go="${esc(back)}" aria-label="뒤로">‹</button>` : ""}<b>${esc(title)}</b><button class="rpk-x" aria-label="닫기">✕</button></div><p class="rpk-n">옆 숫자는 이날 새로 신고된 거래 수예요</p>`;
   const draw = step => {  // step: "" 시·도 | "sd:경기" | "c:경기|용인"
@@ -1971,7 +1973,7 @@ function openRegPick(cur, regOf, items, done, pend) {
       h = head(gName(g), "sd:" + sd) + `<div class="rpk-c">${chip("g:" + g.rs.map(r => r.code).join(","), gName(g) + " 전체", sum(g.rs.map(r => r.code)))}</div><div class="rpk-l">구</div><div class="rpk-c">` +
         g.rs.map(r => chip(r.code, rName(r), cnt[r.code] || 0)).join("") + `</div>`;
     }
-    box.innerHTML = h; box.scrollTop = 0;
+    box.innerHTML = h; box.scrollTop = 0; place();
     box.querySelector(".rpk-x").onclick = close;
     box.querySelectorAll("[data-go]").forEach(b => b.onclick = () => draw(b.dataset.go));
     box.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { close(); done(b.dataset.v); });
@@ -1981,7 +1983,7 @@ function openRegPick(cur, regOf, items, done, pend) {
   draw(start);
   bg.onclick = close; document.addEventListener("keydown", onKey);
   document.body.append(bg, box);
-  if (innerWidth >= 761) { const rc = $("#hmr").getBoundingClientRect(); box.style.left = Math.min(rc.left, innerWidth - box.offsetWidth - 12) + "px"; box.style.top = Math.min(rc.bottom + 6, innerHeight - box.offsetHeight - 12) + "px"; }
+  place();
 }
 let homeSmall = (() => { try { return localStorage.getItem("hmSmall") === "1"; } catch (e) { return false; } })();
 let homeTop = "busy", homeBand = "", homeReg = (() => { try { return localStorage.getItem("hmReg") || ""; } catch (e) { return ""; } })();  // 지역: "" | "s:서울" | 시군구 코드
@@ -2076,7 +2078,8 @@ async function viewHome() {
         `<a class="trow" href="${lnk(o.x)}"><span class="rk">${i + 1}</span><span class="nm"><b title="${esc(o.x.n)}">${esc(cleanN(o.x.n))}</b><small>${esc(byCode[o.x.g]?.name || "")}${o.h ? ` · <span style="color:var(--up)">신고가 ${o.h}건</span>` : ""}</small></span>
         <span class="rt num"><b>${o.n}건</b><small>${o.lo === o.hi ? won(o.lo) : `${wonS(o.lo)}~${wonS(o.hi)}`}</small></span></a>`).join("");
     }
-    $("#hmt").innerHTML = html || (homeReg && pendOn(day)(regSido(homeReg)) ? `<div class="msg">새로 넣은 지역이라 내일 업데이트부터 '새로 신고된 거래'를 보여드려요.<br><a href="/m/${homeReg.startsWith("s:") || homeReg.startsWith("g:") ? "s/" + encodeURIComponent(sdR) : homeReg}" style="color:var(--teal-dk);font-weight:700">지금은 시장 흐름에서 최근 거래 보기 ›</a></div>` : `<div class="msg">${homeReg ? "이 지역·" : "이 "}가격대에는 해당 거래가 없어요.</div>`);
+    $("#hmt").innerHTML = html || (homeReg && pendOn(day)(regSido(homeReg)) ? `<div class="msg">새로 넣은 지역이라 내일 업데이트부터 '새로 신고된 거래'를 보여드려요.<br><a href="/m/${homeReg.startsWith("s:") || homeReg.startsWith("g:") ? "s/" + encodeURIComponent(sdR) : homeReg}" style="color:var(--teal-dk);font-weight:700">지금은 시장 흐름에서 최근 거래 보기 ›</a></div>` : homeTop === "busy" ? `<div class="msg">오늘 ${homeReg ? "이 지역" : ""}${homeReg && homeBand ? "·" : ""}${homeBand ? "이 가격대" : ""}에서 2건 넘게 몰린 단지는 없어요.<br><button type="button" class="lnk-b" id="hmsw">많이 오른 신고가 보기 ›</button></div>` : `<div class="msg">${homeReg ? "이 지역·" : "이 "}가격대에는 해당 거래가 없어요.</div>`);
+    const sw = $("#hmsw"); if (sw) sw.onclick = () => pv.querySelector('[data-ht="jump"]').click();
     drawStamps();
   };
   pv.querySelectorAll("[data-ht]").forEach(b => b.onclick = () => { homeTop = b.dataset.ht; pv.querySelectorAll("[data-ht]").forEach(x => x.classList.toggle("on", x === b)); drawTop(); });
