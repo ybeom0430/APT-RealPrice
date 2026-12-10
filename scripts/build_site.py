@@ -887,6 +887,45 @@ def group_apply(items, order):
                 x["lab"] = x["lab"].replace(f'{x["pb"][2:4]}.{int(x["pb"][5:7])} 공고', f'{x["pb"][2:4]}.{int(x["pb"][5:7])}.{int(x["pb"][8:10])} 공고')
 
 
+def lh_key(name):
+    """공고명 비교용: 띄어쓰기·괄호([정정공고] 포함)·'입주자모집공고'·'주택'·'지구' 같은 덧말을 뗀다
+    (청약홈 '의정부법조타운지구 S3블록 공공분양주택' ↔ LH '의정부법조타운 S3블록 공공분양주택 입주자모집공고')"""
+    n = re.sub(r"\(.*?\)|\[.*?\]", "", name or "")
+    n = re.sub(r"입주자|모집|공고문?|잔여세대|추가|본청약|주택|아파트|지구|\s|[·,.]", "", n)
+    return n.upper().replace("BL", "블록")
+
+
+def link_lh(items):
+    """LH가 접수하는 공고에 LH 청약플러스 상세 주소(lu)를 붙인다 (data/lh_notice.csv, scripts/collect_lh.py).
+    이름이 같고(덧말 뗀 뒤) 블록 번호가 같고 게시일이 청약홈 공고일과 30일 안일 때만 — 애매하면 붙이지 않는다(그땐 LH 첫 화면)."""
+    path = os.path.join(DATA, "lh_notice.csv")
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as f:
+        lh = [r for r in csv.DictReader(f) if r.get("DTL_URL", "").startswith("https://apply.lh.or.kr/")]
+    blk = lambda k: set(re.findall(r"[A-Z]*-?\d+블록", k))
+    for x in items:
+        if x.get("ch") != "LH" or not x.get("pb"):
+            continue
+        k, pb = lh_key(x["n"]), dt.date.fromisoformat(x["pb"][:10])
+        best = []
+        for r in lh:
+            try:
+                d = dt.datetime.strptime(r["PAN_NT_ST_DT"], "%Y.%m.%d").date()
+            except ValueError:
+                continue
+            rk = lh_key(r["PAN_NM"])
+            extra = lambda n: bool(re.search(r"잔여|추가", n))  # 첫 모집 ↔ 잔여세대 추가 모집은 다른 공고
+            if abs((d - pb).days) > 30 or blk(rk) != blk(k) or extra(r["PAN_NM"]) != extra(x["n"]):
+                continue
+            sc = 1.0 if rk == k else difflib.SequenceMatcher(None, rk, k).ratio()
+            if sc >= 0.85:
+                best.append((sc, d, r["DTL_URL"]))
+        best.sort(reverse=True)  # 점수 → 게시일 늦은 순: 같은 공고의 [정정공고]가 있으면 그게 최신 내용
+        if best:
+            x["lu"] = best[0][2]
+
+
 def build_apply(regions, dongs, asof):
     """청약홈 공고 → 분양 중·예정 목록 (화면용). 최근 1년 공고 + 계약이 아직 안 끝난 공고."""
     pp, mp = os.path.join(DATA, "applyhome_pblanc.csv"), os.path.join(DATA, "applyhome_mdl.csv")
@@ -966,6 +1005,7 @@ def build_apply(regions, dongs, asof):
             full1 = ms and all(x.get("g") and x.get("q1", 0) >= x["g"] * 6 for x in ms if x.get("g"))  and any(x.get("g") for x in ms)
             if r1 and st == "청약 중" and today > r1[-1] and full1:
                 out[-1]["st"], out[-1]["re"] = ("청약 마감" if pz and today < pz else "계약 예정"), r1[-1]
+    link_lh(out)
     out += build_rent_apply(regions, dongs, today, since, asof)
     out += build_remndr_apply(regions, dongs, today, since)
     order = {"청약 중": 0, "청약 예정": 1, "청약 마감": 2, "계약 예정": 3, "계약 중": 4, "분양 완료": 5}

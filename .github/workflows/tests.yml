@@ -33,6 +33,7 @@ jobs:
           python tests/test_juso.py
           python tests/test_rank.py
           python tests/test_applyhome_check.py
+          python tests/test_lh_link.py
       - name: 검색엔진용 화면 시험
         run: node tests/test_seo.mjs
       - name: 사이트 자료 만들기 시험
