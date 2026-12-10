@@ -110,38 +110,16 @@ def main():
         except Exception as e:
             print(pan, "팸플릿 내려받기 실패", e); continue
         done += 1
-        n = int(next(l.split()[-1] for l in subprocess.run(["pdfinfo", pdf], capture_output=True, text=True).stdout.splitlines() if l.startswith("Pages:")))
-        got, shots = {}, []
-        for p in range(1, n + 1):
-            subprocess.run(["pdftoppm", "-f", str(p), "-l", str(p), "-r", "60", "-png", pdf, "/tmp/mid"], check=True)
-            mf = next(f"/tmp/{x}" for x in os.listdir("/tmp") if x.startswith("mid") and x.endswith(".png"))
-            mid = Image.open(mf).convert("RGB"); os.remove(mf)
-            cand = [b for sc, b in plans(mid) if sc >= 0.11][:2]  # 굵은 검은 벽선이 많은 큰 덩어리 2개 = 평면도 쪽 (옵션·사진 쪽은 점수가 낮음)
-            if DEBUG:
-                print("  쪽", p, [round(sc, 2) for sc, _ in plans(mid)[:3]])
-            if len(cand) < 2:
-                continue
-            subprocess.run(["pdftoppm", "-f", str(p), "-l", str(p), "-r", "150", "-png", pdf, "/tmp/big"], check=True)
-            bf = next(f"/tmp/{x}" for x in os.listdir("/tmp") if x.startswith("big") and x.endswith(".png"))
-            big = Image.open(bf).convert("RGB"); os.remove(bf)
-            if os.environ.get("PLAN_DUMP"):  # 시험용: 평면도 쪽 원본을 남겨 자르기 방식을 맞춰 본다
-                dd = os.path.join(ROOT, "data", "status", "plan_pages", pan); os.makedirs(dd, exist_ok=True)
-                bb = big.copy(); bb.thumbnail((1400, 1400)); bb.save(os.path.join(dd, f"{p}.jpg"), quality=70)
-            k = len(got) + 1  # 평면도 쪽 순서 (주택형 글자는 그림이라 읽지 않고, 사이트에서 주택형 수와 같을 때만 순서대로 붙인다)
-            sc_ = big.width / mid.width
-            b3, b2 = sorted(cand, key=lambda b: hrun(mid, b))  # 긴 가로 벽선이 있는 쪽이 평면, 없는 쪽이 3D
-            def cut(b, pad=10):
-                x0, y0, x1, y1 = [int(v * sc_) for v in b]
-                return big.crop((max(0, x0 - pad), max(0, y0 - pad), min(big.width, x1 + pad), min(big.height, y1 + pad)))
-            d3, d2 = cut(b3), cut(b2)
-            os.makedirs(os.path.join(OUT, pan), exist_ok=True)
-            d3.thumbnail((1100, 1100)); d3.save(os.path.join(OUT, pan, f"{k}.jpg"), quality=72); shots.append((f"{k} 3D", d3))
-            d2.thumbnail((1000, 1000)); d2.save(os.path.join(OUT, pan, f"{k}-2d.jpg"), quality=72); shots.append((f"{k} 2D", d2))
-            got[str(k)] = [1, 1, p]
-        os.remove(pdf)
-        if got:  # 못 찾은 공고는 기록하지 않아 다음에 다시 시도
-            idx[pan] = got
-        print(pan, r["PAN_NM"][:30], n, "쪽 →", ", ".join(got) or "평면도 쪽 못 찾음")
+        try:
+            got, shots = pages(pan, pdf)
+        except Exception as e:  # 깨진 PDF 등: 이 공고만 건너뛰고 계속 (기록하지 않아 다음에 다시 시도)
+            print(pan, "팸플릿 읽기 실패", repr(e)); continue
+        finally:
+            if os.path.exists(pdf):
+                os.remove(pdf)
+        idx[pan] = got  # 못 찾은 공고도 {} 로 남겨 매일 같은 공고를 다시 받지 않음 (방식을 고치면 index에서 지우고 다시 돌림)
+        json.dump(idx, open(idx_p, "w", encoding="utf-8"), ensure_ascii=False, indent=0)  # 중간에 멈춰도 여기까지는 남게
+        print(pan, r["PAN_NM"][:30], "→", ", ".join(got) or "평면도 쪽 못 찾음")
         if shots:  # 확인용 모음
             cw = 260; ch = 200; cols = 4; rr = (len(shots) + cols - 1) // cols
             S = Image.new("RGB", (cw * cols, (ch + 18) * rr), "white"); dd = ImageDraw.Draw(S)
@@ -150,6 +128,39 @@ def main():
                 S.paste(im2, (x + 4, y + 18)); dd.text((x + 4, y + 2), t, fill="red")
             S.save(os.path.join(REV, f"{pan}.jpg"), quality=70)
     json.dump(idx, open(idx_p, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+
+
+def pages(pan, pdf):
+    """팸플릿 PDF에서 평면도 쪽을 찾아 3D·평면 그림을 저장하고 {순서: [1, 1, 쪽]} 과 확인용 그림을 돌려준다."""
+    n = int(next(l.split()[-1] for l in subprocess.run(["pdfinfo", pdf], capture_output=True, text=True).stdout.splitlines() if l.startswith("Pages:")))
+    got, shots = {}, []
+    for p in range(1, n + 1):
+        subprocess.run(["pdftoppm", "-f", str(p), "-l", str(p), "-r", "60", "-png", pdf, "/tmp/mid"], check=True)
+        mf = next(f"/tmp/{x}" for x in os.listdir("/tmp") if x.startswith("mid") and x.endswith(".png"))
+        mid = Image.open(mf).convert("RGB"); os.remove(mf)
+        cand = [b for sc, b in plans(mid) if sc >= 0.11][:2]  # 굵은 검은 벽선이 많은 큰 덩어리 2개 = 평면도 쪽 (옵션·사진 쪽은 점수가 낮음)
+        if DEBUG:
+            print("  쪽", p, [round(sc, 2) for sc, _ in plans(mid)[:3]])
+        if len(cand) < 2:
+            continue
+        subprocess.run(["pdftoppm", "-f", str(p), "-l", str(p), "-r", "150", "-png", pdf, "/tmp/big"], check=True)
+        bf = next(f"/tmp/{x}" for x in os.listdir("/tmp") if x.startswith("big") and x.endswith(".png"))
+        big = Image.open(bf).convert("RGB"); os.remove(bf)
+        if os.environ.get("PLAN_DUMP"):  # 시험용: 평면도 쪽 원본을 남겨 자르기 방식을 맞춰 본다
+            dd = os.path.join(ROOT, "data", "status", "plan_pages", pan); os.makedirs(dd, exist_ok=True)
+            bb = big.copy(); bb.thumbnail((1400, 1400)); bb.save(os.path.join(dd, f"{p}.jpg"), quality=70)
+        k = len(got) + 1  # 평면도 쪽 순서 (주택형 글자는 그림이라 읽지 않고, 사이트에서 주택형 수와 같을 때만 순서대로 붙인다)
+        sc_ = big.width / mid.width
+        b3, b2 = sorted(cand, key=lambda b: hrun(mid, b))  # 긴 가로 벽선이 있는 쪽이 평면, 없는 쪽이 3D
+        def cut(b, pad=10):
+            x0, y0, x1, y1 = [int(v * sc_) for v in b]
+            return big.crop((max(0, x0 - pad), max(0, y0 - pad), min(big.width, x1 + pad), min(big.height, y1 + pad)))
+        d3, d2 = cut(b3), cut(b2)
+        os.makedirs(os.path.join(OUT, pan), exist_ok=True)
+        d3.thumbnail((1100, 1100)); d3.save(os.path.join(OUT, pan, f"{k}.jpg"), quality=72); shots.append((f"{k} 3D", d3))
+        d2.thumbnail((1000, 1000)); d2.save(os.path.join(OUT, pan, f"{k}-2d.jpg"), quality=72); shots.append((f"{k} 2D", d2))
+        got[str(k)] = [1, 1, p]
+    return got, shots
 
 
 if __name__ == "__main__":
