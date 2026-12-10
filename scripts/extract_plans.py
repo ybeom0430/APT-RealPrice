@@ -39,13 +39,30 @@ def is_label_page(im):
 
 
 def ocr_label(im):
+    """왼쪽 위 색 상자만 찾아서, 그 안의 흰 글자(채도 낮고 밝은 점)만 검게 → 크게 키워 글자 읽기"""
     w, h = im.size
-    lab = im.crop((int(w * .03), int(h * .08), int(w * .16), int(h * .20))).convert("L")
-    lab = lab.point(lambda v: 0 if v > 200 else 255)  # 흰 글자 → 검은 글자
-    p = "/tmp/lab.png"; lab.save(p)
-    t = subprocess.run(["tesseract", p, "-", "--psm", "7", "-c", "tessedit_char_whitelist=0123456789ABCDEFGHT"], capture_output=True, text=True).stdout
-    m = re.search(r"(\d{2,3})\s*([A-H]{1,2})", t.replace(" ", ""))
-    return f"{m.group(1)}{m.group(2)}" if m else None
+    reg = im.crop((int(w * .03), int(h * .08), int(w * .16), int(h * .24)))
+    hsv = reg.convert("HSV"); W, H = reg.size; px = hsv.load()
+    pts = [(x, y) for y in range(0, H, 2) for x in range(0, W, 2) if px[x, y][1] > 45 and px[x, y][2] > 80]
+    if not pts:
+        return None
+    x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts); y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
+    box = reg.crop((x0, y0, x1 + 1, y1 + 1)); bh = box.convert("HSV").load()
+    bw = Image.new("L", box.size, 255); bp = bw.load()
+    for y in range(box.height):
+        for x in range(box.width):
+            _, s_, v_ = bh[x, y]
+            if s_ < 60 and v_ > 190:
+                bp[x, y] = 0
+    bw = bw.resize((bw.width * 3, bw.height * 3), Image.LANCZOS)
+    bw.save("/tmp/lab.png")
+    t = subprocess.run(["tesseract", "/tmp/lab.png", "-", "--psm", "7", "-c", "tessedit_char_whitelist=0123456789ABCDEFGHT"],
+                       capture_output=True, text=True).stdout.replace(" ", "").strip()
+    m = re.search(r"([0-9BOISGT]{2,3})([A-H]{1,2})", t)
+    if not m:
+        return None
+    num = m.group(1).translate(str.maketrans("BOISGT", "801567"))
+    return f"{num}{m.group(2)}" if num.isdigit() else None
 
 
 def trim(im, pad=12):
@@ -75,7 +92,7 @@ def main():
         except Exception as e:
             print(pan, "상세정보 실패", e); continue
         if not cats:
-            idx[pan] = {}; print(pan, "팸플릿 없음"); continue
+            idx[pan] = {}; print(pan, "팸플릿 없음"); continue  # 팸플릿이 없으면 다시 보지 않음
         pdf = f"/tmp/{pan}.pdf"
         try:
             req = urllib.request.Request(cats[0], headers={"User-Agent": "Mozilla/5.0"})
@@ -93,7 +110,7 @@ def main():
                 if x.startswith("thumb"): os.remove(f"/tmp/{x}")
             if not is_label_page(th):
                 continue
-            subprocess.run(["pdftoppm", "-f", str(p), "-l", str(p), "-r", "110", "-png", pdf, "/tmp/big"], check=True)
+            subprocess.run(["pdftoppm", "-f", str(p), "-l", str(p), "-r", "150", "-png", pdf, "/tmp/big"], check=True)
             bf = next(f"/tmp/{x}" for x in os.listdir("/tmp") if x.startswith("big") and x.endswith(".png"))
             big = Image.open(bf).convert("RGB"); os.remove(bf)
             lab = ocr_label(big)
@@ -110,7 +127,8 @@ def main():
                 d2.thumbnail((900, 900)); d2.save(os.path.join(OUT, pan, f"{lab}-2d.jpg"), quality=72, optimize=False); ok2 = True; shots.append((lab + " 2D", d2))
             got[lab] = [int(ok3), int(ok2), p]
         os.remove(pdf)
-        idx[pan] = got
+        if got:  # 못 찾은 공고는 기록하지 않아 다음에 다시 시도
+            idx[pan] = got
         print(pan, r["PAN_NM"][:30], n, "쪽 →", ", ".join(got) or "평면도 쪽 못 찾음")
         if shots:  # 확인용 모음
             cw = 260; ch = 200; cols = 4; rr = (len(shots) + cols - 1) // cols
