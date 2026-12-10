@@ -1,0 +1,38 @@
+name: LH 평면도 잘라 싣기
+
+on:
+  workflow_dispatch:
+    inputs:
+      max:
+        description: "한 번에 처리할 공고 수"
+        default: "12"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: plans
+  cancel-in-progress: false
+
+jobs:
+  plans:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          sudo apt-get install -y poppler-utils tesseract-ocr >/dev/null
+          pip install -q pillow
+      - env:
+          MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+          PLAN_MAX: ${{ github.event.inputs.max }}
+        run: python scripts/extract_plans.py
+      - if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add site/plan data/status/plan_review || true
+          git commit -m "LH 평면도 $(date -u +%Y-%m-%d)" || echo "없음"
+          git pull --rebase origin main && git push
