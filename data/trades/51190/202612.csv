@@ -1,4 +1,5 @@
 aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
+51190-30,2026,12,1,38.365,9,3500,,,,중개거래,,법인,개인
 51190-30,2026,12,4,38.365,9,4900,,,,중개거래,,개인,개인
 51190-24,2026,12,5,39.72,1,4500,,,,중개거래,,개인,개인
 51190-3,2026,12,7,84.74,11,12000,,,,직거래,,개인,개인
