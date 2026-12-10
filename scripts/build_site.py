@@ -1145,9 +1145,17 @@ def main():
                "med": median(y_ok), "ppa": round(sum(y_ppa) / len(y_ppa)) if y_ppa else None,
                "a84": round(sum(y84) / len(y84)) if y84 else None, "cx": y_cx}
         jrs = [s["jr"] for s in items if "jr" in s]
+        # 84㎡ 전세(월세 0) 거래가 월별 중간값, 최근 6개월 — 분양 '입주 예정'에서 동네 전세 흐름으로
+        jm = defaultdict(list)
+        for rr in rents.values():
+            for r in rr:
+                i = midx.get(r[0] // 100)
+                if i is not None and i >= 30 and r[4] == 0 and area_type(r[1]) == 84:
+                    jm[i].append(r[3])
+        jm6 = [[months[i], median(jm[i]) if len(jm[i]) >= 3 else None, len(jm[i])] for i in range(30, 36)]
         j84 = [s["jv"]["v"] for s in items if "jv" in s and "p" in s and 84 <= s["p"]["a"] <= 85 and s["jv"]["dt"] >= cut3m]
         region_out.append({**reg, "jr": median(jrs) if len(jrs) >= 5 else None, "nj": len(jrs),
-                           "j84": median(j84), "nj84": len(j84), "s12": s12, "ns": len(s_list), "nc": len(items), "m84": median(p84), "n84": len(p84),
+                           "j84": median(j84), "nj84": len(j84), "jm": jm6, "s12": s12, "ns": len(s_list), "nc": len(items), "m84": median(p84), "n84": len(p84),
                            "vol": vol, "med": [median(x) for x in p84m], "g": g, "ng": len(gs),
                            "v3": sum(vol[33:36])})
 

@@ -501,6 +501,24 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
 .disc{font-size:11.5px;line-height:1.6;color:var(--ink3);margin:6px 0 0;word-break:keep-all}
 .skel{display:flex;flex-direction:column;gap:12px;padding:8px 0} .skel i{display:block;height:16px;border-radius:8px;background:linear-gradient(90deg,#EEF0F2 0%,#F6F7F8 40%,#EEF0F2 80%);background-size:300% 100%;animation:skel 1.3s ease-in-out infinite} .skel i.b{height:96px;border-radius:14px}
 @keyframes skel{0%{background-position:100% 0}100%{background-position:0 0}} @media (prefers-reduced-motion:reduce){.skel i{animation:none}}
+/* 청약 달력·입주 예정 */
+.bseg{flex-wrap:nowrap;max-width:100%;overflow-x:auto} .cal{max-width:520px} .cal-top{display:flex;align-items:center;justify-content:center;gap:14px;margin:2px 0 8px} .cal-top b{font-size:16px;min-width:112px;text-align:center}
+.cal-top .ib{width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:18px;cursor:pointer}
+.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px} .cal-w span{text-align:center;font-size:12px;color:var(--ink3);padding:4px 0} .cal-w span:first-child{color:var(--up)}
+.cd{border:0;background:none;border-radius:10px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:6px 0 4px;cursor:pointer;color:var(--ink);font:inherit}
+.cd b{font-size:14px;font-weight:600;width:28px;height:28px;display:grid;place-items:center;border-radius:7px} .cd.past{color:var(--ink3)} .cd.td b{text-decoration:underline;text-underline-offset:3px}
+.cd.sel{background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--ink)} .cd i{display:flex;gap:3px;align-items:center;height:12px}
+.stp-d{color:var(--seal)!important;box-shadow:inset 0 0 0 1.6px var(--seal);background:color-mix(in srgb,var(--card) 90%,var(--seal));transform:rotate(-6deg);font-weight:800!important}
+.cd.past .stp-d{opacity:.45} .rc{font-style:normal;font-size:10px;font-weight:700;color:var(--seal)} .dz,.dc{width:6px;height:6px;border-radius:50%;display:inline-block} .dz{background:var(--teal-dk)} .dc{background:var(--ink3)}
+.cal-lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin:10px 2px 4px} .cal-lg span{display:inline-flex;align-items:center;gap:6px} .cal-lg .stp-d{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;font-size:11px}
+.cal-day{border-top:1px solid var(--line);margin-top:12px;padding-top:12px} .cal-day h2{font-size:16px;margin:0 0 6px} .cal-h{font-size:13.5px;margin:14px 0 4px;color:var(--ink2)} .cal-h .num{color:var(--ink3);font-weight:500} .cal-nx{margin-top:10px}
+.mvl{border-top:1px solid var(--line)} .mv{border-bottom:1px solid var(--line)} .mv summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 2px;cursor:pointer;list-style:none} .mv summary::-webkit-details-marker{display:none}
+.mv summary .nm{display:flex;flex-direction:column;min-width:0} .mv summary .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .mv summary small{color:var(--ink3);font-size:12.5px} .mv summary .r{white-space:nowrap;color:var(--ink2);font-size:13px} .mv summary .r b{color:var(--ink);font-size:15px;margin-right:1px}
+.mv summary::after{content:"›";color:var(--ink3);transform:rotate(90deg);transition:transform .15s} .mv[open] summary::after{transform:rotate(-90deg)}
+.mv ul{margin:0 0 8px;padding:0 2px;list-style:none;font-size:13.5px;line-height:1.7;color:var(--ink2)} .mv ul .up{color:var(--up)} .mv ul .dn{color:var(--dn)}
+.mv-sp{display:flex;align-items:flex-end;gap:4px;height:40px;margin-top:4px} .mv-sp span{width:16px;background:color-mix(in srgb,var(--card) 55%,var(--teal-dk));border-radius:3px 3px 0 0} .mv-sp span:last-child{background:var(--teal-dk)}
+.mv-n{color:var(--ink3);font-size:12px} .mv-b{display:flex;gap:8px;flex-wrap:wrap;padding:0 2px 12px}
+@media (min-width:1024px){.calwrap{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:36px;align-items:start} .calwrap .cal-day{border-top:0;margin-top:0;padding-top:4px} .mvl{max-width:760px}}
 /* 검색엔진용 미리 그린 내용 (functions-lib/seo.js) — 화면이 그려지기 전 잠깐 보임 */
 .seo{padding:20px 18px;line-height:1.6;word-break:keep-all} .seo h1{font-size:22px;margin:6px 0 2px} .seo h2{font-size:16px;margin:22px 0 6px} .seo p{color:var(--ink2);margin:0 0 10px} .seo-path{font-size:13px} .seo a{color:inherit} .seo dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:14px 0} .seo dt{color:var(--ink2)} .seo dd{margin:0;font-weight:600} .seo ul{padding-left:18px;margin:0} .seo li{margin:3px 0}
 .nf{text-align:center;padding:72px 16px 40px} .nf h1{font-size:24px;margin:18px 0 8px} .nf p{color:var(--ink2);line-height:1.6;margin:0 0 22px}
@@ -1756,30 +1774,91 @@ async function viewApply(no) {
 }
 
 const CH = { "무순위": ["무순위·잔여세대", "c-rm"], "청약홈": ["청약홈", "c-ah"], LH: ["LH 청약플러스", "c-lh"], SH: ["SH 공공분양", "c-pub"], GH: ["GH 공공분양", "c-pub"], iH: ["iH 공공분양", "c-pub"], "민간참여": ["공공분양(민간참여)", "c-pub"], "민간임대": ["청약홈(공공지원민간임대)", "c-rent"] };
-let bunCh = "", bunTab = "on", bunSido = "전체";
+let bunCh = "", bunTab = "cal", bunSido = "전체";
 /* 분양 시도 칩: 수도권 먼저, 그다음 공고 많은 순 */
 const apSidos = ap => Object.entries(ap.reduce((o, x) => (x.sido && (o[x.sido] = (o[x.sido] || 0) + 1), o), {})).sort((a, b) => b[1] - a[1]).map(([k]) => k);
 async function viewBunyang() {
-  document.title = "청약·분양 일정 · 집도장";
+  document.title = "청약 달력·입주 예정 · 집도장";
   show(`${SKEL}`);
   const ap = await loadApply();
   const draw = () => {
     const base = ap.filter(x => (!bunCh || (bunCh === "pub" ? !["청약홈", "LH", "민간임대", "무순위"].includes(x.ch) : x.ch === bunCh)) && (bunSido === "전체" || x.sido === bunSido));
-    const on = base.filter(x => x.st !== "분양 완료"), done = base.filter(x => x.st === "분양 완료"), L = bunTab === "on" ? on : done;
+    const on = base.filter(x => x.st !== "분양 완료"), done = base.filter(x => x.st === "분양 완료"), mv = moveSoon(base);
     const cnt = k => groupRows(ap.filter(x => x.st !== "분양 완료" && (k === "" || (k === "pub" ? !["청약홈", "LH", "민간임대", "무순위"].includes(x.ch) : x.ch === k)))).length;
+    const tabs = [["cal", "청약 달력", ""], ["on", "진행 중", groupRows(on).length], ["mv", "입주 예정", groupRows(mv).length], ["done", "분양 끝남", groupRows(done).length]];
+    const body = bunTab === "cal" ? calHtml(base) : bunTab === "mv" ? moveHtml(mv) : applyRows(bunTab === "on" ? on : done, true) || `<div class="msg">해당하는 분양이 없어요.</div>`;
     show(`
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h1 style="margin:0">전국 청약·분양 일정</h1><a class="tomap" href="/map/bun">지도로 보기 ›</a></div>
-      <p class="sub">최근 1년 공고와 입주 전 단지</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h1 style="margin:0">청약 달력·입주 예정</h1><a class="tomap" href="/map/bun">지도로 보기 ›</a></div>
+      <p class="sub">전국 청약 일정과 곧 입주하는 단지</p>
       <div class="chips" style="margin-top:12px" id="bch">${[["", "전체"], ["청약홈", "청약홈"], ["LH", "LH 청약플러스"], ["pub", "SH·GH·iH 등"], ["무순위", "무순위·잔여"], ["민간임대", "민간임대"]].map(([k, l]) => `<button class="chip ${k === bunCh ? "on" : ""}" data-k="${k}">${l} <small>${cnt(k)}</small></button>`).join("")}</div>
       <div class="chips" style="margin-top:6px" id="bsd">${["전체", ...SIDO, ...apSidos(ap).filter(s => !SIDO.includes(s))].map(s => `<button class="chip ${s === bunSido ? "on" : ""}" data-s="${s}">${s === "전체" ? "전국" : s}</button>`).join("")}</div>
-      <section class="card"><div class="card-h"><div class="seg" id="btab"><button data-k="on" class="${bunTab === "on" ? "on" : ""}" title="청약 예정·청약 중·발표 대기·계약 중인 공고">청약·계약 진행 <span class="num">${groupRows(on).length}</span></button><button data-k="done" class="${bunTab === "done" ? "on" : ""}">분양 끝남·입주 전 <span class="num">${groupRows(done).length}</span></button></div></div>
-        <div id="bl">${applyRows(L, true) || `<div class="msg">해당하는 분양이 없어요.</div>`}</div></section>
-      <p class="foot">신청처 — 민간: 청약홈 · LH 공공분양·신혼희망타운: LH 청약플러스 · 공사 공공분양: SH·GH·iH (공고문에서 꼭 확인)</p>${srcFoot(["ap"])}`);
+      <section class="card"><div class="card-h"><div class="seg bseg" id="btab">${tabs.map(([k, l, c]) => `<button data-k="${k}" class="${bunTab === k ? "on" : ""}">${l}${c !== "" ? ` <span class="num">${c}</span>` : ""}</button>`).join("")}</div></div>
+        <div id="bl">${body}</div></section>
+      <p class="foot">신청처 — 민간: 청약홈 · LH 공공분양·신혼희망타운: LH 청약플러스 · 공사 공공분양: SH·GH·iH (공고문에서 꼭 확인)${bunTab === "mv" ? "<br>입주 예정월은 모집공고에 적힌 달이라 실제 입주는 늦어질 수 있어요. 전세 중간값은 국토교통부 전월세 신고 자료(84㎡, 월세 없는 전세, 월 3건 이상)예요." : ""}</p>${srcFoot(bunTab === "mv" ? ["ap", "rt"] : ["ap"])}`);
     $("#bch").querySelectorAll("button").forEach(b => b.onclick = () => { bunCh = b.dataset.k; draw(); });
     $("#bsd").querySelectorAll("button").forEach(b => b.onclick = () => { bunSido = b.dataset.s; draw(); });
     $("#btab").querySelectorAll("button").forEach(b => b.onclick = () => { bunTab = b.dataset.k; draw(); });
+    $("#bl").querySelectorAll("[data-mo]").forEach(b => b.onclick = () => { const d = new Date(bunMonth + "-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + +b.dataset.mo); bunMonth = d.toISOString().slice(0, 7); draw(); });
+    $("#bl").querySelectorAll("[data-day]").forEach(b => b.onclick = () => { bunDay = b.dataset.day; if (bunDay.slice(0, 7) !== bunMonth) bunMonth = bunDay.slice(0, 7); draw(); });
   };
   draw();
+}
+
+/* 청약 달력: 접수 기간엔 빨간 도장, 당첨자 발표·계약 시작은 점. 날짜를 누르면 그날 일정 */
+const TODAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+let bunMonth = TODAY.slice(0, 7), bunDay = TODAY;
+const addDay = (d, n) => { const t = new Date(d + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+function calEvents(L) {
+  const ev = {}, put = (d, k, x) => { if (!d) return; ((ev[d] ||= { r: [], z: [], c: [] })[k]).push(x); };
+  groupRows(L).forEach(x => {
+    const a = x.sp || x.rb, b = x.re || a;
+    if (a) for (let d = a, i = 0; d <= b && i < 21; d = addDay(d, 1), i++) put(d, "r", x);  // 접수 기간 (특별공급 ~ 마지막 순위)
+    put(x.pz, "z", x); put(x.cb, "c", x);
+  });
+  return ev;
+}
+function calHtml(L) {
+  const ev = calEvents(L), [y, m] = bunMonth.split("-").map(Number), first = new Date(Date.UTC(y, m - 1, 1)), days = new Date(Date.UTC(y, m, 0)).getUTCDate(), pad = first.getUTCDay();
+  let cells = "";
+  for (let i = 0; i < pad; i++) cells += `<span></span>`;
+  for (let d = 1; d <= days; d++) {
+    const k = `${bunMonth}-${String(d).padStart(2, "0")}`, e = ev[k], nr = e ? e.r.length : 0;
+    cells += `<button class="cd${k === TODAY ? " td" : ""}${k === bunDay ? " sel" : ""}${k < TODAY ? " past" : ""}" data-day="${k}" aria-label="${m}월 ${d}일${nr ? ` 청약 접수 ${nr}곳` : ""}">
+      <b class="${nr ? "stp-d" : ""}">${d}</b><i>${nr ? `<em class="rc">${nr}</em>` : ""}${e && e.z.length ? `<em class="dz"></em>` : ""}${e && e.c.length ? `<em class="dc"></em>` : ""}</i></button>`;
+  }
+  const e = ev[bunDay] || { r: [], z: [], c: [] }, dd = new Date(bunDay + "T00:00:00Z"), wd = "일월화수목금토"[dd.getUTCDay()];
+  const next = Object.keys(ev).filter(k => k > bunDay && ev[k].r.length).sort()[0];
+  const sec = (t, A) => A.length ? `<h3 class="cal-h">${t} <span class="num">${A.length}</span></h3>${applyRows(A, true)}` : "";
+  const list = sec("청약 접수", e.r) + sec("당첨자 발표", e.z) + sec("계약 시작", e.c);
+  return `<div class="calwrap"><div class="cal">
+    <div class="cal-top"><button class="ib" data-mo="-1" aria-label="이전 달">‹</button><b>${y}년 ${m}월</b><button class="ib" data-mo="1" aria-label="다음 달">›</button></div>
+    <div class="cal-w">${[..."일월화수목금토"].map(w => `<span>${w}</span>`).join("")}</div>
+    <div class="cal-g">${cells}</div>
+    <div class="cal-lg"><span><b class="stp-d">7</b>청약 접수</span><span><em class="dz"></em>당첨자 발표</span><span><em class="dc"></em>계약 시작</span></div></div>
+    <div class="cal-day"><h2>${+bunDay.slice(5, 7)}월 ${+bunDay.slice(8)}일 (${wd})${bunDay === TODAY ? " · 오늘" : ""}</h2>
+    ${list || `<div class="msg">이날은 청약 일정이 없어요.</div>`}
+    ${next ? `<button class="tomap ghost cal-nx" data-day="${next}">다음 청약 접수 ${+next.slice(5, 7)}.${+next.slice(8)} ›</button>` : ""}</div></div>`;
+}
+
+/* 입주 예정: 이번 달부터 3개월(이번 달 + 다음 2달) 안에 입주하는 단지. 한 줄씩, 누르면 동네 전세 흐름 */
+function moveSoon(L) {
+  const d = new Date(TODAY + "T00:00:00Z"), yms = [0, 1, 2].map(i => { const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + i, 1)); return t.toISOString().slice(0, 7).replace("-", ""); });
+  return L.filter(x => x.mv && yms.includes(x.mv) && !x.rm);
+}
+function moveHtml(L) {
+  const G = groupRows(L);
+  if (!G.length) return `<div class="msg">앞으로 3개월 안에 입주하는 단지가 없어요.</div>`;
+  const byM = {}; G.forEach(x => (byM[x.mv] ||= []).push(x));
+  const regHH = {}; G.forEach(x => { const k = x.mv + "|" + x.g; regHH[k] = (regHH[k] || 0) + (x.hh || 0); });
+  const jline = reg => { const J = (reg && reg.jm || []).filter(v => v[1] && String(v[0]) < YM); if (J.length < 2) return "";  // 이번 달은 아직 덜 모여 빼고
+    const a = J[0], b = J[J.length - 1], ch = (b[1] / a[1] - 1) * 100;
+    return `<li>${esc(rName(reg))} 84㎡ 전세 중간값 <b>${won(a[1])}</b>(${a[0] % 100}월) → <b>${won(b[1])}</b>(${b[0] % 100}월) <span class="${ch > 0.5 ? "up" : ch < -0.5 ? "dn" : ""}">${ch > 0 ? "+" : ""}${ch.toFixed(1)}%</span> <small class="mv-n">월 ${Math.min(...J.map(v => v[2]))}~${Math.max(...J.map(v => v[2]))}건 기준</small></li>
+      <li class="mv-sp">${J.map(v => `<span title="${v[0] % 100}월 ${won(v[1])} · ${v[2]}건" style="height:${Math.max(8, Math.round(v[1] / Math.max(...J.map(q => q[1])) * 34))}px"></span>`).join("")}</li>`; };
+  return Object.keys(byM).sort().map(ym => { const A = byM[ym].sort((a, b) => (b.hh || 0) - (a.hh || 0)), hh = A.reduce((s, x) => s + (x.hh || 0), 0);
+    return `<h3 class="cal-h">${+ym.slice(4)}월 입주 <span class="num">${A.length}곳 · ${hh.toLocaleString()}세대</span></h3><div class="mvl">${A.map(x => { const reg = byCode[x.g], same = regHH[x.mv + "|" + x.g] || 0;
+      return `<details class="mv"><summary><span class="nm"><b>${esc(x.n)}</b><small>${reg ? `${esc(reg.sido)} ${esc(rName(reg))}` : esc(x.sido)} · ${+x.mv.slice(4)}월 입주 예정</small></span><span class="r num"><b>${(x.hh || 0).toLocaleString()}</b>세대</span></summary>
+        <ul>${reg && same > (x.hh || 0) ? `<li>같은 달 ${esc(rName(reg))} 입주 합계 <b>${same.toLocaleString()}세대</b></li>` : ""}${jline(reg)}</ul>
+        <div class="mv-b"><a class="tomap ghost" href="/a/${x.no}">분양 정보 ›</a>${reg ? `<a class="tomap ghost" href="/m/${reg.code}">${esc(rName(reg))} 시세 흐름 ›</a>` : ""}</div></details>`; }).join("")}</div>`; }).join("");
 }
 
 const SC = { 서울: "#0E7C86", 경기: "var(--ink)", 인천: "#D08A1E" };  // setSidos에서 시·도마다 채운다
