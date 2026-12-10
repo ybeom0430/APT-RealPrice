@@ -468,6 +468,16 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
 .fav-empty{display:flex;gap:12px;align-items:center;padding:14px;background:var(--soft);border-radius:12px;color:var(--ink2);font-size:13.5px} .fav-empty svg{width:26px;height:26px;color:#C9A227;flex:none} .fav-empty p{margin:0}
 .bnav{display:none}
 @media (max-width:760px){
+  /* 휴대폰 홈은 짧게: 핵심만 보이고, 더 보고 싶은 건 눌러서 들어가게 */
+  #hmt .trow:nth-of-type(n+4){display:none}
+  .trow .pdt{display:none}
+  .hm-band{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none} .hm-band::-webkit-scrollbar{display:none} .hm-band .chip{flex:none}
+  .hm-favin:has(.fav-empty){display:none}
+  .home .hm-go{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px;margin-top:12px}
+  .home .hm-go a{min-height:0;padding:12px 6px;align-items:center;text-align:center} .home .hm-go span{display:none} .home .hm-go b{font-size:13.5px}
+  .home .disc{display:none}
+}
+@media (max-width:760px){
   .hm-k{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important} .hm-k>div{padding:10px 10px 9px!important} .hm-k .hk-sd{display:none}
   .hm-k .hk-main{display:block!important} .hm-k span{font-size:11.5px;line-height:1.3;word-break:keep-all;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 2px!important} .hm-k b{font-size:21px} .hm-k small{font-size:11.5px}
   #tp,#sp{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none;margin-right:-16px;padding-right:16px} #tp::-webkit-scrollbar,#sp::-webkit-scrollbar{display:none} #tp .chip,#sp .chip,#sp .lbl{flex:none}
@@ -2003,7 +2013,7 @@ async function viewHome() {
         <div class="chips hm-band">${BANDS.map(([k, l]) => `<button class="chip ${k === homeBand ? "on" : ""}" data-hb="${k}">${l}</button>`).join("")}<button class="chip sm-tg ${homeSmall ? "on" : ""}" id="hms" title="원룸·소형(전용 40㎡ 미만)은 금액이 작아 오름폭이 크게 튀어서 기본으로 뺐어요">소형 포함</button></div>
         <div id="hmt"></div><a class="more" id="hml" href="/hi/${day}" style="display:flex;align-items:center;justify-content:center"></a></section>` : ""}
       <section class="card"><div class="card-h"><h2>다가오는 청약 <small style="font-size:13px;color:var(--ink3);font-weight:600">전국</small></h2><a href="/bunyang" class="lnk">전체 ›</a></div>
-        ${applyRows(soon.slice(0, 4), true) || `<div class="msg">예정된 청약이 없어요.</div>`}</section>
+        ${applyRows(soon.slice(0, innerWidth < 761 ? 3 : 4), true) || `<div class="msg">예정된 청약이 없어요.</div>`}</section>
     </div>
     <section class="card hm-favin">${favHead}<div class="hmf"></div></section>
     <div class="hm-go">
@@ -2030,7 +2040,7 @@ async function viewHome() {
         if (!o) g.set(k, { x, n: 1 }); else { o.n++; if (x.v / x.pv > o.x.v / o.x.pv) o.x = x; } });
       html = [...g.values()].sort((a, b) => b.x.v / b.x.pv - a.x.v / a.x.pv).slice(0, 5).map(({ x, n }, i) =>
         `<a class="trow" href="${lnk(x)}"><span class="rk">${i + 1}</span><span class="nm"><b title="${esc(x.n)}">${esc(cleanN(x.n))}${n > 1 ? ` <i class="gcnt">${n}건</i>` : ""}</b><small>${where(x)}</small></span>
-        <span class="rt num"><b style="color:var(--up)">+${((x.v / x.pv - 1) * 100).toFixed(1)}%</b><small>${won(x.pv)}<span style="color:var(--ink3)">(${yymm(x.pd)})</span> → ${won(x.v)}</small></span></a>`).join("");
+        <span class="rt num"><b style="color:var(--up)">+${((x.v / x.pv - 1) * 100).toFixed(1)}%</b><small>${won(x.pv)}<span class="pdt" style="color:var(--ink3)">(${yymm(x.pd)})</span> → ${won(x.v)}</small></span></a>`).join("");
     } else {  // 그날 신고가 많이 몰린 단지
       const g = new Map();
       L.forEach(x => { const o = g.get(x.s) || { x, n: 0, h: 0, lo: x.v, hi: x.v, dt: {} }; o.n++; o.h += x.h ? 1 : 0; o.lo = Math.min(o.lo, x.v); o.hi = Math.max(o.hi, x.v); o.dt[x.dt] = (o.dt[x.dt] || 0) + 1; g.set(x.s, o); });
