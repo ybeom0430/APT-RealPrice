@@ -1766,10 +1766,10 @@ function apLinks(x) {
 let planIdx = null;
 const planKey = m => `${Math.floor(m.ex)}${(m.ty || "").replace(/^[\d.]+/, "").replace(/[^A-Z]/g, "")}`;
 async function mountPlans(x) {
-  const el = $("#plc"), pan = (x.lu || "").match(/panId=([0-9]+)/);
-  if (!el || !pan) return;
+  const el = $("#plc"), pans = [...new Set([...(x.lp || []), ...((x.lu || "").match(/panId=([0-9]+)/) || []).slice(1)])];
+  if (!el || !pans.length) return;
   try { planIdx = planIdx || await getJSON("plan/index.json"); } catch (e) { return; }
-  const Q = planIdx[pan[1]]; if (!Q || !Object.keys(Q).length) return;
+  const pid = pans.find(p => planIdx[p] && Object.keys(planIdx[p]).length), pan = [0, pid], Q = pid && planIdx[pid]; if (!Q) return;
   const seen = new Set(), types = (x.m || []).filter(m => m.ex).sort((a, b) => a.ex - b.ex || planKey(a).localeCompare(planKey(b))).filter(m => { const k = planKey(m); if (seen.has(k)) return false; seen.add(k); return true; });
   if (types.length !== Object.keys(Q).length) return;  // 팸플릿 평면도 쪽 수와 주택형 수가 다르면 어느 그림이 어느 타입인지 확실치 않아 띄우지 않음
   const P = {}, file = {}; types.forEach((m, i) => { P[planKey(m)] = Q[String(i + 1)]; file[planKey(m)] = i + 1; });

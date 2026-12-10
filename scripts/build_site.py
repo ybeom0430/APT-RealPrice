@@ -924,6 +924,7 @@ def link_lh(items):
         best.sort(reverse=True)  # 점수 → 게시일 늦은 순: 같은 공고의 [정정공고]가 있으면 그게 최신 내용
         if best:
             x["lu"] = best[0][2]
+            x["lp"] = sorted({re.search(r"panId=(\d+)", b[2]).group(1) for b in best if re.search(r"panId=(\d+)", b[2])})  # 원 공고·정정공고 모두 (평면도는 원 공고 팸플릿에서 뽑음)
 
 
 def silv_match(x, groups):

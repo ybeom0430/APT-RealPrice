@@ -38,6 +38,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          for d in site/plan data/status/plan_review data/status/plan_pages; do [ -e "$d" ] && git add -A "$d"; done
+          for d in site/plan data/status/plan_review data/status/plan_pages; do [ -e "$d" ] && git add -A "$d"; done; true
           git commit -m "LH 평면도 $(date -u +%Y-%m-%d)" || echo "없음"
           git pull --rebase origin main && git push

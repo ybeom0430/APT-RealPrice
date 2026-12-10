@@ -2,7 +2,7 @@
 LH 팸플릿은 주택형마다 한 쪽에 평면도와 3D 평면도가 함께 있고, 주택형 순서(작은 면적 → 큰 면적)로 실린다.
   1) 공고 목록(data/lh_notice.csv)에서 최근 분양주택·신혼희망타운 공고를 골라 상세정보로 팸플릿 주소를 얻는다
   2) 쪽마다 '굵은 검은 벽선이 많은 큰 덩어리'가 2개 있는 쪽을 평면도 쪽으로 본다 (팸플릿마다 배치가 달라 위치로 자르지 않음)
-  3) 두 덩어리 중 회색 음영이 많은 쪽을 3D, 나머지를 평면으로 잘라 site/plan/{공고ID}/{순서}.jpg, {순서}-2d.jpg 로 저장
+  3) 두 덩어리 중 긴 가로 벽선이 있는 쪽을 평면, 없는 쪽을 3D로 잘라 site/plan/{공고ID}/{순서}.jpg, {순서}-2d.jpg 로 저장
   4) site/plan/index.json 에 {공고ID: {순서: [3D 있음, 2D 있음, 쪽]}} — 사이트는 주택형 수와 평면도 쪽 수가 같을 때만 순서대로 붙여 띄운다
   5) 사람이 눈으로 확인할 수 있게 data/status/plan_review/{공고ID}.jpg 한 장짜리 모음을 남긴다
 이미 처리한 공고는 건너뛴다 (팸플릿이 바뀌면 그 공고 폴더를 지우고 다시 돌리면 된다)."""
@@ -69,10 +69,18 @@ def plans(im, cell=6):
     return out
 
 
-def grey(im, b):
-    """덩어리 안 중간 회색 비율 — 3D 그림(음영)이 평면 그림보다 높다"""
-    c = im.crop(b).convert("L").histogram()
-    return sum(c[90:215]) / max(1, sum(c))
+def hrun(im, b):
+    """덩어리 안에서 가장 긴 가로 검은 선의 길이(폭 대비) — 평면도는 가로 벽이 길게 곧고, 3D(비스듬한 그림)는 짧다"""
+    c = im.crop(b).convert("L"); w, h = c.size; px = c.load(); best = 0
+    for y in range(h):
+        run = mx = 0
+        for x in range(w):
+            if px[x, y] < 70:
+                run += 1; mx = max(mx, run)
+            else:
+                run = 0
+        best = max(best, mx / w)
+    return best
 
 
 def main():
@@ -121,7 +129,7 @@ def main():
                 bb = big.copy(); bb.thumbnail((1400, 1400)); bb.save(os.path.join(dd, f"{p}.jpg"), quality=70)
             k = len(got) + 1  # 평면도 쪽 순서 (주택형 글자는 그림이라 읽지 않고, 사이트에서 주택형 수와 같을 때만 순서대로 붙인다)
             sc_ = big.width / mid.width
-            b3, b2 = sorted(cand, key=lambda b: grey(mid, b), reverse=True)  # 회색 음영이 많은 쪽이 3D
+            b3, b2 = sorted(cand, key=lambda b: hrun(mid, b))  # 긴 가로 벽선이 있는 쪽이 평면, 없는 쪽이 3D
             def cut(b, pad=10):
                 x0, y0, x1, y1 = [int(v * sc_) for v in b]
                 return big.crop((max(0, x0 - pad), max(0, y0 - pad), min(big.width, x1 + pad), min(big.height, y1 + pad)))
