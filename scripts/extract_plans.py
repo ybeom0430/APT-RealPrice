@@ -1,8 +1,8 @@
 """LH 분양 팸플릿(공공데이터 '분양임대공고별 상세정보'의 '카탈로그' 첨부)에서 주택형별 평면도를 잘라 사이트에 싣는다.
-LH 팸플릿은 평면도 쪽마다 왼쪽 위에 색 상자로 주택형(61A, 84A…)이 있고, 왼쪽에 2D 평면도·오른쪽에 3D 평면도가 있다.
+LH 팸플릿은 주택형마다 한 쪽에 평면도와 3D 평면도가 함께 있고, 주택형 순서(작은 면적 → 큰 면적)로 실린다.
   1) 공고 목록(data/lh_notice.csv)에서 최근 분양주택·신혼희망타운 공고를 골라 상세정보로 팸플릿 주소를 얻는다
-  2) 쪽마다 작은 그림으로 '왼쪽 위 색 상자'가 있는 쪽을 찾는다 (주택형 글자는 그림이라 읽지 않고 쪽 순서로 둔다)
-  3) 2D·3D 영역을 여백 없이 잘라 site/plan/{공고ID}/{순서}.jpg, {순서}-2d.jpg 로 저장
+  2) 쪽마다 '굵은 검은 벽선이 많은 큰 덩어리'가 2개 있는 쪽을 평면도 쪽으로 본다 (팸플릿마다 배치가 달라 위치로 자르지 않음)
+  3) 두 덩어리 중 회색 음영이 많은 쪽을 3D, 나머지를 평면으로 잘라 site/plan/{공고ID}/{순서}.jpg, {순서}-2d.jpg 로 저장
   4) site/plan/index.json 에 {공고ID: {순서: [3D 있음, 2D 있음, 쪽]}} — 사이트는 주택형 수와 평면도 쪽 수가 같을 때만 순서대로 붙여 띄운다
   5) 사람이 눈으로 확인할 수 있게 data/status/plan_review/{공고ID}.jpg 한 장짜리 모음을 남긴다
 이미 처리한 공고는 건너뛴다 (팸플릿이 바뀌면 그 공고 폴더를 지우고 다시 돌리면 된다)."""
@@ -31,26 +31,48 @@ def catalog_urls(body):
     return [m.group(1) for m in re.finditer(r'"AHFL_URL":"([^"]+)","SL_PAN_AHFL_DS_CD_NM":"카탈로그"', body)]
 
 
-def is_label_page(im):
-    """왼쪽 위(가로 3~16%, 세로 8~24%)에 채도 높은 색 상자가 넓게 있으면 평면도 쪽"""
-    w, h = im.size
-    box = im.crop((int(w * .03), int(h * .08), int(w * .16), int(h * .24))).convert("HSV")
-    px = list(box.getdata())
-    sat = sum(1 for _, s, v in px if s > 70 and v > 80) / len(px)
-    return sat > 0.25
+def plans(im, cell=6):
+    """쪽에서 '평면도처럼 보이는' 덩어리(굵은 검은 벽선이 많은 큰 덩어리)를 찾아 bbox 목록(점수 순)"""
+    W, H = im.size
+    g = im.convert("L")
+    gw, gh = W // cell, H // cell
+    sm = g.resize((gw, gh), Image.BOX)
+    dark = g.point(lambda v: 255 if v < 50 else 0).resize((gw, gh), Image.BOX)
+    px = sm.load(); dk = dark.load()
+    top = int(gh * .07)  # 머리말 띠 제외
+    occ = [[(y >= top and px[x, y] < 236) for x in range(gw)] for y in range(gh)]
+    # 1칸 넓혀 이어 붙이기
+    occ2 = [[any(occ[yy][xx] for yy in range(max(0, y - 1), min(gh, y + 2)) for xx in range(max(0, x - 1), min(gw, x + 2))) for x in range(gw)] for y in range(gh)]
+    seen = [[False] * gw for _ in range(gh)]; comps = []
+    for y in range(gh):
+        for x in range(gw):
+            if occ2[y][x] and not seen[y][x]:
+                st = [(x, y)]; seen[y][x] = True; x0 = x1 = x; y0 = y1 = y; n = 0; blk = 0
+                while st:
+                    cx, cy = st.pop(); n += 1; blk += dk[cx, cy] / 255
+                    x0 = min(x0, cx); x1 = max(x1, cx); y0 = min(y0, cy); y1 = max(y1, cy)
+                    for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                        if 0 <= nx < gw and 0 <= ny < gh and occ2[ny][nx] and not seen[ny][nx]:
+                            seen[ny][nx] = True; st.append((nx, ny))
+                bw, bh = x1 - x0 + 1, y1 - y0 + 1
+                comps.append(dict(b=(x0 * cell, y0 * cell, (x1 + 1) * cell, (y1 + 1) * cell), n=n, blk=blk, w=bw, h=bh))
+    out = []
+    for c in comps:
+        x0, y0, x1, y1 = c["b"]; w, h = x1 - x0, y1 - y0
+        if w < W * .12 or h < H * .15:  # 작은 것(글자·아이콘) 제외
+            continue
+        if w > W * .6 or h > H * .85:  # 쪽 전체에 걸친 것 제외
+            continue
+        dens = c["blk"] / c["n"]  # 검은 벽 비율
+        out.append((dens, c["b"]))
+    out.sort(reverse=True)
+    return out
 
 
-def trim(im, pad=12, edge=4):
-    """여백을 잘라 낸다. 내용이 잘라 낸 영역의 가장자리에 닿아 있으면(그림이 잘렸거나 다른 내용과 붙어 있음) None —
-    팸플릿마다 배치가 달라 잘못 잘린 그림을 싣지 않기 위해"""
-    g = im.convert("L").point(lambda v: 255 if v < 235 else 0)
-    bb = g.getbbox()
-    if not bb:
-        return None
-    x0, y0, x1, y1 = bb
-    if x0 <= edge or y0 <= edge or x1 >= im.width - edge or y1 >= im.height - edge:
-        return None
-    return im.crop((max(0, x0 - pad), max(0, y0 - pad), min(im.width, x1 + pad), min(im.height, y1 + pad)))
+def grey(im, b):
+    """덩어리 안 중간 회색 비율 — 3D 그림(음영)이 평면 그림보다 높다"""
+    c = im.crop(b).convert("L").histogram()
+    return sum(c[90:215]) / max(1, sum(c))
 
 
 def main():
@@ -83,14 +105,13 @@ def main():
         n = int(next(l.split()[-1] for l in subprocess.run(["pdfinfo", pdf], capture_output=True, text=True).stdout.splitlines() if l.startswith("Pages:")))
         got, shots = {}, []
         for p in range(1, n + 1):
-            subprocess.run(["pdftoppm", "-f", str(p), "-l", str(p), "-r", "20", "-png", pdf, "/tmp/thumb"], check=True)
-            th = Image.open(next(f"/tmp/{x}" for x in os.listdir("/tmp") if x.startswith("thumb") and x.endswith(".png"))).convert("RGB")
-            for x in os.listdir("/tmp"):
-                if x.startswith("thumb"): os.remove(f"/tmp/{x}")
-            lp = is_label_page(th)
+            subprocess.run(["pdftoppm", "-f", str(p), "-l", str(p), "-r", "60", "-png", pdf, "/tmp/mid"], check=True)
+            mf = next(f"/tmp/{x}" for x in os.listdir("/tmp") if x.startswith("mid") and x.endswith(".png"))
+            mid = Image.open(mf).convert("RGB"); os.remove(mf)
+            cand = [b for sc, b in plans(mid) if sc >= 0.11][:2]  # 굵은 검은 벽선이 많은 큰 덩어리 2개 = 평면도 쪽 (옵션·사진 쪽은 점수가 낮음)
             if DEBUG:
-                print("  쪽", p, th.size, "색상자" if lp else "-")
-            if not lp:
+                print("  쪽", p, [round(sc, 2) for sc, _ in plans(mid)[:3]])
+            if len(cand) < 2:
                 continue
             subprocess.run(["pdftoppm", "-f", str(p), "-l", str(p), "-r", "150", "-png", pdf, "/tmp/big"], check=True)
             bf = next(f"/tmp/{x}" for x in os.listdir("/tmp") if x.startswith("big") and x.endswith(".png"))
@@ -98,19 +119,17 @@ def main():
             if os.environ.get("PLAN_DUMP"):  # 시험용: 평면도 쪽 원본을 남겨 자르기 방식을 맞춰 본다
                 dd = os.path.join(ROOT, "data", "status", "plan_pages", pan); os.makedirs(dd, exist_ok=True)
                 bb = big.copy(); bb.thumbnail((1400, 1400)); bb.save(os.path.join(dd, f"{p}.jpg"), quality=70)
-            k = len(got) + 1  # 평면도 쪽 순서 (주택형 글자는 그림 글자라 못 읽는 경우가 많아, 사이트에서 주택형 목록과 개수가 같을 때만 순서대로 붙인다)
-            w, h = big.size
-            d3 = trim(big.crop((int(w * .50), int(h * .12), int(w * .96), int(h * .67))))  # 아래 0.67부터는 쪽 안내·열쇠 그림
-            d2 = trim(big.crop((int(w * .16), int(h * .24), int(w * .50), int(h * .72))))
+            k = len(got) + 1  # 평면도 쪽 순서 (주택형 글자는 그림이라 읽지 않고, 사이트에서 주택형 수와 같을 때만 순서대로 붙인다)
+            sc_ = big.width / mid.width
+            b3, b2 = sorted(cand, key=lambda b: grey(mid, b), reverse=True)  # 회색 음영이 많은 쪽이 3D
+            def cut(b, pad=10):
+                x0, y0, x1, y1 = [int(v * sc_) for v in b]
+                return big.crop((max(0, x0 - pad), max(0, y0 - pad), min(big.width, x1 + pad), min(big.height, y1 + pad)))
+            d3, d2 = cut(b3), cut(b2)
             os.makedirs(os.path.join(OUT, pan), exist_ok=True)
-            ok3 = ok2 = False
-            if d3 and d3.width > 200:
-                d3.thumbnail((1100, 1100)); d3.save(os.path.join(OUT, pan, f"{k}.jpg"), quality=72); ok3 = True; shots.append((f"{k} 3D", d3))
-            if d2 and d2.width > 150:
-                d2.thumbnail((900, 900)); d2.save(os.path.join(OUT, pan, f"{k}-2d.jpg"), quality=72); ok2 = True; shots.append((f"{k} 2D", d2))
-            lab = big.crop((int(w * .03), int(h * .08), int(w * .16), int(h * .24)))  # 사람 확인용으로 주택형 상자도 모음에
-            shots.append((f"{k} 상자", lab))
-            got[str(k)] = [int(ok3), int(ok2), p]
+            d3.thumbnail((1100, 1100)); d3.save(os.path.join(OUT, pan, f"{k}.jpg"), quality=72); shots.append((f"{k} 3D", d3))
+            d2.thumbnail((1000, 1000)); d2.save(os.path.join(OUT, pan, f"{k}-2d.jpg"), quality=72); shots.append((f"{k} 2D", d2))
+            got[str(k)] = [1, 1, p]
         os.remove(pdf)
         if got:  # 못 찾은 공고는 기록하지 않아 다음에 다시 시도
             idx[pan] = got
