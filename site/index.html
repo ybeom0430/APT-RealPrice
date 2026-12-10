@@ -1960,7 +1960,10 @@ function openRegPick(cur, regOf, items, done, pend) {
   const draw = step => {  // step: "" 시·도 | "sd:경기" | "c:경기|용인"
     let h;
     if (!step) {
-      h = head("지역 고르기") + `<div class="rpk-c">${chip("", "전국", items.length)}</div>` +
+      // 관심 단지가 있는 지역은 맨 위에서 한 번에 (같은 지역은 하나로, 관심 단지 많은 순)
+      const fc = {}; favs().forEach(f => { if (byCode[f.g]) fc[f.g] = (fc[f.g] || 0) + 1; });
+      const favR = Object.keys(fc).sort((a, b) => fc[b] - fc[a]);
+      h = head("지역 고르기") + (favR.length ? `<div class="rpk-l">★ 내 관심 단지 지역</div><div class="rpk-c">${favR.map(g => chip(g, regLabel(g) || byCode[g].name, cnt[g] || 0)).join("")}</div><div class="rpk-l">전체</div>` : "") + `<div class="rpk-c">${chip("", "전국", items.length)}</div>` +
         GROUPS.map(([, l, L]) => `<div class="rpk-l">${l}</div><div class="rpk-c">${L.map(sd => { const codes = regions.filter(r => r.sido === sd).map(r => r.code);
           return codes.length > 1 ? more("sd:" + sd, sd, sum(codes)) : chip("s:" + sd, sd, sum(codes)); }).join("")}</div>`).join("");
     } else if (step.startsWith("sd:")) {
@@ -1977,7 +1980,7 @@ function openRegPick(cur, regOf, items, done, pend) {
     box.querySelectorAll("[data-go]").forEach(b => b.onclick = () => draw(b.dataset.go));
     box.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { close(); done(b.dataset.v); });
   };
-  const start = !cur ? "" : cur.startsWith("s:") ? "" : (() => { const sd = regSido(cur), r = byCode[cur.startsWith("g:") ? cur.slice(2).split(",")[0] : cur], g = r && grpOf(r);
+  const start = !cur || favs().some(f => f.g === cur) ? "" : cur.startsWith("s:") ? "" : (() => { const sd = regSido(cur), r = byCode[cur.startsWith("g:") ? cur.slice(2).split(",")[0] : cur], g = r && grpOf(r);
     return cur.startsWith("g:") || !(g && g.multi) ? "sd:" + sd : `c:${sd}|${g.k}`; })();
   draw(start);
   bg.onclick = close; document.addEventListener("keydown", onKey);
