@@ -1070,6 +1070,7 @@ def main():
     sido_p84 = defaultdict(lambda: [[] for _ in range(36)])  # 시·도별 월 84㎡ 거래가(취소·시세 제외 거래 빼고)
 
     region_out = []
+    new84 = {}  # 지역별 최근 7년 안 준공 단지의 84㎡ 최근 거래가 — 분양가와 비교용
     n_rent = 0
     map_cx = []
     cut1y = asof_n - 10000  # 지도 전세가: 최근 1년 안 전세만 (오래된 전세는 시세로 보이면 안 됨)
@@ -1091,6 +1092,9 @@ def main():
         items.sort(key=lambda s: (-s["c3"], -s["n36"]))
         mark_leaders(items)
         dump(os.path.join(OUT, "c", f"{code}.json"), items)
+        y0 = asof.year - 7
+        new84[code] = [it["p"]["v"] for it in items if str(it.get("y") or "")[:4].isdigit() and int(str(it["y"])[:4]) >= y0
+                       and it.get("p") and 84 <= it["p"]["a"] < 86]
         for it in items:  # 지도용: 좌표가 있고 최근 거래가 있는 단지
             if "la" in it and "p" in it:
                 y = str(it.get("y") or "")[:4]
@@ -1229,6 +1233,11 @@ def main():
         "dg": [[k[0], k[1]] + agg(v) for k, v in by_d.items() if len(v) >= 2]})
     dongs = {code: {c.get("umdNm", "").split()[-1] for c in per_region[code][0].values() if c.get("umdNm")} for code in per_region}
     apply = build_apply(regions, dongs, asof_today())
+    for x in apply:  # 분양가 vs 주변 새 아파트 시세 (단지 화면 '주변 새 아파트와 비교'와 같은 기준)
+        p84 = [m["p"] for m in x.get("m") or [] if m.get("p") and math.floor(m.get("ex") or 0) == 84]
+        v = new84.get(x.get("g")) or []
+        if p84 and len(v) >= 3 and not x.get("rent"):
+            x["nv"] = [max(p84), median(v), len(v)]
     dump(os.path.join(OUT, "apply.json"), {"asof": asof_today().strftime("%Y%m%d"), "items": apply})
     print(f"분양 목록 {len(apply)}건 (진행 중 {sum(x['st'] != '분양 완료' for x in apply)}건, 지역 못 찾음 {sum(not x['g'] for x in apply)}건)")
     # 동 범위(scripts/build_bnd.py 결과)를 그대로 화면용으로 복사
@@ -1315,7 +1324,7 @@ def write_sitemap(search, regions, asof_n):
     from urllib.parse import quote
     base = "https://jipdojang.pages.dev"
     day = f"{str(asof_n)[:4]}-{str(asof_n)[4:6]}-{str(asof_n)[6:8]}" if asof_n else ""
-    urls = [("/", "1.0"), ("/map", "0.8"), ("/bunyang", "0.8"), ("/rank", "0.7"), ("/trend", "0.7")]
+    urls = [("/", "1.0"), ("/map", "0.8"), ("/bunyang", "0.8"), ("/ipju", "0.8"), ("/rank", "0.7"), ("/trend", "0.7")]
     urls += [(f"/m/s/{quote(sd)}", "0.6") for sd in dict.fromkeys(r["sido"] for r in regions)]
     urls += [(f"/m/{r['code']}", "0.6") for r in regions]
     urls += [(f"/c/{x[3]}/{quote(x[0])}", "0.5") for x in search if x[0] and x[3]]

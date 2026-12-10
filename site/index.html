@@ -501,6 +501,8 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
 .disc{font-size:11.5px;line-height:1.6;color:var(--ink3);margin:6px 0 0;word-break:keep-all}
 .skel{display:flex;flex-direction:column;gap:12px;padding:8px 0} .skel i{display:block;height:16px;border-radius:8px;background:linear-gradient(90deg,#EEF0F2 0%,#F6F7F8 40%,#EEF0F2 80%);background-size:300% 100%;animation:skel 1.3s ease-in-out infinite} .skel i.b{height:96px;border-radius:14px}
 @keyframes skel{0%{background-position:100% 0}100%{background-position:0 0}} @media (prefers-reduced-motion:reduce){.skel i{animation:none}}
+.nvl{display:block;font-size:12.5px;color:var(--ink2);margin-top:2px} .nvl small{color:var(--ink3);font-size:11.5px} .nvl b{font-weight:700} .nvl .dn{color:var(--down)} .nvl b,.li .nvl b,.li .nvl small{display:inline!important;white-space:nowrap;margin:0} .nvl .up{color:var(--up)}
+.terms{margin:14px 0 4px;border:1px solid var(--line);border-radius:12px;padding:0 14px} .terms summary{cursor:pointer;padding:12px 0;font-weight:700;font-size:14px} .terms dl{margin:0 0 8px;display:grid;gap:4px} .terms dt{font-weight:700;font-size:13.5px;margin-top:8px} .terms dd{margin:0;color:var(--ink2);font-size:13.5px;line-height:1.6}
 /* 청약 달력·입주 예정 */
 .bseg{flex-wrap:nowrap;max-width:100%;overflow-x:auto} .bseg button{padding:5px 8px} .cal{max-width:520px} .cal-top{display:flex;align-items:center;justify-content:center;gap:14px;margin:2px 0 8px} .cal-top b{font-size:16px;min-width:112px;text-align:center}
 .cal-top .ib{width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:18px;cursor:pointer}
@@ -636,12 +638,12 @@ html[data-theme=dark] .skel i{background:linear-gradient(90deg,var(--soft) 0%,va
 <body>
 <header class="top">
   <a class="logo" href="/" aria-label="집도장 처음으로"><span class="mark" aria-hidden="true">집</span><span class="txt">집도장</span><span class="tag" id="tagline">아파트 실거래가</span></a>
-  <nav class="ttabs" id="ttabs" aria-label="보기 선택"><a href="/" data-t="home" class="on">홈</a><a href="/map" data-t="map">지도</a><a href="/bunyang" data-t="bun" class="bun">분양</a><a href="/rank" data-t="rank">순위</a><a href="/vs" data-t="vs">비교</a></nav>
+  <nav class="ttabs" id="ttabs" aria-label="보기 선택"><a href="/" data-t="home" class="on">홈</a><a href="/map" data-t="map">지도</a><a href="/bunyang" data-t="bun" class="bun">청약</a><a href="/ipju" data-t="ipju">입주</a><a href="/rank" data-t="rank">순위</a><a href="/vs" data-t="vs">비교</a></nav>
   <div class="sch" id="tsch"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="단지·지하철역·학교·주소 (예: 서울역)" autocomplete="off" aria-label="검색"><div class="sug"></div></div>
   <button class="thm" id="thm" type="button" aria-label="화면 밝기 바꾸기"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg></button>
   <span class="asof num" id="asof"></span>
 </header>
-<nav class="bnav" id="bnav" aria-label="메뉴"><a href="/" data-t="home"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>홈</span></a><a href="/map" data-t="map"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></svg><span>지도</span></a><a href="/bunyang" data-t="bun"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M8.5 14h3"/></svg><span>분양</span></a><a href="/rank" data-t="rank"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9"/></svg><span>순위</span></a><a href="/vs" data-t="vs"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M17 4v16M3.5 9h7M13.5 15h7"/></svg><span>비교</span></a><a href="/fav" data-t="fav"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.8 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/></svg><span>관심</span></a></nav>
+<nav class="bnav" id="bnav" aria-label="메뉴"><a href="/" data-t="home"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>홈</span></a><a href="/map" data-t="map"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></svg><span>지도</span></a><a href="/bunyang" data-t="bun"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M8.5 14h3"/></svg><span>청약</span></a><a href="/ipju" data-t="ipju"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V9l6-4v16M10 21h10V11l-6-3M14 13h2M14 17h2M6 12h1M6 16h1"/></svg><span>입주</span></a><a href="/rank" data-t="rank"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9"/></svg><span>순위</span></a><a href="/fav" data-t="fav"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.8 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/></svg><span>관심</span></a></nav>
 <div class="shell">
   <aside id="panel" aria-label="정보 패널">
     <div class="grab" id="grab" aria-label="패널 크기 바꾸기" role="button" tabindex="0"><i></i></div>
@@ -1582,8 +1584,8 @@ function route() {
   else if (navStack.length > 1 && navStack[navStack.length - 2] === here()) navStack.pop(); else if (navStack[navStack.length - 1] !== here()) navStack.push(here());
   const h = here().replace(/^#\/?/, "").split("/");
   const H = h[0];
-  setLayout(H === "" || H === "trend" || H === "m" || H === "hi" ? "home" : H === "bunyang" || H === "a" ? "bun" : "map", H === "" || H === "trend" || H === "bunyang" || H === "m" || H === "hi");
-  if (H === "bunyang" || H === "a" || (H === "p" && h[4] === "bun") || (H === "map" && h[1] === "bun")) setMode("bun");
+  setLayout(H === "" || H === "trend" || H === "m" || H === "hi" ? "home" : H === "bunyang" || H === "a" ? "bun" : H === "ipju" ? "ipju" : "map", H === "" || H === "trend" || H === "bunyang" || H === "ipju" || H === "m" || H === "hi");
+  if (H === "bunyang" || H === "ipju" || H === "a" || (H === "p" && h[4] === "bun") || (H === "map" && h[1] === "bun")) setMode("bun");
   else if (H === "map" && h[1] === "rent") setMode("rent");
   else if ((H === "c" && !keepRent) || H === "s" || H === "p") setMode("deal");
   keepRent = false;
@@ -1604,6 +1606,7 @@ function route() {
   if (h[0] === "r" && byCode[h[1]]) { nav(`#/map/r/${h[1]}`, 1); return; }  // 예전 지역 주소 → 지도 탭 단지 비교
   if (h[0] === "a" && h[1]) { viewApply(h[1]); if (mobile()) setSnap("full"); return; }
   if (h[0] === "bunyang") { viewBunyang(); if (mobile()) setSnap("half"); return; }
+  if (h[0] === "ipju") { viewIpju(); if (mobile()) setSnap("half"); return; }
   if (h[0] === "k" && h[1]) { viewRental(h[1]); if (mobile()) setSnap("half"); return; }
   if ((h[0] === "c" || h[0] === "s") && byCode[h[1]]) { viewComplex(h[1], decodeURIComponent(h[2] || ""), h[3], h[0]); if (mobile()) setSnap("full"); return; }
   if (H === "") { viewHome(); if (mobile()) setSnap("half"); return; }
@@ -1708,10 +1711,29 @@ function groupRows(L) {
     out.push(mem.length < 2 ? x : { ...b, n: b.gn, hh: same.reduce((a, y) => a + (y.hh || 0), 0), m: same.flatMap(y => y.m || []), cr: same.length > 1 ? null : b.cr, gc: mem.length }); });
   return out;
 }
+/* 분양가 vs 주변 시세: 84㎡ 최고 분양가와 같은 시·군·구 최근 7년 안 준공 단지들의 84㎡ 최근 거래가 중간값 (build_site nv) */
+const nvPct = x => x.nv ? (x.nv[0] / x.nv[1] - 1) * 100 : null;
+function nvLine(x) {
+  if (!x.nv || x.st === "분양 완료") return "";
+  const d = nvPct(x), a = Math.abs(d).toFixed(0);
+  return `<span class="nvl">주변 새 아파트보다 ${Math.abs(d) < 3 ? "<b>비슷</b>" : `<b class="${d < 0 ? "dn" : "up"}">${a}% ${d < 0 ? "낮음" : "높음"}</b>`} <small>84㎡ 분양가</small></span>`;
+}
+/* 청약 용어: 처음 보는 사람도 공고를 읽을 수 있게 */
+const TERMS = [
+  ["특별공급", "신혼부부·생애최초·다자녀·노부모 부양·신생아 가구처럼 정해진 조건을 갖춘 사람에게 따로 떼어 둔 물량이에요. 일반공급보다 먼저 접수해요."],
+  ["1순위 · 2순위", "청약통장 가입 기간과 납입 횟수 등을 채우면 1순위예요. 1순위에서 다 차지 않으면 2순위 접수를 받아요. 조건은 지역과 주택 종류마다 달라요."],
+  ["1순위 미달", "1순위 신청자가 공급 세대 수보다 적었다는 뜻이에요."],
+  ["경쟁률", "신청한 사람 수를 공급 세대 수로 나눈 값이에요. 10:1이면 한 집에 10명이 신청한 거예요."],
+  ["무순위 · 잔여세대", "계약 포기나 부적격 당첨으로 남은 집을 다시 모집하는 거예요. 보통 청약통장이 없어도 신청할 수 있지만 자격은 공고마다 확인해야 해요."],
+  ["분양가상한제", "분양가를 정해진 기준 이하로만 매기게 한 제도예요. 대신 되팔지 못하는 기간(전매제한)이나 직접 살아야 하는 기간(실거주 의무)이 붙을 수 있어요."],
+  ["당첨자 발표 · 계약", "당첨자 발표 뒤 정해진 날에 계약해요. 그 기간에 계약하지 않으면 당첨을 포기한 것으로 봐요."],
+  ["주변 새 아파트보다 N%", "84㎡ 최고 분양가를, 같은 시·군·구에서 최근 7년 안에 지은 아파트들의 84㎡ 최근 실거래가 중간값과 비교한 거예요. 위치·브랜드·입주 시기가 달라 참고용이에요."],
+];
+const termsHtml = () => `<details class="terms"><summary>청약 용어 쉽게 보기</summary><dl>${TERMS.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl><p class="sub" style="margin:6px 0 0">자격과 일정은 공고문마다 달라요. 신청 전에는 꼭 모집공고문을 확인해 주세요.</p></details>`;
 function applyRows(L, showRegion) {
   return groupRows(L).map(x => { const reg = byCode[x.g], when = x.st === "청약 예정" || x.st === "청약 중" ? `청약 ${md2(x.sp || x.rb)}~${md2(x.re)}`
       : x.st === "청약 마감" ? `청약 마감 · 계약 ${md2(x.cb)}~` : x.st === "계약 예정" || x.st === "계약 중" ? `계약 ${md2(x.cb)}~${md2(x.ce)}` : `공고 ${x.pb.slice(2, 4)}.${+x.pb.slice(5, 7)}`;
-    return `<a class="li apl" href="/a/${x.no}"><span class="nm"><b>${esc(x.n)}</b>${x.gc ? `<i class="gcnt">공고 ${x.gc}개</i>` : ""}<span><i class="chb ${(CH[x.ch] || CH["청약홈"])[1]}">${x.ch === "민간참여" ? "공공" : x.ch}</i>${showRegion ? (reg ? esc(reg.name) : esc(x.sido)) + " · " : ""}${x.hh ? x.hh.toLocaleString() + "세대 · " : ""}${when}${x.cr != null ? ` · <b class="crb ${x.cr < 1 ? "lo" : x.cr >= 10 ? "hi" : ""}">${x.cr < 1 ? "1순위 미달" : "경쟁률 " + crText(x.cr)}</b>` : ""}</span></span>
+    return `<a class="li apl" href="/a/${x.no}"><span class="nm"><b>${esc(x.n)}</b>${x.gc ? `<i class="gcnt">공고 ${x.gc}개</i>` : ""}<span><i class="chb ${(CH[x.ch] || CH["청약홈"])[1]}">${x.ch === "민간참여" ? "공공" : x.ch}</i>${showRegion ? (reg ? esc(reg.name) : esc(x.sido)) + " · " : ""}${x.hh ? x.hh.toLocaleString() + "세대 · " : ""}${when}${x.cr != null ? ` · <b class="crb ${x.cr < 1 ? "lo" : x.cr >= 10 ? "hi" : ""}">${x.cr < 1 ? "1순위 미달" : "경쟁률 " + crText(x.cr)}</b>` : ""}</span>${nvLine(x)}</span>
       <span class="pr num"><b>${priceRange(x.m)}</b><span class="bdg ${AST[x.st]}">${x.st === "분양 완료" && x.mv && x.mv >= YM ? `입주 ${x.mv.slice(2, 4)}.${+x.mv.slice(4)} 예정` : stName(x)}</span></span></a>`; }).join("");
 }
 /* 공고 링크: LH가 접수하는 공고는 LH 청약플러스를 앞에(x.lu = 그 공고 상세 주소, 없으면 첫 화면), 청약홈은 게재본으로.
@@ -1739,7 +1761,7 @@ async function viewApply(no) {
     const v = cl.filter(c => +c.y >= y0 && c.p && c.p.a >= 84 && c.p.a < 86).map(c => c.p.v);
     if (v.length >= 3) near = { v: md(v), n: v.length, y0 }; } catch (e) {} }
   show(`
-    <div class="crumb">${backBtn("#/bunyang")}<a href="/bunyang">분양</a><span>›</span>${reg ? `<a href="/m/${reg.code}">${esc(reg.name)}</a>` : `<span>${esc(x.sido)}</span>`}</div>
+    <div class="crumb">${backBtn("#/bunyang")}<a href="/bunyang">청약</a><span>›</span>${reg ? `<a href="/m/${reg.code}">${esc(reg.name)}</a>` : `<span>${esc(x.sido)}</span>`}</div>
     <h1>${esc(x.grp ? x.gn : x.n)}</h1>
     ${x.grp ? `<div class="seg aptab">${apGroup(x).map(y => `<a href="/a/${y.no}" class="${y.no === x.no ? "on" : ""}">${esc(y.lab)}<small>${y.hh ? y.hh.toLocaleString() + "세대" : ""}</small></a>`).join("")}</div>
     <p class="sub" style="margin-top:4px">${oldAp ? `<b style="color:#B25E00">지금 보는 건 예전 공고예요.</b> 최신 내용은 '${esc(oldAp.lab)}' 탭에서 보세요.` : apSame(x).length === apGroup(x).length ? "공급 방식별로 따로 낸 공고예요." : "같은 단지의 공고 모음이에요."}</p>` : ""}
@@ -1778,36 +1800,55 @@ let bunCh = "", bunTab = "cal", bunSido = "전체";
 /* 분양 시도 칩: 수도권 먼저, 그다음 공고 많은 순 */
 const apSidos = ap => Object.entries(ap.reduce((o, x) => (x.sido && (o[x.sido] = (o[x.sido] || 0) + 1), o), {})).sort((a, b) => b[1] - a[1]).map(([k]) => k);
 async function viewBunyang() {
-  document.title = "청약 달력·입주 예정 · 집도장";
+  document.title = "청약 달력·일정 · 집도장";
   show(`${SKEL}`);
   const ap = await loadApply();
   const draw = () => {
     const base = ap.filter(x => (!bunCh || (bunCh === "pub" ? !["청약홈", "LH", "민간임대", "무순위"].includes(x.ch) : x.ch === bunCh)) && (bunSido === "전체" || x.sido === bunSido));
-    const done = base.filter(x => x.st === "분양 완료"), mv = moveSoon(base);
+    const done = base.filter(x => x.st === "분양 완료");
     const sub = base.filter(x => ["청약 예정", "청약 중", "청약 마감"].includes(x.st)), ctr = base.filter(x => ["계약 예정", "계약 중"].includes(x.st));  // 청약(접수~발표 전) / 분양(계약) 따로
     const cnt = k => groupRows(ap.filter(x => x.st !== "분양 완료" && (k === "" || (k === "pub" ? !["청약홈", "LH", "민간임대", "무순위"].includes(x.ch) : x.ch === k)))).length;
-    const tabs = [["cal", "달력", ""], ["sub", "청약", groupRows(sub).length], ["ctr", "계약", groupRows(ctr).length], ["mv", "입주 예정", groupRows(mv).length], ["done", "분양 끝남", groupRows(done).length]];
+    const tabs = [["cal", "달력", ""], ["sub", "청약", groupRows(sub).length], ["ctr", "계약", groupRows(ctr).length], ["done", "분양 끝남", groupRows(done).length]];
     const tip = { sub: "청약 예정·접수 중·당첨자 발표 전", ctr: "당첨자 발표 뒤 계약 예정·계약 중" };
-    if (bunTab === "on") bunTab = "sub";
-    const body = bunTab === "cal" ? calHtml(base) : bunTab === "mv" ? moveHtml(mv) : applyRows({ sub, ctr, done }[bunTab] || sub, true) || `<div class="msg">${bunTab === "sub" ? "지금 청약을 받거나 앞둔 곳이 없어요." : "해당하는 분양이 없어요."}</div>`;
+    if (bunTab === "on" || bunTab === "mv") bunTab = "sub";
+    const body = bunTab === "cal" ? calHtml(base) : applyRows({ sub, ctr, done }[bunTab] || sub, true) || `<div class="msg">${bunTab === "sub" ? "지금 청약을 받거나 앞둔 곳이 없어요." : "해당하는 분양이 없어요."}</div>`;
     show(`
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h1 style="margin:0">청약 달력·입주 예정</h1><a class="tomap" href="/map/bun">지도로 보기 ›</a></div>
-      <p class="sub">전국 청약 일정과 곧 입주하는 단지</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h1 style="margin:0">청약 달력·일정</h1><a class="tomap" href="/map/bun">지도로 보기 ›</a></div>
+      <p class="sub">전국 청약 접수·당첨자 발표·계약 일정</p>
       <div class="chips" style="margin-top:12px" id="bch">${[["", "전체"], ["청약홈", "청약홈"], ["LH", "LH 청약플러스"], ["pub", "SH·GH·iH 등"], ["무순위", "무순위·잔여"], ["민간임대", "민간임대"]].map(([k, l]) => `<button class="chip ${k === bunCh ? "on" : ""}" data-k="${k}">${l} <small>${cnt(k)}</small></button>`).join("")}</div>
       <div class="chips" style="margin-top:6px" id="bsd">${["전체", ...SIDO, ...apSidos(ap).filter(s => !SIDO.includes(s))].map(s => `<button class="chip ${s === bunSido ? "on" : ""}" data-s="${s}">${s === "전체" ? "전국" : s}</button>`).join("")}</div>
       <section class="card"><div class="card-h"><div class="seg bseg" id="btab">${tabs.map(([k, l, c]) => `<button data-k="${k}" class="${bunTab === k ? "on" : ""}"${tip[k] ? ` title="${tip[k]}"` : ""}>${l}${c !== "" ? ` <span class="num">${c}</span>` : ""}</button>`).join("")}</div></div>
         <div id="bl">${body}</div></section>
-      <p class="foot">신청처 — 민간: 청약홈 · LH 공공분양·신혼희망타운: LH 청약플러스 · 공사 공공분양: SH·GH·iH (공고문에서 꼭 확인)${bunTab === "mv" ? "<br>입주 예정은 모집공고에 적힌 달까지만 공개돼요(날짜는 단지가 따로 알려요). 실제 입주는 늦어질 수 있어요. 전세 중간값은 국토교통부 전월세 신고 자료(84㎡, 월세 없는 전세, 월 3건 이상)예요." : ""}</p>${srcFoot(bunTab === "mv" ? ["ap", "rt"] : ["ap"])}`);
+      <p class="foot">신청처 — 민간: 청약홈 · LH 공공분양·신혼희망타운: LH 청약플러스 · 공사 공공분양: SH·GH·iH (공고문에서 꼭 확인)</p>${termsHtml()}${srcFoot(["ap", "rt"])}`);
     $("#bch").querySelectorAll("button").forEach(b => b.onclick = () => { bunCh = b.dataset.k; draw(); });
     $("#bsd").querySelectorAll("button").forEach(b => b.onclick = () => { bunSido = b.dataset.s; draw(); });
     $("#btab").querySelectorAll("button").forEach(b => b.onclick = () => { bunTab = b.dataset.k; draw(); });
     $("#bl").querySelectorAll("[data-mo]").forEach(b => b.onclick = () => { const d = new Date(bunMonth + "-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + +b.dataset.mo); bunMonth = d.toISOString().slice(0, 7); draw(); });
-    $("#bl").querySelectorAll("[data-mvm]").forEach(b => b.onclick = () => { bunMv = b.dataset.mvm; draw(); });
     $("#bl").querySelectorAll("[data-day]").forEach(b => b.onclick = () => { bunDay = b.dataset.day; if (bunDay.slice(0, 7) !== bunMonth) bunMonth = bunDay.slice(0, 7); draw(); });
   };
   draw();
 }
 
+/* 입주 탭(/ipju): 이번 달~2달 뒤 입주 단지. 월을 골라 보고, 누르면 동네 전세 흐름·같은 달 입주 합계 */
+let ipSido = "전체";
+async function viewIpju() {
+  document.title = "입주 예정 아파트 · 집도장";
+  show(`${SKEL}`);
+  const ap = await loadApply();
+  const draw = () => {
+    const all = moveSoon(ap), L = all.filter(x => ipSido === "전체" || x.sido === ipSido);
+    const sds = ["전체", ...SIDO.filter(sd => all.some(x => x.sido === sd))];
+    show(`
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h1 style="margin:0">입주 예정</h1><a class="tomap" href="/map/bun">지도로 보기 ›</a></div>
+      <p class="sub">앞으로 3개월 안에 입주하는 아파트와 동네 전세 흐름</p>
+      <div class="chips" style="margin-top:12px" id="isd">${sds.map(sd => `<button class="chip ${sd === ipSido ? "on" : ""}" data-s="${sd}">${sd === "전체" ? "전국" : sd}</button>`).join("")}</div>
+      <section class="card" id="bl">${moveHtml(L)}</section>
+      <p class="foot">입주 예정은 모집공고에 적힌 달까지만 공개돼요(날짜는 단지가 따로 알려요). 실제 입주는 늦어질 수 있어요. 전세 중간값은 국토교통부 전월세 신고 자료(84㎡, 월세 없는 전세, 월 3건 이상)예요.</p>${srcFoot(["ap", "rt"])}`);
+    $("#isd").querySelectorAll("button").forEach(b => b.onclick = () => { ipSido = b.dataset.s; draw(); });
+    $("#bl").querySelectorAll("[data-mvm]").forEach(b => b.onclick = () => { bunMv = b.dataset.mvm; draw(); });
+  };
+  draw();
+}
 /* 청약 달력: 접수 기간엔 빨간 도장, 당첨자 발표·계약 시작은 점. 날짜를 누르면 그날 일정 */
 const TODAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 let bunMonth = TODAY.slice(0, 7), bunDay = TODAY, bunMv = "";
