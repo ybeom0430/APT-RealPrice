@@ -1,9 +1,9 @@
 """LH 분양 팸플릿(공공데이터 '분양임대공고별 상세정보'의 '카탈로그' 첨부)에서 주택형별 평면도를 잘라 사이트에 싣는다.
 LH 팸플릿은 평면도 쪽마다 왼쪽 위에 색 상자로 주택형(61A, 84A…)이 있고, 왼쪽에 2D 평면도·오른쪽에 3D 평면도가 있다.
   1) 공고 목록(data/lh_notice.csv)에서 최근 분양주택·신혼희망타운 공고를 골라 상세정보로 팸플릿 주소를 얻는다
-  2) 쪽마다 작은 그림으로 '왼쪽 위 색 상자'가 있는 쪽을 찾고, 그 상자 글자를 읽어 주택형을 얻는다
-  3) 2D·3D 영역을 여백 없이 잘라 site/plan/{공고ID}/{주택형}.jpg, {주택형}-2d.jpg 로 저장
-  4) site/plan/index.json 에 {공고ID: {주택형: [3D 있음, 2D 있음]}} — 사이트는 이걸 보고 그림을 띄운다
+  2) 쪽마다 작은 그림으로 '왼쪽 위 색 상자'가 있는 쪽을 찾는다 (주택형 글자는 그림이라 읽지 않고 쪽 순서로 둔다)
+  3) 2D·3D 영역을 여백 없이 잘라 site/plan/{공고ID}/{순서}.jpg, {순서}-2d.jpg 로 저장
+  4) site/plan/index.json 에 {공고ID: {순서: [3D 있음, 2D 있음, 쪽]}} — 사이트는 주택형 수와 평면도 쪽 수가 같을 때만 순서대로 붙여 띄운다
   5) 사람이 눈으로 확인할 수 있게 data/status/plan_review/{공고ID}.jpg 한 장짜리 모음을 남긴다
 이미 처리한 공고는 건너뛴다 (팸플릿이 바뀌면 그 공고 폴더를 지우고 다시 돌리면 된다)."""
 import csv, datetime as dt, json, os, re, subprocess, sys, urllib.parse, urllib.request
@@ -38,34 +38,6 @@ def is_label_page(im):
     px = list(box.getdata())
     sat = sum(1 for _, s, v in px if s > 70 and v > 80) / len(px)
     return sat > 0.25
-
-
-def ocr_label(im):
-    """왼쪽 위 색 상자만 찾아서, 그 안의 흰 글자(채도 낮고 밝은 점)만 검게 → 크게 키워 글자 읽기"""
-    w, h = im.size
-    reg = im.crop((int(w * .03), int(h * .08), int(w * .16), int(h * .24)))
-    hsv = reg.convert("HSV"); W, H = reg.size; px = hsv.load()
-    pts = [(x, y) for y in range(0, H, 2) for x in range(0, W, 2) if px[x, y][1] > 45 and px[x, y][2] > 80]
-    if not pts:
-        return None
-    x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts); y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
-    box = reg.crop((x0, y0, x1 + 1, y1 + 1)); bh = box.convert("HSV").load()
-    bw = Image.new("L", box.size, 255); bp = bw.load()
-    for y in range(box.height):
-        for x in range(box.width):
-            _, s_, v_ = bh[x, y]
-            if s_ < 60 and v_ > 190:
-                bp[x, y] = 0
-    bw = bw.resize((bw.width * 3, bw.height * 3), Image.LANCZOS)
-    bw.save("/tmp/lab.png")
-    t = subprocess.run(["tesseract", "/tmp/lab.png", "-", "--psm", "7", "-c", "tessedit_char_whitelist=0123456789ABCDEFGHT"],
-                       capture_output=True, text=True).stdout.replace(" ", "").strip()
-    open("/tmp/lab.txt", "w").write(t)
-    m = re.search(r"([0-9BOISGT]{2,3})([A-H]{1,2})", t)
-    if not m:
-        return None
-    num = m.group(1).translate(str.maketrans("BOISGT", "801567"))
-    return f"{num}{m.group(2)}" if num.isdigit() else None
 
 
 def trim(im, pad=12):
@@ -119,21 +91,19 @@ def main():
             subprocess.run(["pdftoppm", "-f", str(p), "-l", str(p), "-r", "150", "-png", pdf, "/tmp/big"], check=True)
             bf = next(f"/tmp/{x}" for x in os.listdir("/tmp") if x.startswith("big") and x.endswith(".png"))
             big = Image.open(bf).convert("RGB"); os.remove(bf)
-            lab = ocr_label(big)
-            if DEBUG:
-                print("  쪽", p, "글자", lab, open("/tmp/lab.txt").read().strip() if os.path.exists("/tmp/lab.txt") else "")
-            if not lab or lab in got:
-                continue
+            k = len(got) + 1  # 평면도 쪽 순서 (주택형 글자는 그림 글자라 못 읽는 경우가 많아, 사이트에서 주택형 목록과 개수가 같을 때만 순서대로 붙인다)
             w, h = big.size
             d3 = trim(big.crop((int(w * .50), int(h * .12), int(w * .96), int(h * .70))))
             d2 = trim(big.crop((int(w * .16), int(h * .24), int(w * .50), int(h * .72))))
             os.makedirs(os.path.join(OUT, pan), exist_ok=True)
             ok3 = ok2 = False
             if d3 and d3.width > 200:
-                d3.thumbnail((1100, 1100)); d3.save(os.path.join(OUT, pan, f"{lab}.jpg"), quality=72, optimize=False); ok3 = True; shots.append((lab + " 3D", d3))
+                d3.thumbnail((1100, 1100)); d3.save(os.path.join(OUT, pan, f"{k}.jpg"), quality=72); ok3 = True; shots.append((f"{k} 3D", d3))
             if d2 and d2.width > 150:
-                d2.thumbnail((900, 900)); d2.save(os.path.join(OUT, pan, f"{lab}-2d.jpg"), quality=72, optimize=False); ok2 = True; shots.append((lab + " 2D", d2))
-            got[lab] = [int(ok3), int(ok2), p]
+                d2.thumbnail((900, 900)); d2.save(os.path.join(OUT, pan, f"{k}-2d.jpg"), quality=72); ok2 = True; shots.append((f"{k} 2D", d2))
+            lab = big.crop((int(w * .03), int(h * .08), int(w * .16), int(h * .24)))  # 사람 확인용으로 주택형 상자도 모음에
+            shots.append((f"{k} 상자", lab))
+            got[str(k)] = [int(ok3), int(ok2), p]
         os.remove(pdf)
         if got:  # 못 찾은 공고는 기록하지 않아 다음에 다시 시도
             idx[pan] = got
