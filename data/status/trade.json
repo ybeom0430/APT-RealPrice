@@ -1,12 +1,12 @@
 {
  "name": "trade",
- "at": "2026-12-10 09:38",
+ "at": "2026-12-11 00:24",
  "done": 768,
  "skipped": 8448,
  "calls": 768,
  "errors": 0,
  "limit_hit": false,
- "new": 1280,
+ "new": 0,
  "months": 36,
  "regions": 256
 }
