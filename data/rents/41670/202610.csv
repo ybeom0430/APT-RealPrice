@@ -1,5 +1,6 @@
 aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,deposit,monthlyRent,contractType,contractTerm,preDeposit,preMonthlyRent,useRRRight
 41670-559,2026,10,1,99,12,3000,140,,,,,
+41670-8,2026,10,27,41.41,5,1000,40,신규,26.12~28.12,,,
 41670-26,2026,10,29,28.03,11,500,35,신규,26.11~27.11,,,
 41670-26,2026,10,27,28.03,14,4700,0,신규,26.11~28.11,,,
 41670-26,2026,10,29,28.03,5,500,35,신규,26.11~27.11,,,

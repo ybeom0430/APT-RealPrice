@@ -1,2 +1,4 @@
 aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
 48880-41,2026,12,2,59.97,15,12600,103,,,중개거래,26.12.03,개인,개인
+48880-211,2026,12,10,59.9844,8,21500,,,,중개거래,,개인,개인
+48880-48,2026,12,10,49.96,13,9500,,,,중개거래,,개인,법인
