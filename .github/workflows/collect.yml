@@ -42,6 +42,9 @@ jobs:
               ok = False
           print("skip=" + ("true" if ok else "false"))
           PY
+      - name: 절약 모드 확인 (2026년 12월은 무료 Actions 시간이 거의 다 써서 실거래·청약만 받음, 1월 1일부터 자동으로 원래대로)
+        id: lite
+        run: echo "on=$([ "$(TZ=Asia/Seoul date +%Y%m)" = "202612" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: 실거래가 받기 (아파트 매매)
         if: steps.guard.outputs.skip != 'true'
         env:
@@ -69,7 +72,7 @@ jobs:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_lh.py
       - name: LH 새 공고 평면도 잘라 싣기 (팸플릿에서, 하루 최대 5건)
-        if: always() && steps.guard.outputs.skip != 'true'
+        if: always() && steps.guard.outputs.skip != 'true' && steps.lite.outputs.on != 'true'
         continue-on-error: true
         timeout-minutes: 15
         env:
@@ -89,20 +92,20 @@ jobs:
           git pull --rebase origin main && git push
       # ↓ 아래는 단지 정보 보강(오래 걸림). 끝나면 한 번 더 올린다.
       - name: 건축물대장 받기 (새 단지만)
-        if: always() && steps.guard.outputs.skip != 'true'
+        if: always() && steps.guard.outputs.skip != 'true' && steps.lite.outputs.on != 'true'
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_bld.py --budget 9000 --minutes 90
       - name: K-apt 단지정보 받기 (새 단지만)
-        if: always() && steps.guard.outputs.skip != 'true'
+        if: always() && steps.guard.outputs.skip != 'true' && steps.lite.outputs.on != 'true'
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_kapt.py --budget 4800
       - uses: actions/setup-java@v4
-        if: always() && steps.guard.outputs.skip != 'true'
+        if: always() && steps.guard.outputs.skip != 'true' && steps.lite.outputs.on != 'true'
         with: {distribution: temurin, java-version: "17"}
       - name: 주소 변동 받기 (새 단지 위치 자동 채우기)
-        if: always() && steps.guard.outputs.skip != 'true'
+        if: always() && steps.guard.outputs.skip != 'true' && steps.lite.outputs.on != 'true'
         continue-on-error: true
         env:
           JUSO_KEY: ${{ secrets.JUSO_KEY }}
@@ -115,6 +118,8 @@ jobs:
         id: check
         if: always() && steps.guard.outputs.skip != 'true'
         continue-on-error: true
+        env:
+          PAUSED: ${{ steps.lite.outputs.on == 'true' && 'bld,kapt' || '' }}
         run: python scripts/check_data.py
       - name: 데이터 정합성 점검 (원자료 ↔ 사이트 자료 대조)
         id: audit

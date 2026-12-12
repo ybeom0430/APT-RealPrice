@@ -63,7 +63,8 @@ def main():
             st = json.load(f)
         summary[key] = st
         at = dt.datetime.strptime(st["at"], "%Y-%m-%d %H:%M").replace(tzinfo=now.tzinfo)
-        if (now - at).total_seconds() > 36 * 3600:
+        paused = key in (os.environ.get("PAUSED") or "").split(",")  # 절약 모드로 일부러 쉬는 수집은 '안 돌았음'으로 보지 않음
+        if (now - at).total_seconds() > 36 * 3600 and not paused:
             problems.append(f"{label}: 마지막 수집이 {st['at']} — 하루 넘게 수집이 돌지 않았습니다")
         done, err = st.get("done", 0) or 0, st.get("errors", 0) or 0
         if err and err > max(3, 0.05 * (done + err)):

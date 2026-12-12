@@ -22,15 +22,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240  # 수동 실행 때만 길게, 예약 실행은 위에서 55분
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: 절약 모드 (2026년 12월 예약 실행은 건너뜀, 1월부터 자동으로 원래대로)
+        id: lite
+        run: echo "on=$([ "${{ github.event_name }}" = "schedule" ] && [ "$(TZ=Asia/Seoul date +%Y%m)" = "202612" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: steps.lite.outputs.on != 'true'
+        uses: actions/checkout@v4
+      - if: steps.lite.outputs.on != 'true'
+        uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - env:
+      - if: steps.lite.outputs.on != 'true'
+        env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
           BUDGET: ${{ github.event.inputs.budget || '9000' }}
           MINUTES: ${{ github.event_name == 'schedule' && '55' || '200' }}
         run: python scripts/collect_area.py --budget "$BUDGET" --minutes "$MINUTES"
-      - if: always()
+      - if: always() && steps.lite.outputs.on != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
