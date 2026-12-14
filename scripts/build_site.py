@@ -1406,14 +1406,23 @@ def write_sitemap(search, regions, asof_n, apply=None):
     urls += [(f"/m/{r['code']}", "0.6") for r in regions]
     urls += [(f"/a/{x['no']}", "0.6") for x in (apply or []) if re.fullmatch(r"[0-9A-Za-z_-]+", str(x.get("no") or ""))]
     urls += [(f"/c/{x[3]}/{quote(x[0])}", "0.5") for x in search if x[0] and x[3]]
-    urls = urls[:50000]  # 한 파일 한도
+    # 한 파일이 크면(4만 개·5MB) 구글이 '가져올 수 없음'으로 오래 머무는 일이 있어, 메뉴·지역·청약 1개 + 단지 1만 개씩으로 나누고 목록 파일로 묶는다
     lm = f"<lastmod>{day}</lastmod>" if day else ""
-    with open(os.path.join(os.path.dirname(OUT), "sitemap.xml"), "w", encoding="utf-8") as f:
-        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
-        for u, pr in urls:
-            f.write(f"  <url><loc>{base}{u}</loc>{lm}<priority>{pr}</priority></url>\n")
-        f.write("</urlset>\n")
-    print(f"사이트맵 {len(urls):,}개 주소")
+    head = len(urls) - sum(1 for u, _ in urls if u.startswith("/c/"))
+    parts = [("main", urls[:head])] + [(f"c{i // 10000 + 1}", urls[i:i + 10000]) for i in range(head, len(urls), 10000)]
+    root = os.path.dirname(OUT)
+    for name, chunk in parts:
+        with open(os.path.join(root, f"sitemap-{name}.xml"), "w", encoding="utf-8") as f:
+            f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
+            for u, pr in chunk:
+                f.write(f"  <url><loc>{base}{u}</loc>{lm}<priority>{pr}</priority></url>\n")
+            f.write("</urlset>\n")
+    with open(os.path.join(root, "sitemap.xml"), "w", encoding="utf-8") as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
+        for name, _ in parts:
+            f.write(f"  <sitemap><loc>{base}/sitemap-{name}.xml</loc>{lm}</sitemap>\n")
+        f.write("</sitemapindex>\n")
+    print(f"사이트맵 {len(urls):,}개 주소 · 파일 {len(parts)}개")
 
 
 if __name__ == "__main__":

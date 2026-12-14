@@ -1,3 +1,5 @@
 __pycache__/
 *.pyc
 site/data/
+site/sitemap*.xml
+site/.wrangler/
