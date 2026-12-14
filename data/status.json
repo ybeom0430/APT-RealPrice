@@ -1,34 +1,33 @@
 {
- "checked_at": "2026-12-14 19:18",
- "ok": false,
- "problems": [
-  "매매: 오류 123건 (처리 645건) — 오류 비율이 높습니다",
-  "분양권·입주권: 오류 201건 (처리 567건) — 오류 비율이 높습니다",
-  "전월세: 오류 113건 (처리 655건) — 오류 비율이 높습니다"
- ],
+ "checked_at": "2026-12-15 00:47",
+ "ok": true,
+ "problems": [],
  "warnings": [
+  "매매: 오류 2건 — 다음 수집 때 다시 받습니다",
+  "분양권·입주권: 오류 2건 — 다음 수집 때 다시 받습니다",
+  "전월세: 오류 2건 — 다음 수집 때 다시 받습니다",
   "건축물대장: 오류 34건 — 다음 수집 때 다시 받습니다"
  ],
  "summary": {
   "trade": {
    "name": "trade",
-   "at": "2026-12-14 18:52",
-   "done": 645,
+   "at": "2026-12-15 00:37",
+   "done": 766,
    "skipped": 8448,
    "calls": 768,
-   "errors": 123,
+   "errors": 2,
    "limit_hit": false,
-   "new": 4,
+   "new": 14,
    "months": 36,
    "regions": 256
   },
   "silv": {
    "name": "silv",
-   "at": "2026-12-14 19:03",
-   "done": 567,
+   "at": "2026-12-15 00:38",
+   "done": 766,
    "skipped": 8448,
    "calls": 768,
-   "errors": 201,
+   "errors": 2,
    "limit_hit": false,
    "new": 0,
    "months": 36,
@@ -36,11 +35,11 @@
   },
   "rent": {
    "name": "rent",
-   "at": "2026-12-14 19:15",
-   "done": 655,
+   "at": "2026-12-15 00:45",
+   "done": 766,
    "skipped": 8448,
-   "calls": 796,
-   "errors": 113,
+   "calls": 798,
+   "errors": 2,
    "limit_hit": false,
    "new": 0,
    "months": 36,
@@ -71,14 +70,14 @@
   },
   "applyhome": {
    "name": "applyhome",
-   "at": "2026-12-14 19:18",
+   "at": "2026-12-15 00:46",
    "done": 2979,
    "pblanc": 2979,
    "models": 15203,
    "stat_rows": 1213,
    "errors": 0
   },
-  "latest_trade": 20261211,
+  "latest_trade": 20261212,
   "trade_missing_months": 0,
   "silv_missing_months": 0,
   "rent_missing_months": 0
