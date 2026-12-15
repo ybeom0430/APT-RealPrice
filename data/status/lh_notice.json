@@ -1,18 +1,18 @@
 {
- "at": "2026-12-14T15:47:04.594944Z",
+ "at": "2026-12-15T00:56:43.031670Z",
  "n": 295,
  "range": [
-  "2025.06.22",
-  "2026.12.14"
+  "2025.06.23",
+  "2026.12.15"
  ],
  "log": [
   {
    "kind": "05",
-   "shape": "[{\"dsSch\": [{\"PAN_ED_DT\": \"20261214\", \"PG_SZ\": \"100\", \"PAN_ST_DT\": \"20250622\", \"PAGE\": \"1\", \"UPP_AIS_TP_CD\": \"05\"}]}, {\"dsList\": [{\"PAN_NT_ST_DT\": \"2026.12.14\", \"PAN_ID\": \"0000061233\", \"AIS_TP_CD_NM\": \"분양주택\", \"CNP_CD_NM\": \"경기도\", \"ALL_CNT\": \"181\", \"SPL_INF_TP_CD\": \"050\", \"AIS_TP_CD\": \"05\", \"PAN_DT\": \"20261204\", \"RNUM\": \"1\", \"CCR_CNNT_SYS_DS_CD\": \"02\", \"DTL_URL\": \"https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=0000061233&ccrCnntSysDsCd=02&uppAisTpCd=05&aisTpCd=05&mi=1027\", \"CLSG_DT\": \"2026.12.18\", \"UPP_AIS_TP_CD\": \"05\", \"PAN_NM\": \"[정정공고]의정부법조타운 S1블록 공공분양주택 입주자모집공고\", \"UP"
+   "shape": "[{\"dsSch\": [{\"PAN_ED_DT\": \"20261215\", \"PG_SZ\": \"100\", \"PAN_ST_DT\": \"20250623\", \"PAGE\": \"1\", \"UPP_AIS_TP_CD\": \"05\"}]}, {\"dsList\": [{\"PAN_NT_ST_DT\": \"2026.12.14\", \"PAN_ID\": \"0000061233\", \"AIS_TP_CD_NM\": \"분양주택\", \"CNP_CD_NM\": \"경기도\", \"ALL_CNT\": \"181\", \"SPL_INF_TP_CD\": \"050\", \"AIS_TP_CD\": \"05\", \"PAN_DT\": \"20261204\", \"RNUM\": \"1\", \"CCR_CNNT_SYS_DS_CD\": \"02\", \"DTL_URL\": \"https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=0000061233&ccrCnntSysDsCd=02&uppAisTpCd=05&aisTpCd=05&mi=1027\", \"CLSG_DT\": \"2026.12.18\", \"UPP_AIS_TP_CD\": \"05\", \"PAN_NM\": \"[정정공고]의정부법조타운 S1블록 공공분양주택 입주자모집공고\", \"UP"
   },
   {
    "kind": "39",
-   "shape": "[{\"dsSch\": [{\"PAN_ED_DT\": \"20261214\", \"PG_SZ\": \"100\", \"PAN_ST_DT\": \"20250622\", \"PAGE\": \"1\", \"UPP_AIS_TP_CD\": \"39\"}]}, {\"dsList\": [{\"PAN_NT_ST_DT\": \"2026.11.25\", \"PAN_ID\": \"2015122300021137\", \"AIS_TP_CD_NM\": \"행복주택(신혼희망)\", \"CNP_CD_NM\": \"경기도\", \"ALL_CNT\": \"114\", \"SPL_INF_TP_CD\": \"063\", \"AIS_TP_CD\": \"42\", \"PAN_DT\": \"20261125\", \"RNUM\": \"1\", \"CCR_CNNT_SYS_DS_CD\": \"03\", \"DTL_URL\": \"https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=2015122300021137&ccrCnntSysDsCd=03&uppAisTpCd=39&aisTpCd=42&mi=1026\", \"CLSG_DT\": \"2026.12.10\", \"UPP_AIS_TP_CD\": \"39\", \"PAN_NM\": \"의왕월암 A-1, A-3블록 신혼희망타"
+   "shape": "[{\"dsSch\": [{\"PAN_ED_DT\": \"20261215\", \"PG_SZ\": \"100\", \"PAN_ST_DT\": \"20250623\", \"PAGE\": \"1\", \"UPP_AIS_TP_CD\": \"39\"}]}, {\"dsList\": [{\"PAN_NT_ST_DT\": \"2026.11.25\", \"PAN_ID\": \"2015122300021137\", \"AIS_TP_CD_NM\": \"행복주택(신혼희망)\", \"CNP_CD_NM\": \"경기도\", \"ALL_CNT\": \"114\", \"SPL_INF_TP_CD\": \"063\", \"AIS_TP_CD\": \"42\", \"PAN_DT\": \"20261125\", \"RNUM\": \"1\", \"CCR_CNNT_SYS_DS_CD\": \"03\", \"DTL_URL\": \"https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=2015122300021137&ccrCnntSysDsCd=03&uppAisTpCd=39&aisTpCd=42&mi=1026\", \"CLSG_DT\": \"2026.12.10\", \"UPP_AIS_TP_CD\": \"39\", \"PAN_NM\": \"의왕월암 A-1, A-3블록 신혼희망타"
   }
  ]
 }
