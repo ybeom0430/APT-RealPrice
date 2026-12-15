@@ -1903,13 +1903,15 @@ async function viewBunyang() {
     if (bunTab === "on" || bunTab === "mv") bunTab = "sub";
     const body = bunTab === "cal" ? calHtml(base) : applyRows({ sub, ctr, done }[bunTab] || sub, true) || `<div class="msg">${bunTab === "sub" ? "지금 청약을 받거나 앞둔 곳이 없어요." : "해당하는 분양이 없어요."}</div>`;
     show(`
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h1 style="margin:0">청약 달력·일정</h1><a class="tomap" href="/map/bun">지도로 보기 ›</a></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h1 style="margin:0">청약 달력·일정</h1><div style="display:flex;gap:6px;align-items:center"><button class="tshare" id="bshare">공유 이미지</button><a class="tomap" href="/map/bun">지도로 보기 ›</a></div></div>
       <p class="sub">전국 청약 접수·당첨자 발표·계약 일정</p>
       <div class="chips" style="margin-top:12px" id="bch">${[["", "전체"], ["청약홈", "청약홈"], ["LH", "LH 청약플러스"], ["pub", "SH·GH·iH 등"], ["무순위", "무순위·잔여"], ["민간임대", "민간임대"]].map(([k, l]) => `<button class="chip ${k === bunCh ? "on" : ""}" data-k="${k}">${l} <small>${cnt(k)}</small></button>`).join("")}</div>
       <div class="chips" style="margin-top:6px" id="bsd">${["전체", ...SIDO, ...apSidos(ap).filter(s => !SIDO.includes(s))].map(s => `<button class="chip ${s === bunSido ? "on" : ""}" data-s="${s}">${s === "전체" ? "전국" : s}</button>`).join("")}</div>
       <section class="card"><div class="card-h"><div class="seg bseg" id="btab">${tabs.map(([k, l, c]) => `<button data-k="${k}" class="${bunTab === k ? "on" : ""}"${tip[k] ? ` title="${tip[k]}"` : ""}>${l}${c !== "" ? ` <span class="num">${c}</span>` : ""}</button>`).join("")}</div></div>
         <div id="bl">${body}</div></section>
       <p class="foot">신청처 — 민간: 청약홈 · LH 공공분양·신혼희망타운: LH 청약플러스 · 공사 공공분양: SH·GH·iH (공고문에서 꼭 확인)</p>${termsHtml()}${srcFoot(["ap", "rt"])}`);
+    $("#bshare").onclick = () => { const nm = bunSido === "전체" ? "전국" : bunSido;
+      shareImage(() => makeApplyCard(sub, nm), `집도장_${nm}_청약일정_${TODAY}.png`, `${nm} 청약 일정`, `${nm} 앞으로 2주 청약 일정 · 집도장\n${location.origin}/bunyang`); };
     $("#bch").querySelectorAll("button").forEach(b => b.onclick = () => { bunCh = b.dataset.k; draw(); });
     $("#bsd").querySelectorAll("button").forEach(b => b.onclick = () => { bunSido = b.dataset.s; draw(); });
     $("#btab").querySelectorAll("button").forEach(b => b.onclick = () => { bunTab = b.dataset.k; draw(); });
@@ -1938,6 +1940,48 @@ async function viewIpju() {
     $("#bl").querySelectorAll("[data-mvm]").forEach(b => b.onclick = () => { bunMv = b.dataset.mvm; draw(); });
   };
   draw();
+}
+/* 청약 화면 공유 카드: 고른 지역의 앞으로 2주(오늘~13일 뒤) 접수 일정 — 접수 시작 순, 한 장에 7곳 */
+async function makeApplyCard(sub, title) {
+  try { await document.fonts.ready; } catch (e) {}
+  const end = addDay(TODAY, 13), st = x => x.sp || x.rb;
+  const L = groupRows(sub).filter(x => st(x) && (x.re || st(x)) >= TODAY && st(x) <= end).sort((a, b) => st(a).localeCompare(st(b)) || (b.hh || 0) - (a.hh || 0));
+  const N = L.length > 7 ? 6 : 7, rows = L.slice(0, N), RH = 116;
+  const F = '"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+  const W = 1080, H = Math.min(1350, Math.max(1080, 600 + Math.max(rows.length, 1) * RH)), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d"), P = 72, font = (w, z) => x.font = `${w} ${z}px ${F}`;
+  const fit = (t, w) => { if (x.measureText(t).width <= w) return t; while (t.length > 1 && x.measureText(t + "…").width > w) t = t.slice(0, -1); return t + "…"; };
+  const dw = d => "일월화수목금토"[new Date(d + "T00:00:00Z").getUTCDay()];
+  x.fillStyle = "#F5F6F8"; x.fillRect(0, 0, W, H); x.fillStyle = "#fff"; rr(x, 32, 32, W - 64, H - 64, 40); x.fill();
+  let y = 104; cardLogo(x, P, y, font);
+  font(500, 24); x.fillStyle = "#8B919A"; x.textAlign = "right"; x.fillText(`${md2(TODAY)}(${dw(TODAY)}) ~ ${md2(end)}(${dw(end)})`, W - P, y); x.textAlign = "left";
+  y = 236; font(800, 64); x.fillStyle = "#22252A"; const t1 = fit(`${title} 청약 일정`, 700); x.fillText(t1, P, y);
+  font(800, 64); x.fillStyle = "#0A6A73"; x.textAlign = "right"; x.fillText(`${L.length}곳`, W - P, y); x.textAlign = "left";
+  font(500, 26); x.fillStyle = "#8B919A"; x.fillText("앞으로 2주 안에 접수하는 곳 · 접수 시작 순", P, y + 50);
+  y += 92; x.strokeStyle = "#22252A"; x.lineWidth = 3; x.beginPath(); x.moveTo(P, y); x.lineTo(W - P, y); x.stroke(); y += 64;
+  if (!rows.length) { font(600, 30); x.fillStyle = "#8B919A"; x.fillText("앞으로 2주 안에 접수하는 곳이 없어요", P, y + 10); }
+  rows.forEach((t, i) => {
+    const a = st(t), b = t.re || a, on = a <= TODAY;
+    // 왼쪽: 접수 날짜 상자
+    x.fillStyle = on ? "#FDF1F0" : "#EEF6F7"; rr(x, P, y - 40, 124, 84, 14); x.fill();
+    x.textAlign = "center"; font(800, on ? 30 : 27); x.fillStyle = on ? SEAL : "#0A6A73"; x.fillText(on ? "접수 중" : `${md2(a)}(${dw(a)})`, P + 62, y + 2);
+    font(600, 20); x.fillStyle = "#8B919A"; x.fillText(on ? `~${md2(b)}(${dw(b)})` : a !== b ? `~${md2(b)}(${dw(b)})` : "하루만", P + 62, y + 30); x.textAlign = "left";
+    const L0 = P + 148, reg = byCode[t.g];
+    font(700, 30); x.fillStyle = "#22252A"; x.fillText(fit(t.n, 500), L0, y - 2);
+    font(500, 23); x.fillStyle = "#8B919A";
+    x.fillText(fit(`${reg ? reg.name : t.sido || ""} · ${t.ch === "민간참여" ? "공공" : t.ch}${t.hh ? ` · ${(+t.hh).toLocaleString()}세대` : ""}`, 520), L0, y + 32);
+    x.textAlign = "right"; const pr = priceRange(t.m || []); font(800, 31); x.fillStyle = "#22252A"; x.fillText(pr || "분양가 공고 확인", W - P, y - 2);
+    const d = t.nv && t.st !== "분양 완료" ? nvPct(t) : null;
+    if (d != null) { font(700, 23); x.fillStyle = Math.abs(d) < 3 ? "#5B616B" : d < 0 ? "#2B6BE6" : "#E5383B";
+      x.fillText(`주변 새 아파트보다 ${Math.abs(d) < 3 ? "비슷" : `${Math.abs(d).toFixed(0)}% ${d < 0 ? "낮음" : "높음"}`}`, W - P, y + 32); }
+    x.textAlign = "left";
+    if (i < rows.length - 1) { x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(P, y + 62); x.lineTo(W - P, y + 62); x.stroke(); }
+    y += RH; });
+  if (L.length > N) { font(700, 26); x.fillStyle = "#5B616B"; x.fillText(`외 ${L.length - N}곳 · 전체 달력은 집도장에서`, P, y - 10); }
+  x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(P, H - 124); x.lineTo(W - P, H - 124); x.stroke();
+  font(500, 22); x.fillStyle = "#8B919A"; x.fillText("청약홈·LH 공고 · 분양가는 주택형별 최고가 · 자격·일정은 공고문 확인", P, H - 76);
+  font(700, 26); x.fillStyle = "#22252A"; x.textAlign = "right"; x.fillText("jipdojang.pages.dev", W - P, H - 76); x.textAlign = "left";
+  return new Promise(res => cv.toBlob(res, "image/png"));
 }
 /* 청약 달력: 접수 기간엔 빨간 도장, 당첨자 발표·계약 시작은 점. 날짜를 누르면 그날 일정 */
 const TODAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
