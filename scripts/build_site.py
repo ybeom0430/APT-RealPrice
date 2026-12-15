@@ -631,11 +631,14 @@ def load_daily(names_by_seq, code_by_seq, trades_by_seq, days=RECENT_DAYS):
                 same = [x for x in trades_by_seq.get(seq, []) if x[:4] == tr[:4]]
                 if same:
                     tr[4] = same[0][4]
-                items.append(with_prev({
+                it = with_prev({
                     "k": day, "s": seq, "g": code_by_seq[seq], "n": names_by_seq[seq],
                     "dt": ymd, "a": tr[1], "f": tr[2], "v": tr[3], "x": tr[4],
                     "h": 0 if tr[4] else int(is_new_high(trades_by_seq.get(seq, []), tr)),
-                }, trades_by_seq.get(seq, []), tr))
+                }, trades_by_seq.get(seq, []), tr)
+                if r.get("dealingGbn") == "직거래":
+                    it["d"] = 1  # 직거래 (가족 간 거래일 수도 있어 화면·카드에 표시)
+                items.append(it)
     return items
 
 
@@ -1245,9 +1248,12 @@ def main():
                 continue
             for r in rows:
                 if r[0] >= cut:
-                    recent.append(with_prev({"k": str(r[0]), "s": seq, "g": codes[seq], "n": names[seq],
-                                   "dt": r[0], "a": r[1], "f": r[2], "v": r[3], "x": r[4],
-                                   "h": 0 if r[4] else int(is_new_high(rows, r))}, rows, r))
+                    it = with_prev({"k": str(r[0]), "s": seq, "g": codes[seq], "n": names[seq],
+                                    "dt": r[0], "a": r[1], "f": r[2], "v": r[3], "x": r[4],
+                                    "h": 0 if r[4] else int(is_new_high(rows, r))}, rows, r)
+                    if r[5]:
+                        it["d"] = 1
+                    recent.append(it)
         recent.sort(key=lambda x: (-x["dt"], -x["v"]))
 
     cut7 = int((asof - dt.timedelta(days=RECENT_DAYS)).strftime("%Y%m%d"))
