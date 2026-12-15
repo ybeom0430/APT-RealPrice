@@ -9,11 +9,11 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="robots" content="noai, noimageai">
-<meta name="description" content="집도장 — 계약서에 도장 찍힌 진짜 거래값. 전국 아파트 매매·전세·분양권 실거래가와 신고가, 청약 일정을 단지별로 매일 새벽 갱신해요. 로그인 없이 무료.">
+<meta name="description" content="집도장 — 계약서에 도장 찍힌 진짜 거래값. 전국 아파트 매매·전세·분양권 실거래가와 신고가, 청약 일정을 단지별로 매일 아침 갱신해요. 로그인 없이 무료.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="집도장">
 <meta property="og:title" content="집도장 · 아파트 실거래가">
-<meta property="og:description" content="전국 아파트 실거래가, 신고가, 청약 일정을 매일 새벽 갱신. 로그인 없이 무료.">
+<meta property="og:description" content="전국 아파트 실거래가, 신고가, 청약 일정을 매일 아침 갱신. 로그인 없이 무료.">
 <meta property="og:url" content="https://jipdojang.pages.dev/">
 <meta property="og:image" content="https://jipdojang.pages.dev/og.png">
 <meta property="og:locale" content="ko_KR">
@@ -1168,7 +1168,7 @@ async function viewHighs(day, code, sd) {
     <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap">
       <div><h1 style="margin:0">${esc(title)} 신고가 <span class="num" style="color:var(--up)">${L.length}건</span></h1>
         <p class="sub">${md_(day)} 새로 신고된 거래 중 같은 평형 이전 최고가를 넘은 거래 · ${order.length}개 시·군·구</p></div>
-      ${days.length > 1 ? dayPicker("hdays", days, day) : ""}
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${days.length > 1 ? dayPicker("hdays", days, day) : ""}${L.length ? `<button class="tshare" id="hshare">공유 이미지</button>` : ""}</div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px">
       <div class="chips" style="margin:0">${[["", SCOPE], ...SIDO.map(k => [k, k])].map(([k, l]) => `<a class="chip ${!code && sd === k ? "on" : ""}" href="/hi/${day}${k ? "/s/" + k : ""}">${l} <small>${k ? all.filter(x => byCode[x.g].sido === k).length : all.length}</small></a>`).join("")}${reg ? `<span class="chip on">${esc(reg.name)}</span>` : ""}</div>
@@ -1178,6 +1178,8 @@ async function viewHighs(day, code, sd) {
     <section class="card">${L.length ? bySd.map(([k, gs]) => `${!code && !sd ? `<div class="sdhead">${k} · ${gs.reduce((a, g) => a + groups[g].length, 0)}건</div>` : ""}${gs.map(grp).join("")}`).join("") : `<div class="msg">이 날 신고가가 없어요.</div>`}</section>
     <p class="foot">신고가: 최근 3년 안에서 같은 평형의 이전 최고가를 넘은 거래(취소·시세 제외 거래는 비교에서 뺌)</p>${srcFoot(["rt"])}`);
   $("#hsort").value = hiSort; $("#hsort").onchange = e => { hiSort = e.target.value; viewHighs(day, code, sd); };
+  if ($("#hshare")) $("#hshare").onclick = () => shareImage(() => makeHighCard(L.slice().sort(sorter), title, day, !code),
+    `집도장_${title}_${day}_신고가.png`, `${title} ${md_(day)} 아파트 신고가`, `${title} ${md_(day)} 아파트 신고가 ${L.length}건 · 집도장\n${location.href}`);
   const hcnt = {}; recent.items.forEach(x => { if (x.h && !x.x && byCode[x.g] && (!code || x.g === code) && (!sd || byCode[x.g].sido === sd)) hcnt[x.k] = (hcnt[x.k] || 0) + 1; });
   if (!code) Object.entries(DD).forEach(([d, v]) => { hcnt[d] = sd ? (v.s[sd] || [0, 0])[1] : v.h; });
   wireDayPicker("hdays", days, day, hcnt, d => { nav(`#/hi/${d}${code ? "/" + code : sd ? "/s/" + sd : ""}`); }, "신고가");
@@ -1213,6 +1215,41 @@ async function makeDayCard(S, scopeName) {
     x.fillText(fit("신고가 많은 곳  " + S.hot.slice(0, 4).map(([g, n]) => `${byCode[g]?.name || g} ${n}`).join(" · "), W - P * 2), P, y); }
   x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(P, H - 124); x.lineTo(W - P, H - 124); x.stroke();
   font(500, 24); x.fillStyle = "#8B919A"; x.fillText("국토교통부 실거래가 · 신고가 % = 같은 평형 이전 최고가 대비", P, H - 76);
+  font(700, 26); x.fillStyle = "#22252A"; x.textAlign = "right"; x.fillText("jipdojang.pages.dev", W - P, H - 76); x.textAlign = "left";
+  return new Promise(res => cv.toBlob(res, "image/png"));
+}
+/* 신고가 화면 공유 카드: 고른 지역·날짜의 신고가를 지금 정렬 순서대로 (한 장에 8건, 넘으면 '외 N건') */
+async function makeHighCard(L, title, day, showReg) {
+  try { await document.fonts.ready; } catch (e) {}
+  const F = '"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+  const N = L.length > 8 ? 7 : 8, rows = L.slice(0, N), RH = 104;
+  const W = 1080, H = Math.min(1350, Math.max(1080, 590 + Math.min(L.length, 8) * RH)), cv = document.createElement("canvas"); cv.width = W; cv.height = H;  // 적으면 정사각형, 많으면 4:5
+  const x = cv.getContext("2d"), P = 72, font = (w, z) => x.font = `${w} ${z}px ${F}`;
+  const fit = (t, w) => { if (x.measureText(t).width <= w) return t; while (t.length > 1 && x.measureText(t + "…").width > w) t = t.slice(0, -1); return t + "…"; };
+  const plain = t => String(t).replace(/\u2060/g, "");
+  x.fillStyle = "#F5F6F8"; x.fillRect(0, 0, W, H); x.fillStyle = "#fff"; rr(x, 32, 32, W - 64, H - 64, 40); x.fill();
+  let y = 104; cardLogo(x, P, y, font);
+  font(500, 24); x.fillStyle = "#8B919A"; x.textAlign = "right"; x.fillText(`${+day.slice(5, 7)}월 ${+day.slice(8)}일 새로 신고된 거래`, W - P, y); x.textAlign = "left";
+  y = 236; font(800, 64); x.fillStyle = "#22252A"; const t1 = fit(title, 560); x.fillText(t1, P, y);
+  const sx = P + x.measureText(t1).width + 24; cardStamp(x, sx, y - 22, "신고가", font);
+  font(800, 64); x.fillStyle = "#E5383B"; x.textAlign = "right"; x.fillText(`${L.length}건`, W - P, y); x.textAlign = "left";
+  font(500, 26); x.fillStyle = "#8B919A"; x.fillText("같은 평형의 이전 최고가(최근 3년)를 넘은 거래", P, y + 50);
+  y += 92; x.strokeStyle = "#22252A"; x.lineWidth = 3; x.beginPath(); x.moveTo(P, y); x.lineTo(W - P, y); x.stroke();
+  y += 62;
+  rows.forEach((t, i) => {
+    const d = String(t.dt), p = t.pv ? (t.v / t.pv - 1) * 100 : null;
+    font(700, 32); x.fillStyle = "#22252A"; x.fillText(fit(cleanN(t.n), 560), P, y);
+    font(500, 23); x.fillStyle = "#8B919A";
+    x.fillText(fit(`${showReg ? (byCode[t.g]?.name || "") + " · " : ""}${plain(sqp(typeOf(t.a)))} · ${t.f}층 · ${+d.slice(4, 6)}월 ${+d.slice(6)}일 계약`, 600), P, y + 36);
+    x.textAlign = "right"; font(800, 34); x.fillStyle = "#22252A"; x.fillText(won(t.v), W - P, y + 2);
+    if (p != null) { font(500, 23); x.fillStyle = "#8B919A"; const rs = ` · 이전 ${won(t.pv)}`; x.fillText(rs, W - P, y + 36);
+      font(800, 25); x.fillStyle = "#E5383B"; x.fillText(`+${p.toFixed(1)}%`, W - P - (font(500, 23), x.measureText(rs).width), y + 36); }
+    x.textAlign = "left";
+    if (i < rows.length - 1) { x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(P, y + 62); x.lineTo(W - P, y + 62); x.stroke(); }
+    y += RH; });
+  if (L.length > N) { font(700, 26); x.fillStyle = "#5B616B"; x.fillText(`외 ${L.length - N}건 · 전체는 집도장에서`, P, y + 4); }
+  x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(P, H - 124); x.lineTo(W - P, H - 124); x.stroke();
+  font(500, 24); x.fillStyle = "#8B919A"; x.fillText("국토교통부 실거래가 · % = 같은 평형 이전 최고가 대비", P, H - 76);
   font(700, 26); x.fillStyle = "#22252A"; x.textAlign = "right"; x.fillText("jipdojang.pages.dev", W - P, H - 76); x.textAlign = "left";
   return new Promise(res => cv.toBlob(res, "image/png"));
 }
@@ -1527,7 +1564,7 @@ async function boot() {
     // 맨 위 날짜 = 자료가 마지막으로 바뀐 날(국토부 공개일). 계약일 기준은 마우스를 올리면·출처 줄에
     getDays().then(D => { const k = Object.keys(D).sort().pop(), a = $("#asof");
       a.textContent = k ? `${+k.slice(5, 7)}.${+k.slice(8)} 업데이트` : `${ymd(meta.asof)} 계약분까지`;
-      a.title = `국토교통부 공개 자료 · ${ymd(meta.asof)} 계약분까지 반영 · 매일 새벽 갱신`; });
+      a.title = `국토교통부 공개 자료 · ${ymd(meta.asof)} 계약분까지 반영 · 매일 아침 갱신`; });
     route();
   } catch (e) { fail(); }
   if (!document.body.classList.contains("wide")) startMap();
@@ -2163,7 +2200,7 @@ const SRC = {
   ad: ["행정안전부 도로명주소", "https://www.juso.go.kr"],
 };
 const srcLink = k => `<a href="${SRC[k][1]}" target="_blank" rel="noopener">${SRC[k][0]}</a>`;
-const srcFoot = (keys, note) => `<p class="srcs"><b>출처</b>${keys.map(srcLink).join('<span class="sep">·</span>')}<span class="sep">·</span>공공데이터포털(data.go.kr) 제공 자료${keys.includes("rt") && meta && meta.asof ? `<br>실거래 ${ymd(meta.asof)} 계약분까지 · 매일 새벽 갱신` : ""}${note ? `<br>${note}` : ""}</p><p class="disc">공공데이터를 가공해 보여주는 정보예요. 신고 지연·정정·해제로 실제와 다를 수 있고, 투자를 권하거나 자문하지 않아요. 중요한 결정 전에는 국토교통부 실거래가 공개시스템과 청약홈에서 꼭 다시 확인해 주세요.</p>`;
+const srcFoot = (keys, note) => `<p class="srcs"><b>출처</b>${keys.map(srcLink).join('<span class="sep">·</span>')}<span class="sep">·</span>공공데이터포털(data.go.kr) 제공 자료${keys.includes("rt") && meta && meta.asof ? `<br>실거래 ${ymd(meta.asof)} 계약분까지 · 매일 아침 갱신` : ""}${note ? `<br>${note}` : ""}</p><p class="disc">공공데이터를 가공해 보여주는 정보예요. 신고 지연·정정·해제로 실제와 다를 수 있고, 투자를 권하거나 자문하지 않아요. 중요한 결정 전에는 국토교통부 실거래가 공개시스템과 청약홈에서 꼭 다시 확인해 주세요.</p>`;
 const srcIn = (...keys) => `<p class="src">출처 ${keys.map(srcLink).join(" · ")}</p>`;
 
 /* 홈: 꼭 필요한 것만 — 검색, 오늘 숫자 3개, 오늘의 신고가, 다가오는 청약, 더 보기 바로가기 */
