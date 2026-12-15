@@ -1,0 +1,19 @@
+name: 매매 원자료 확인 (수동)
+on:
+  workflow_dispatch:
+    inputs:
+      lawd: {description: "지역코드", default: "41463"}
+      yms: {description: "달 (쉼표)", default: "202611,202612"}
+      names: {description: "단지 이름 일부 (쉼표)", default: "기흥역더샵,기흥역파크푸르지오"}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+          LAWD: ${{ inputs.lawd }}
+          YMS: ${{ inputs.yms }}
+          NAMES: ${{ inputs.names }}
+        run: python scripts/probe_trade.py
