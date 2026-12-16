@@ -865,7 +865,7 @@ async function makeCard(st, pick) {
   }
   // 요약 문장
   y = gy1 + 128; font(500, 30);
-  const lines = pick ? [] : [...document.querySelectorAll("#brief li")].map(li => li.innerText.trim()).slice(1).filter(t => t && !t.startsWith("⚠") && !t.includes("거래는")).slice(0, 2);
+  const lines = pick ? [] : [...document.querySelectorAll("#brief li")].map(li => { const sp = [...li.children].map(e => e.innerText.trim()).filter(Boolean); return (sp.length > 1 ? sp.join(" ") : li.innerText).trim(); }).slice(1).filter(t => t && !t.startsWith("⚠") && !t.includes("거래는")).slice(0, 2);
   let ly = y;
   for (const t of lines) { const wl = wrapText(x, t, IN - 28); if (ly + wl.length * 44 > H - 150) break;
     x.fillStyle = "#22252A"; x.beginPath(); x.arc(P + 6, ly - 10, 5, 0, 7); x.fill();
@@ -889,14 +889,22 @@ async function shareImage(make, fname, title, text) {  // 공유 카드 창: 이
   const blob = await make(), url = URL.createObjectURL(blob);
   fname = fname.replace(/[\\/:*?"<>|\s]+/g, "_");
   const file = new File([blob], fname, { type: "image/png" });
-  const canFile = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  // 휴대폰은 공유 창(카톡 선택)으로, PC는 공유 창이 윈도우 앱 목록이라 '이미지 복사 → 카톡 대화창에 붙여넣기'로
+  const mobile = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+  const canFile = mobile && !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  const canCopy = !mobile && !!(navigator.clipboard && window.ClipboardItem);
+  const mac = /Mac/.test(navigator.platform), key = mac ? "⌘+V" : "Ctrl+V";
   $(".msg", m).outerHTML = `<img src="${url}" alt="${esc(title)} 공유 카드"><div class="acts">
-    ${canFile ? `<button class="pri" data-a="share">카톡 등으로 보내기</button>` : ""}
-    <button data-a="save" class="${canFile ? "" : "tl"}">이미지 저장</button><button data-a="link">링크 복사</button></div>
-    <p class="note">${canFile ? "보내기를 누르면 휴대폰의 공유 창이 열려요. 카카오톡을 고르면 이 이미지가 전송돼요." : "PC에서는 이미지를 저장한 뒤 카카오톡 대화창에 끌어다 놓으면 돼요."} 링크를 함께 보내면 받는 분이 이 화면을 바로 열 수 있어요.</p>`;
+    ${canFile ? `<button class="pri" data-a="share">카톡 등으로 보내기</button>` : canCopy ? `<button class="pri" data-a="copy">이미지 복사</button>` : ""}
+    <button data-a="save" class="${canFile || canCopy ? "" : "tl"}">이미지 저장</button><button data-a="link">링크 복사</button></div>
+    <p class="note">${canFile ? "보내기를 누르면 휴대폰의 공유 창이 열려요. 카카오톡을 고르면 이 이미지가 전송돼요."
+      : canCopy ? `<b>이미지 복사</b>를 누른 뒤 카카오톡 PC 대화창에서 <b>${key}</b>로 붙여넣으면 바로 보낼 수 있어요.`
+      : "이미지를 저장한 뒤 카카오톡 대화창에 끌어다 놓으면 돼요."} 링크를 함께 보내면 받는 분이 이 화면을 바로 열 수 있어요.</p>`;
   m.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
     const a = b.dataset.a;
     if (a === "share") { try { await navigator.share({ files: [file], title, text }); } catch (e) {} }
+    if (a === "copy") { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); b.textContent = `복사했어요 · 카톡에서 ${key}`; }
+      catch (e) { b.textContent = "복사가 안 돼요 · 이미지 저장을 써 주세요"; } }
     if (a === "save") { const l = document.createElement("a"); l.href = url; l.download = fname; document.body.appendChild(l); l.click(); l.remove(); }
     if (a === "link") { try { await navigator.clipboard.writeText(location.href); b.textContent = "복사했어요"; } catch (e) { prompt("아래 주소를 복사하세요", location.href); } }
   });
