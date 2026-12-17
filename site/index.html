@@ -167,6 +167,7 @@ details.mixnote .mxs{font-size:12.5px;color:var(--ink3);text-decoration:underlin
 .hiall{display:block;margin-top:10px;text-align:center;padding:10px;border-radius:10px;background:var(--up-wk);color:var(--up);font-weight:700;font-size:14px}
 .hig{margin-top:14px} .hig h3{display:flex;justify-content:space-between;align-items:baseline;font-size:16px;margin:0 0 4px;padding:10px 2px 6px;border-bottom:2px solid var(--ink)}
 .hig h3 a{color:var(--ink)} .hig h3 small{font-size:13px;color:var(--up);font-weight:700}
+.shr{cursor:pointer;font-family:inherit} .shr:hover{filter:brightness(.95)}
 .hish{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;color:var(--ink3);cursor:pointer} .hish:hover{background:var(--soft);color:var(--ink)} .hirow .dr{color:#B7791F;font-weight:700}
 .fd-r{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)} .fd-r:last-child{border-bottom:0}
 .fd-l{font-weight:700;color:var(--ink2);font-size:14px;padding-top:7px} .fd-b{display:flex;flex-direction:column;gap:8px;min-width:0} .fd-r .seg{justify-self:start;max-width:100%;overflow-x:auto}
@@ -3351,10 +3352,11 @@ async function viewComplex(code, seq, wantType, kind) {
         <span class="nm"><b class="num" style="font-weight:600">${r[2]}층</b><span class="num">${r[1]}㎡${up != null ? ` · 종전 ${wonS(r[6])} ${chg(up)}` : ""}</span></span>
         <span class="pr num"><b>${r[4] ? `${won(r[3])} / ${r[4]}만` : won(r[3])}</b><span class="bdg ${r[4] ? "b-dr" : "b-own"}">${r[4] ? "월세" : "전세"}</span>${r[5] === 1 ? '<span class="bdg b-new">신규</span>' : r[5] === 2 ? '<span class="bdg b-ren">갱신</span>' : ""}</span></div>`; };
     const renderT = () => {
-      $("#tb").innerHTML = desc.slice(0, shown).map(r => isRent ? rentLi(r) : (() => { const d = String(r[0]); return `<div class="li"><span class="dt num"><b>${+d.slice(6)}</b>${d.slice(2, 4)}.${+d.slice(4, 6)}월</span>
-        <span class="nm"><b class="num" style="font-weight:600">${r[2]}층${isS ? "" : r[6] ? ` · ${esc(r[6])}${/동$/.test(r[6]) ? "" : "동"}` : ""}</b><span class="num">${r[1]}㎡${isS ? ` · ${r[6] === "입" ? "입주권" : "분양권"}` : ""}</span></span>
-        <span class="pr num"><b class="${r[4] ? "cx" : ""}">${won(r[3])}</b>${r[4] ? `<span class="bdg b-cx" ${r[4] === 2 ? 'title="같은 평형 앞뒤 3개월 시세에서 크게 벗어나 시세 계산에서 뺀 거래"' : ""}>${r[4] === 2 ? "시세 제외" : "취소"}</span>` : r === hiSet.top ? '<span class="bdg b-hi stamp" title="최근 3년 중 가장 높은 거래">신고가</span>' : hiSet.has(r) ? '<span class="bdg b-was" title="당시에는 최고가였지만 이후 더 높은 거래가 나옴">당시 최고</span>' : ""}${r[5] ? '<span class="bdg b-dr">직거래</span>' : ""}</span></div>`; })()).join("") || `<div class="msg">거래가 없습니다.</div>`;
+      $("#tb").innerHTML = desc.slice(0, shown).map((r, ri) => isRent ? rentLi(r) : (() => { const d = String(r[0]); return `<div class="li"><span class="dt num"><b>${+d.slice(6)}</b>${d.slice(2, 4)}.${+d.slice(4, 6)}월</span>
+        <span class="nm"><b class="num" style="font-weight:600">${r[2]}층${isS ? "" : r[6] ? ` · ${esc(r[6])}${/동$/.test(r[6]) ? "" : "동"}` : ""}</b><span class="num">${r[1]}㎡${isS ? ` · ${r[6] === "입" ? "입주권" : "분양권"}` : r[5] ? " · 직거래" : ""}</span></span>
+        <span class="pr num"><b class="${r[4] ? "cx" : ""}">${won(r[3])}</b>${r[4] ? `<span class="bdg b-cx" ${r[4] === 2 ? 'title="같은 평형 앞뒤 3개월 시세에서 크게 벗어나 시세 계산에서 뺀 거래"' : ""}>${r[4] === 2 ? "시세 제외" : "취소"}</span>` : r === hiSet.top ? `<button type="button" class="bdg b-hi stamp shr" data-i="${ri}" title="이 신고가 거래로 공유 이미지 만들기">신고가 ↗</button>` : hiSet.has(r) ? '<span class="bdg b-was" title="당시에는 최고가였지만 이후 더 높은 거래가 나옴">당시 최고</span>' : ""}${r[5] ? '<span class="bdg b-dr">직거래</span>' : ""}</span></div>`; })()).join("") || `<div class="msg">거래가 없습니다.</div>`;
       $("#tm").style.display = shown < desc.length ? "block" : "none";
+      $("#tb").querySelectorAll(".shr").forEach(b => b.onclick = () => openShare(desc[+b.dataset.i]));
     };
     $("#tm").onclick = () => { shown += 20; renderT(); };
     renderT();
