@@ -224,7 +224,11 @@ def main():
 
     def get(lawd, ym):  # 받기만 여러 줄에서 동시에, 파일 쓰기는 아래에서 한 줄로 차례대로
         try:
-            return fetch_month(key, lawd, ym, budget, svc), None
+            t0 = time.time()
+            r = fetch_month(key, lawd, ym, budget, svc)
+            if os.environ.get("COLLECT_TRACE"):
+                print(f"   {lawd} {ym} {time.time() - t0:.1f}초 {len(r) if r else 0}건", flush=True)
+            return r, None
         except Exception as e:
             return None, e
 

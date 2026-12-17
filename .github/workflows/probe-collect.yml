@@ -13,4 +13,5 @@ jobs:
       - env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
           COLLECT_WORKERS: ${{ inputs.workers }}
+          COLLECT_TRACE: "1"
         run: timeout ${{ inputs.minutes }}m python -u scripts/collect_all.py --kind trade --months 36 --budget 9000 || echo "끝/시간 초과 코드 $?"
