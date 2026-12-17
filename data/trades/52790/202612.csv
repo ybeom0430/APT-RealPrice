@@ -1,2 +1,3 @@
 aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
-52790-16,2026,12,10,49.71,10,10000,,,,직거래,,개인,개인
+52790-16,2026,12,10,49.71,10,10000,102,,,직거래,26.12.11,개인,개인
+52790-73,2026,12,14,84.9807,9,31200,,,,중개거래,,개인,개인
