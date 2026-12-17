@@ -154,7 +154,7 @@ details.mixnote .mxs{font-size:12.5px;color:var(--ink3);text-decoration:underlin
 .mk.pin{background:var(--char);color:#fff;font-weight:700;font-size:13px;padding:6px 10px} .mk.pin:after{border-top-color:var(--char)}
 .li .nm .hin{display:block;font-size:12px} .hin s{white-space:nowrap} .hin{display:block;font-size:11.5px;color:var(--up);font-weight:600;margin-top:2px} .hin s{color:var(--ink3);text-decoration:none;font-weight:500}
 .few{display:inline-block;font-size:10px;font-weight:700;color:#8B6B00;background:#FFF4D6;border-radius:5px;padding:1px 5px;margin-left:4px;vertical-align:1px;white-space:nowrap}
-.tsum{margin:0 0 12px;font-size:15px;color:var(--ink2)} .tsum b{color:var(--ink)}
+.dsum{margin:0 0 12px;font-size:15px;color:var(--ink2);line-height:1.6;word-break:keep-all} .dsum b{color:var(--ink)}
 .today3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px} .today3 h3{font-size:14px;margin:0 0 6px;color:var(--ink2)}
 .trow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)} .trow:first-of-type{border-top:0}
 .trow .rk{flex:none;width:16px;color:var(--ink3);font-weight:800;font-size:13px} .trow .nm{flex:1;min-width:0} .trow .nm b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -171,7 +171,7 @@ details.mixnote .mxs{font-size:12.5px;color:var(--ink3);text-decoration:underlin
 .fd-r{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)} .fd-r:last-child{border-bottom:0}
 .fd-l{font-weight:700;color:var(--ink2);font-size:14px;padding-top:7px} .fd-b{display:flex;flex-direction:column;gap:8px;min-width:0} .fd-r .seg{justify-self:start;max-width:100%;overflow-x:auto}
 .fd-in{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2)} .fd-in input{width:110px;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;font-weight:700;background:var(--card);color:var(--ink)}
-.fd .chips{margin:0} .fd-g{max-height:132px;overflow-y:auto}
+.fd .chips{margin:0} .fd .fd-g{flex-wrap:wrap;overflow-x:visible;max-height:150px;overflow-y:auto;padding:2px 0}
 .fdi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line)}
 .fdi .nm b{display:block;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .fdi small{display:block;font-size:12.5px;color:var(--ink3)}
 .fdi .fdv{font-weight:700;color:var(--ink2);margin-top:2px} .fdi .fdv.dn{color:var(--down)} .fdi .fdv.up{color:var(--up)}
@@ -409,6 +409,7 @@ svg.crown{width:1em;height:1em;vertical-align:-0.1em;margin-right:3px;flex:none}
 .dl{max-height:560px;overflow:auto} .dl .h{position:sticky;top:0;background:var(--card);z-index:1}
 .dl .h span[data-k]{cursor:pointer} .dl .h span.on{color:var(--teal-dk);font-weight:700} .scope .lbl{font-size:12px;color:var(--ink3)}
 #sdt a,#sdt .h{grid-template-columns:minmax(0,1fr) 76px 64px 76px 64px!important}
+@media (max-width:480px){#sdt a,#sdt .h{grid-template-columns:minmax(60px,1fr) 56px 58px 50px 42px!important;gap:6px!important;font-size:13px} #sdt .h{font-size:11.5px;white-space:nowrap} #sdt a>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .dl a{display:grid;grid-template-columns:minmax(0,1fr) 70px 80px 64px;gap:8px;align-items:center;padding:9px 2px;border-top:1px solid var(--line);font-size:14px} .dl a:first-child{border-top:0}
 .dl .h{display:grid;grid-template-columns:minmax(0,1fr) 70px 80px 64px;gap:8px;font-size:12px;color:var(--ink3);padding:0 2px 6px} .dl .r,.dl .h .r{text-align:right}
 .sido3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px} .sido3 a{background:var(--bg);border-radius:12px;padding:16px 10px;text-align:center} .sido3 a:hover{background:var(--teal-wk)} .sido3 b{display:block;font-size:18px} .sido3 small{font-size:12px;color:var(--ink3)}
@@ -515,7 +516,7 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
   .hm-k .hk-main{display:block!important} .hm-k span{font-size:11.5px;line-height:1.3;word-break:keep-all;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 2px!important} .hm-k b{font-size:21px} .hm-k small{font-size:11.5px}
   #tp,#sp{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none;margin-right:-16px;padding-right:16px} #tp::-webkit-scrollbar,#sp::-webkit-scrollbar{display:none} #tp .chip,#sp .chip,#sp .lbl{flex:none}
   .li.apl{flex-direction:column;align-items:stretch;gap:6px} .li.apl .nm b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .li.apl .pr{flex-direction:row;align-items:center;justify-content:space-between;text-align:left}
+  .li.apl .pr{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:2px 10px;text-align:left} .li.apl .pr .ppy{margin:0} .li.apl .pr .bdg{margin-left:auto}
 }
 .disc{font-size:11.5px;line-height:1.6;color:var(--ink3);margin:6px 0 0;word-break:keep-all}
 .skel{display:flex;flex-direction:column;gap:12px;padding:8px 0} .skel i{display:block;height:16px;border-radius:8px;background:linear-gradient(90deg,#EEF0F2 0%,#F6F7F8 40%,#EEF0F2 80%);background-size:300% 100%;animation:skel 1.3s ease-in-out infinite} .skel i.b{height:96px;border-radius:14px}
@@ -1030,7 +1031,7 @@ async function mountToday(items, scopeName) {
   box.innerHTML = `<div class="card-h"><h2>${esc(scopeName)} · 새로 신고된 거래</h2>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${days.length > 1 ? dayPicker("tdays", days, todayDay) : `<span class="sub" style="margin:0">${md_(todayDay)} 공개분</span>`}
         <button class="tshare" id="tshare">공유 이미지</button></div></div>
-    <p class="tsum">새로 신고 <b class="num">${S.ok.length.toLocaleString()}건</b> · <a href="/hi/${todayDay}${hiScope}" style="text-decoration:underline;text-underline-offset:3px">신고가 <b class="num" style="color:var(--up)">${S.H.length}건</b></a>(${Math.round(S.H.length / S.ok.length * 100)}%)${S.cx ? ` · 취소 ${S.cx}건` : ""}${Object.keys(S.sd).length > 1 ? ` <span class="sub" style="display:inline;margin:0">— ${SIDO.filter(k => S.sd[k]).map(k => `${k} ${S.sd[k]}`).join(" · ")}</span>` : ""}</p>
+    <p class="dsum">새로 신고 <b class="num">${S.ok.length.toLocaleString()}건</b> · <a href="/hi/${todayDay}${hiScope}" style="text-decoration:underline;text-underline-offset:3px">신고가 <b class="num" style="color:var(--up)">${S.H.length}건</b></a>(${Math.round(S.H.length / S.ok.length * 100)}%)${S.cx ? ` · 취소 ${S.cx}건` : ""}${Object.keys(S.sd).length > 1 ? ` <span class="sub" style="display:inline;margin:0">— ${SIDO.filter(k => S.sd[k]).map(k => `${k} ${S.sd[k]}`).join(" · ")}</span>` : ""}</p>
     <div class="today3">
       <div><h3>가장 크게 뛴 신고가</h3>${S.jump.map((x, i) => row(x, i, `<b style="color:var(--up)">+${((x.v / x.pv - 1) * 100).toFixed(1)}%</b><small>${won(x.pv)} → ${won(x.v)}</small>`)).join("") || `<div class="msg" style="padding:16px 0">신고가가 없어요</div>`}</div>
       <div><h3>가장 비싼 거래</h3>${S.top.map((x, i) => row(x, i, `<b>${won(x.v)}</b>${x.h ? `<small style="color:var(--up)">신고가</small>` : ""}`)).join("")}</div>
@@ -1911,7 +1912,7 @@ async function viewApply(no) {
   document.title = `${x.grp ? x.gn : x.n} 분양가·청약 일정 · 집도장`;
   focusApply(x);
   const L = apLinks(x);
-  const steps = x.rent ? [["청약 접수", x.rb && `${x.rb}${x.re && x.re !== x.rb ? " ~ " + x.re : ""}`], ["계약", x.cb && `${x.cb}${x.ce && x.ce !== x.cb ? " ~ " + x.ce : ""}`]].filter(z => z[1]) : [["특별공급", x.sp], ["1순위~ 청약", x.rb && `${x.rb}${x.re && x.re !== x.rb ? " ~ " + x.re : ""}`], ["계약", x.cb && `${x.cb}${x.ce && x.ce !== x.cb ? " ~ " + x.ce : ""}`]].filter(z => z[1]);
+  const steps = x.rent ? [["청약 접수", x.rb && `${x.rb}${x.re && x.re !== x.rb ? " ~ " + x.re : ""}`], ["계약", x.cb && `${x.cb}${x.ce && x.ce !== x.cb ? " ~ " + x.ce : ""}`]].filter(z => z[1]) : [["특별공급", x.sp], ["1·2순위 청약", x.rb && `${x.rb}${x.re && x.re !== x.rb ? " ~ " + x.re : ""}`], ["계약", x.cb && `${x.cb}${x.ce && x.ce !== x.cb ? " ~ " + x.ce : ""}`]].filter(z => z[1]);
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const m84 = x.m.filter(m => Math.floor(m.ex) === 84 && m.p), p84 = m84.length ? Math.max(...m84.map(m => m.p)) : null;
   // 비교 대상: 같은 지역에서 최근 7년 안에 준공한 단지들의 84㎡ 최근 거래가 중간값 (새 아파트끼리 비교)
@@ -1939,7 +1940,7 @@ async function viewApply(no) {
           ${S ? `<div><span>특별공급 신청</span><b class="num" style="color:${SQ < S ? "var(--down)" : "var(--ink)"}">${crText(SQ / S, "미달")}</b><small>${S.toLocaleString()}세대에 ${SQ.toLocaleString()}건</small></div>` : ""}
         </div>
         ${x.rent ? `<div class="scroll"><table><thead><tr><th>타입</th><th class="r">일반공급</th><th class="r">접수</th><th class="r">경쟁률</th></tr></thead><tbody>
-        ${ms.map(m => `<tr><td><b>${esc(m.ty)}</b></td><td class="r num">${m.g || "-"}</td><td class="r num">${m.q1 != null ? m.q1.toLocaleString() : "-"}</td><td class="r num ${m.g && m.q1 < m.g ? "dn" : ""}">${m.g ? crText(m.q1 / m.g, `미달 ${m.g - m.q1}`) : "-"}</td></tr>`).join("")}
+        ${ms.map(m => `<tr><td class="num"><b>${m.ex ? Math.floor(m.ex) + esc(m.ty.replace(/^[\d.]+/, "")) : esc(m.ty)}</b>${m.ex ? ` <span style="color:var(--ink3);font-size:12px">${m.ex.toFixed(2)}㎡</span>` : ""}</td><td class="r num">${m.g || "-"}</td><td class="r num">${m.q1 != null ? m.q1.toLocaleString() : "-"}</td><td class="r num ${m.g && m.q1 < m.g ? "dn" : ""}">${m.g ? crText(m.q1 / m.g, `미달 ${m.g - m.q1}`) : "-"}</td></tr>`).join("")}
         </tbody></table></div>` : `<div class="scroll"><table><thead><tr><th>타입(전용)</th><th class="r">일반공급</th><th class="r">1순위 접수</th><th class="r">해당지역</th><th class="r">기타지역</th><th class="r">특별공급 신청</th></tr></thead><tbody>
         ${ms.map(m => `<tr><td><b>${esc(m.ty)}</b></td><td class="r num">${m.g ? m.g.toLocaleString() : "-"}</td><td class="r num">${m.q1 != null ? m.q1.toLocaleString() : "-"}</td>
           <td class="r num ${/△/.test(m.rh || "") ? "dn" : ""}">${rateTxt(m.rh)}</td><td class="r num ${/△/.test(m.ro || "") ? "dn" : ""}">${rateTxt(m.ro)}</td><td class="r num">${m.s ? `${(m.sq || 0).toLocaleString()} / ${m.s}` : "-"}</td></tr>`).join("")}
@@ -2440,6 +2441,7 @@ async function viewFind() {
     $("#fdf").querySelectorAll("[data-bq]").forEach(b => b.onclick = () => { F.b = F.b === +b.dataset.bq ? 0 : +b.dataset.bq; shown = 30; redraw(); });
     $("#fdf").querySelectorAll("[data-sd]").forEach(b => b.onclick = () => { F.sd = b.dataset.sd; F.g = []; shown = 30; redraw(); });
     $("#fdf").querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const c = b.dataset.g; F.g = !c ? [] : F.g.includes(c) ? F.g.filter(x => x !== c) : [...F.g, c]; shown = 30; redraw(); });
+    const gbox = $("#fdf .fd-g"), on1 = gbox && gbox.querySelector(".chip.on[data-g]:not([data-g=''])"); if (on1 && gbox.scrollTop === 0) gbox.scrollTop = Math.max(0, on1.offsetTop - gbox.offsetTop - 8);  // 고른 시·군·구가 보이게
     const inp = $("#fdb"); let tm; inp.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { F.b = Math.max(0, parseFloat(inp.value) || 0); shown = 30; save(); results(); syncBq(); }, 350); };
   };
   const syncBq = () => $("#fdf").querySelectorAll("[data-bq]").forEach(b => b.classList.toggle("on", F.b === +b.dataset.bq));
@@ -2505,7 +2507,7 @@ async function viewHome() {
       <a class="hm-find" href="/find"><b>조건으로 단지 찾기</b><span>예산·평형·지역·준공으로 맞는 단지 보기 ›</span></a>
       ${has ? `<div class="stp-h"><b>오늘 도장 찍힌 신고가</b><span id="stpn"></span></div><div class="stp-w"><div class="stp" id="stp"></div><button type="button" class="stp-a l" aria-label="이전 카드">‹</button><button type="button" class="stp-a r" aria-label="다음 카드">›</button></div>` : ""}
       <div class="hm-k">
-        <div><a class="hk-main" href="${has ? `#/hi/${day}` : "#/trend"}"><span>${has ? "새로 신고된 신고가" : "지난 7일 신고가"}</span><b class="num" style="color:var(--up)">${(has ? S.H.length : meta.h7).toLocaleString()}</b><small>건</small></a>
+        <div><a class="hk-main" href="${has ? `#/hi/${day}` : "#/trend"}"><span>${has ? "새 신고가" : "지난 7일 신고가"}</span><b class="num" style="color:var(--up)">${(has ? S.H.length : meta.h7).toLocaleString()}</b><small>건</small></a>
           <p class="hk-sd">${kpiSplit(sd => has ? S.ok.filter(x => x.h && byCode[x.g]?.sido === sd).length : (meta.n7s?.[sd] || [0, 0])[1], sd => has ? `#/hi/${day}/s/${encodeURIComponent(sd)}` : `#/m/s/${sd}`, has ? pendOn(day) : null)}</p></div>
         <div><a class="hk-main" href="/trend"><span>지난 7일 계약</span><b class="num">${meta.n7.toLocaleString()}</b><small>건</small></a>
           <p class="hk-sd">${kpiSplit(sd => (meta.n7s?.[sd] || [0])[0], sd => `#/m/s/${sd}`)}</p></div>
@@ -3279,7 +3281,7 @@ async function viewComplex(code, seq, wantType, kind) {
       <div class="scroll"><table><thead><tr><th>면적</th><th class="r">건수</th><th class="r">평균가</th><th class="r">최고가</th><th class="r">최저가</th><th class="r">최근</th></tr></thead><tbody id="at"></tbody></table></div></div></details>
     <details class="card"><summary><h2>월별 추이</h2></summary><div class="in"><p class="sub" id="mdesc" style="margin:0 0 6px"></p>
       <div class="scroll"><table><thead><tr><th>월</th><th class="r">건수</th><th class="r">평균가</th><th class="r">최고</th><th class="r">최저</th><th class="r">평당가</th><th class="r">지역</th><th class="r">대비</th></tr></thead><tbody id="mt"></tbody></table></div></div></details>
-    </div>${!isS ? `<div data-tab="i">${infoCard(c)}${c.ar ? areaCard(c, rows, code, base) : `<section class="card"><div class="card-h"><h2>타입별 면적</h2></div><p class="sub" style="margin:0">건축물대장에서 타입별 공급·전용면적과 세대수를 거래 많은 단지부터 모으고 있어요. 이 단지는 아직이에요.</p></section>`}</div>` : ""}
+    </div>${!isS ? `<div data-tab="i">${infoCard(c)}${c.ar ? areaCard(c, rows, code, base) : ""}</div>` : ""}
     </div>
     <details class="foot"><summary>계산 기준</summary>면적은 실거래 신고서의 <b>전용면적</b> 기준입니다. 평형은 전용면적으로 어림한 관례 표기(84㎡ ≒ 34평형)라 분양 공고의 공급면적 평수와 1평 안팎 다를 수 있습니다. 같은 평형 안에 전용면적이 다른 타입이 있으면 '타입'에서 따로 볼 수 있습니다.<br>시세 제외: 같은 평형의 앞뒤 3개월 거래 중간값보다 30% 넘게 싸거나 45% 넘게 비싼 거래, 또는 15% 넘게 싼 직거래는 가족 간 거래 등일 수 있어 평균·최고가·그래프 계산에서 뺍니다. 거래 목록에는 그대로 보입니다.<br>가격 단위 만원. 평당가 = 거래금액 ÷ 전용면적(평). 지역 평균은 같은 면적대(${BAND.join(" / ")})의 아파트 거래끼리 비교합니다. 최고가·최저가에 손을 올리면 계약일이 보입니다.${rents.length ? " 전세가율 = 같은 면적 전세 보증금 중간값 ÷ 매매 중간값(최근 6개월, 거래가 적으면 1년). 갱신 계약 보증금 변화는 신고서의 종전 보증금과 비교한 값입니다." : ""}</details>${srcFoot(["rt", "bd", "ka", "ad"])}`);
   const regionPPA = (b, from) => {
