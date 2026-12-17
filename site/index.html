@@ -385,7 +385,7 @@ details.foot summary{cursor:pointer;font-weight:700;color:var(--ink2);list-style
 body.wide .shell{grid-template-columns:minmax(0,1fr)} body.wide #map{display:none} body.wide #panel{border-right:0}
 body.wide .pv{max-width:1180px;margin:0 auto;padding:26px 24px 60px}
 .hgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:start}
-.hgrid>.card{margin:0} .s12{grid-column:span 12} .s7{grid-column:span 7} .s5{grid-column:span 5} .s6{grid-column:span 6} .s4{grid-column:span 4}
+.hgrid>.card{margin:0} .s12{grid-column:span 12} .s7{grid-column:span 7} .s5{grid-column:span 5}
 .hero2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:center;margin-bottom:18px}
 .hero2 h1{font-size:30px;line-height:1.3;margin:4px 0 8px} .hero2 .say{font-size:16px;color:var(--ink2);margin:0}
 .hero2 .say b{color:var(--ink)} .hero2 .kpis{margin:0;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -3168,6 +3168,8 @@ let cmpSel = [], cmpBase = "", cmpMode = "";
 const cmpTypes = rows => { const c0 = shiftM(meta.asof, -36); return [...new Set(rows.filter(r => !r[4] && r[0] >= c0).map(r => typeOf(r[1])))]; };
 const cmpPick = (rows, t) => { const L = cmpTypes(rows); return !L.length ? null : L.includes(t) ? t : L.sort((a, b) => Math.abs(a - t) - Math.abs(b - t))[0]; };
 const cmpSer = (rows, t) => { const by = {}; rows.forEach(r => { if (r[4] || typeOf(r[1]) !== t) return; (by[Math.floor(r[0] / 100)] ||= []).push(r[3]); }); return meta.months.map(m => by[m] ? md(by[m]) : null); };
+/* 단지 비교 그래프: L 각 단지의 rows(x) 거래를 3개월 평균 선으로 */
+const cmpFig = (el, L, lab, rows, o) => smoothFig(el, Object.fromEntries(L.map(x => [lab(x), cmpSer(rows(x), x.t)])), { noName: 1, col: Object.fromEntries(L.map(x => [lab(x), x.col])), ...o });
 async function mountCmp(base) {
   const box = $("#cmpc"); if (!box) return;
   if (cmpBase !== base.s) { cmpSel = []; cmpBase = base.s; }
@@ -3197,7 +3199,7 @@ async function mountCmp(base) {
     out.innerHTML = hit.map(([sq, n, d, g, v, ar, hh]) => `<a href="javascript:void 0" data-g="${g}" data-s="${esc(sq)}" data-n="${esc(n)}" class="sx"><span class="sxl"><b>${esc(n)}</b><small>${esc(byCode[g]?.name || "")} ${esc(d)}${hh ? ` · ${hh.toLocaleString()}세대` : ""}</small></span>${v ? `<span class="sxr num"><b>${wonS(v)}</b><small>${ar}㎡</small></span>` : ""}</a>`).join("") || `<p class="sub" style="margin:8px 4px">찾는 단지가 없어요.</p>`;
     out.querySelectorAll("a").forEach(a => a.onclick = e => { e.preventDefault(); add(a.dataset.g, a.dataset.s, a.dataset.n); }); };
   box.querySelectorAll("#cmpm button").forEach(b => b.onclick = () => { cmpMode = b.dataset.m; mountCmp(base); });
-  if (others.length) { smoothFig($("#cmpf"), Object.fromEntries(all.filter(x => x.t != null).map(x => [lab(x), cmpSer(x.rows, x.t)])), { per: 36, mode, noName: 1, col: Object.fromEntries(all.map(x => [lab(x), x.col])), what: mode === "pct" ? "3년 전 대비 (3개월 평균)" : "3개월 평균 거래가" });
+  if (others.length) { cmpFig($("#cmpf"), all.filter(x => x.t != null), lab, x => x.rows, { per: 36, mode, what: mode === "pct" ? "3년 전 대비 (3개월 평균)" : "3개월 평균 거래가" });
     $("#cmpn").textContent = mode === "pct" ? "3년 전(그래프 첫 달)을 0%로 놓고 각 단지가 얼마나 올랐는지 · 3개월 평균 · 값 차이가 큰 단지끼리는 변화율이 비교하기 좋아요" : `${base.type}㎡(없으면 가까운 평형) 거래가 · 3개월 평균`; }
 }
 /* 비교 탭(/vs): 단지 최대 4곳을 같은 기준으로 나란히 — 가격·전세 흐름 그래프 + 비교표. 주소에 담겨 공유된다 (/vs/단지.평형,단지.평형) */
@@ -3275,8 +3277,8 @@ async function viewVs(arg) {
   const draw = () => {
     $("#vsm").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.m === vsSt.m)); $("#vsp").querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.p === vsSt.p));
     $("#vsn").textContent = vsSt.m === "pct" ? `기간 첫 달을 0%로 놓고 각 단지가 얼마나 올랐는지 · 3개월 평균` : `고른 평형의 매매 거래가 · 3개월 평균`;
-    smoothFig($("#vsf"), Object.fromEntries(all.filter(x => x.t != null).map(x => [lab(x), cmpSer(x.rows, x.t)])), { per: vsSt.p, mode: vsSt.m, noName: 1, col: Object.fromEntries(all.map(x => [lab(x), x.col])), what: vsSt.m === "pct" ? "기간 첫 달 대비" : "3개월 평균 거래가" });
-    if ($("#vsj")) smoothFig($("#vsj"), Object.fromEntries(all.filter(x => x.rents.length).map(x => [lab(x), cmpSer(x.rents.filter(r => !r[4]).map(r => [r[0], r[1], r[2], r[3], 0]), x.t)])), { per: vsSt.p, noName: 1, col: Object.fromEntries(all.map(x => [lab(x), x.col])), what: "3개월 평균 전세" });
+    cmpFig($("#vsf"), all.filter(x => x.t != null), lab, x => x.rows, { per: vsSt.p, mode: vsSt.m, what: vsSt.m === "pct" ? "기간 첫 달 대비" : "3개월 평균 거래가" });
+    if ($("#vsj")) cmpFig($("#vsj"), all.filter(x => x.rents.length), lab, x => x.rents.filter(r => !r[4]).map(r => [r[0], r[1], r[2], r[3], 0]), { per: vsSt.p, what: "3개월 평균 전세" });
   };
   $("#vsm").querySelectorAll("button").forEach(b => b.onclick = () => { vsSt.m = b.dataset.m; draw(); });
   $("#vsp").querySelectorAll("button").forEach(b => b.onclick = () => { vsSt.p = +b.dataset.p; draw(); });
