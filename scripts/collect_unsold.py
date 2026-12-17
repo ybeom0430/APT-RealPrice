@@ -1,7 +1,6 @@
 """통계청(KOSIS) 국토교통부 미분양 통계 → data/unsold.json
 
 - 시·군·구별 미분양현황 (116/DT_MLTM_2082)
-- 공사완료후 미분양현황 (116/DT_MLTM_5328, 준공 후 미분양)
 월 1회 발표(약 한 달 늦음). 최근 13개월을 시도·시군구 이름 그대로 저장하고,
 사이트 코드와의 연결은 build_site.py 에서 한다.
 """
@@ -10,7 +9,7 @@ import json, os, sys, urllib.parse, urllib.request
 KEY = os.environ.get("KOSIS_KEY", "").strip()
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "unsold.json")
 URL = "https://kosis.kr/openapi/Param/statisticsParameterData.do"
-TABLES = {"u": "DT_MLTM_2082", "c": "DT_MLTM_5328"}
+TABLES = {"u": "DT_MLTM_2082"}  # 준공 후 미분양(DT_MLTM_5328)은 한 달치도 API 셀 한도(4만)를 넘어 보류
 
 
 def call(tbl, lv, extra):

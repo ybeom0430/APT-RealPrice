@@ -1,9 +1,11 @@
-name: 통계청 미분양 자료 확인 (수동)
+name: 통계청 미분양 받기·확인 (수동)
 on:
   workflow_dispatch:
     inputs:
       word: {description: "찾을 통계표 이름", default: "미분양주택현황"}
       tbl: {description: "자료 미리보기 (orgId/tblId, 비우면 검색만)", default: ""}
+permissions:
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -15,6 +17,13 @@ jobs:
           WORD: ${{ inputs.word }}
           TBL: ${{ inputs.tbl }}
         run: python scripts/probe_kosis.py
-      - env:
+      - name: 미분양 받아서 올리기
+        env:
           KOSIS_KEY: ${{ secrets.KOSIS_KEY }}
-        run: python scripts/collect_unsold.py
+        run: |
+          python scripts/collect_unsold.py
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/unsold.json
+          git commit -m "미분양 수집 $(date -u +%Y-%m-%d)" || echo "바뀐 내용 없음"
+          git pull --rebase origin main && git push

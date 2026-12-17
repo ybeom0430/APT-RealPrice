@@ -1017,6 +1017,43 @@ def link_silv(apply, silv_by, asof):
                 y.pop("pq", None)
 
 
+def load_unsold(regions):
+    """data/unsold.json (통계청 KOSIS 시·군·구별 미분양, scripts/collect_unsold.py) → 사이트 지역 코드에 연결.
+    통계는 '평택시'·'용인시'처럼 시 단위로 나오는 곳이 있어, 구가 있는 시(용인기흥 등)는 시 전체 숫자를 쓰고 w=1 로 표시.
+    이름이 하나로만 맞을 때만 연결한다(인천 서구처럼 개편으로 애매하면 연결하지 않음)."""
+    path = os.path.join(DATA, "unsold.json")
+    if not os.path.exists(path):
+        return None, {}, {}
+    with open(path, encoding="utf-8") as f:
+        t = json.load(f).get("t", {}).get("u")
+    if not t:
+        return None, {}, {}
+    rows, by_sido, sido_tot = t["rows"], defaultdict(dict), {}
+    for k, v in rows.items():
+        sd, _, nm = k.partition("|")
+        if nm == "계":
+            sido_tot[sd] = v
+        elif nm:
+            by_sido[sd][nm] = v
+    out = {}
+    for r in regions:
+        names = by_sido.get(r["sido"], {})
+        nm = r["name"]
+        if " " in nm and nm.split(" ", 1)[0] in (r["sido"], "강원", "경남"):  # '부산 중구' → '중구', '강원 고성군' → '고성군'
+            nm = nm.split(" ", 1)[1]
+        if nm == r["sido"] and r["sido"] in sido_tot and not names:  # 세종처럼 시·도 하나가 곧 지역
+            out[r["code"]] = {"s": sido_tot[r["sido"]], "w": 0, "n": r["sido"]}
+            continue
+        hit = [n for n in (nm, nm + "시", nm + "군", nm + "구") if n in names]
+        whole = 0
+        if not hit:  # 구가 있는 시: '용인기흥' → '용인시'
+            hit = [n for n in names if n.endswith("시") and len(n) >= 3 and nm.replace(" ", "").startswith(n[:-1]) and len(nm.replace(" ", "")) > len(n) - 1]
+            whole = 1
+        if len(hit) == 1:
+            out[r["code"]] = {"s": names[hit[0]], "w": whole, "n": hit[0]}
+    return t["months"], out, sido_tot
+
+
 def build_apply(regions, dongs, asof):
     """청약홈 공고 → 분양 중·예정 목록 (화면용). 최근 1년 공고 + 계약이 아직 안 끝난 공고."""
     pp, mp = os.path.join(DATA, "applyhome_pblanc.csv"), os.path.join(DATA, "applyhome_mdl.csv")
@@ -1161,6 +1198,7 @@ def main():
     sido_p84 = defaultdict(lambda: [[] for _ in range(36)])  # 시·도별 월 84㎡ 거래가(취소·시세 제외 거래 빼고)
 
     region_out = []
+    us_months, us_by, us_sido = load_unsold(regions)
     silv_by = {}  # 지역별 분양권 묶음 — 분양 공고와 맞춰 웃돈 보기
     new84 = {}  # 지역별 최근 7년 안 준공 단지의 84㎡ 최근 거래가 — 분양가와 비교용
     n_rent = 0
@@ -1259,7 +1297,7 @@ def main():
         region_out.append({**reg, "jr": median(jrs) if len(jrs) >= 5 else None, "nj": len(jrs),
                            "j84": median(j84), "nj84": len(j84), "jm": jm6, "s12": s12, "ns": len(s_list), "nc": len(items), "m84": median(p84), "n84": len(p84),
                            "vol": vol, "med": [median(x) for x in p84m], "g": g, "ng": len(gs),
-                           "v3": sum(vol[33:36])})
+                           "v3": sum(vol[33:36]), **({"us": us_by[reg["code"]]} if reg["code"] in us_by else {})})
 
     REG_SIDO.update({r["code"]: r["sido"] for r in regions})
     recent = [x for x in load_daily(names, codes, all_trades) if x["g"] not in local]
@@ -1426,7 +1464,8 @@ def main():
                                           "n7": n7, "h7": h7, "n7s": dict(n7s), "m84": m84_all,
                                           "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                                           "trades": sum(len(v) for k, v in all_trades.items() if codes[k] not in local),
-                                          "complexes": sum(1 for k in all_trades if codes[k] not in local), "rents": n_rent})
+                                          "complexes": sum(1 for k in all_trades if codes[k] not in local), "rents": n_rent,
+                                          **({"usm": us_months, "uss": us_sido} if us_months else {})})
     print(f"기준일 {asof}, 단지 {len(all_trades)}, 최근목록 {len(recent)} ({mode})")
     write_sitemap(search, regions, asof_n, apply)
 

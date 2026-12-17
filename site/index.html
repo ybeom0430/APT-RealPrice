@@ -198,6 +198,8 @@ details.mixnote .mxs{font-size:12.5px;color:var(--ink3);text-decoration:underlin
 .fd-s>.num{font-size:17px;font-weight:800;white-space:nowrap} .fd-s>.num.me{color:var(--seal,#D9342B)}
 .fd-sum{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;margin-top:4px;border-radius:12px;background:var(--soft)} .fd-sum span{font-weight:700;color:var(--ink2)} .fd-sum b{font-size:20px}
 .sup{margin:2px 0 10px;padding:12px 14px;border-radius:12px;background:var(--soft)} .sup-h{margin:0 0 8px;font-weight:700;font-size:14px} .sup-h small{font-weight:500;color:var(--ink3);font-size:12px;margin-left:4px}
+.us-b{display:flex;align-items:flex-end;gap:3px;height:40px;margin:2px 0 6px} .us-b i{flex:1;height:100%;display:flex;align-items:flex-end} .us-b b{display:block;width:100%;background:#8B919A;border-radius:2px 2px 0 0} .us-b i:last-child b{background:#F06A00}
+.us-d{display:flex;gap:14px;flex-wrap:wrap;margin:0;font-size:13px;color:var(--ink2)} .us-d b.up{color:var(--up)} .us-d b.dn{color:var(--down)} .us .sup-h b{color:var(--ink);font-size:15px;margin-left:2px}
 .sup-r{display:grid;grid-template-columns:52px minmax(0,1fr) 84px;gap:8px;align-items:center;font-size:13px;padding:3px 0} .sup-r i{height:10px;background:var(--grid);border-radius:5px;overflow:hidden} .sup-r b{display:block;height:100%;background:#F06A00;border-radius:5px} .sup-r .num{text-align:right;font-weight:700}
 .pyn{margin:10px 2px 0;font-size:13.5px;color:var(--ink2);word-break:keep-all} .pyn b{color:var(--ink)} .pyn b.up{color:var(--up)} .pyn b.dn{color:var(--down)}
 .hm-res{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 6px;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:13px;color:var(--ink2)} .hm-res>span:first-child{font-weight:700;color:var(--ink)} .hm-res .r1{color:#137a3e} .hm-res .ru{color:var(--up)}
@@ -1986,6 +1988,7 @@ async function viewApply(no) {
       ${x.m.map(m => `<tr><td class="num"><b>${Math.floor(m.ex)}${esc(m.ty.replace(/^[\d.]+/, ""))}</b> <span style="color:var(--ink3);font-size:12px">${m.ex.toFixed(2)}㎡</span></td><td class="r num">${m.sup ? `${m.sup.toFixed(2)}㎡(${Math.round(m.sup / 3.3058)})` : "-"}</td><td class="r num">${m.n ? m.n.toLocaleString() : "-"}</td><td class="r num"><b>${m.p ? won(m.p) : "-"}</b></td><td class="r num">${m.p && m.sup ? Math.round(m.p / (m.sup / 3.3058)).toLocaleString() + "만" : "-"}</td></tr>`).join("")}
       </tbody></table></div>
       ${pyNear ? (() => { const d = (pyNear.me / pyNear.m - 1) * 100; return `<p class="pyn">대표 평당가 <b>${pyNear.me.toLocaleString()}만</b> · ${esc(reg ? reg.name : x.sido)}에서 최근 1년 분양한 ${pyNear.n}곳 중간값 ${pyNear.m.toLocaleString()}만보다 <b class="${Math.abs(d) < 3 ? "" : d > 0 ? "up" : "dn"}">${Math.abs(d) < 3 ? "비슷" : `${Math.abs(d).toFixed(0)}% ${d > 0 ? "높음" : "낮음"}`}</b></p>`; })() : ""}
+      ${(() => { const u = unsoldOf(reg); return u ? `<p class="pyn">이 지역 미분양 <b>${u.now.toLocaleString()}호</b> · ${esc(u.lab)}, ${u.when} 기준${u.yago != null ? ` · 1년 전 ${u.yago.toLocaleString()}호` : ""} <a href="/m/${reg.code}" style="color:var(--teal-dk);font-weight:700">지역 보기</a></p>` : ""; })()}
       <div class="planbox"><b>평면도 보기</b><span>주택형별 평면도는 사업주체가 올린 분양 홈페이지와 모집공고 자료에서 확인할 수 있어요.</span>
         <div>${L.lh ? `<a class="tomap" href="${esc(L.lh)}" target="_blank" rel="noopener">${L.lhT}</a>` : ""}${L.hp ? `<a class="tomap${L.lh ? " ghost" : ""}" href="${esc(L.hp)}" target="_blank" rel="noopener">분양 홈페이지 ↗</a>` : ""}<a class="tomap ghost" href="${esc(x.url)}" target="_blank" rel="noopener">${L.lh ? "청약홈 게재본 ↗" : "청약홈 모집공고 ↗"}</a></div></div></section>
     <section class="card fund" id="fund" hidden></section>
@@ -2104,6 +2107,21 @@ async function makeTownCard(o) {
   return new Promise(res => cv.toBlob(res, "image/png"));
 }
 const IN_W = () => 1080 - 72 * 2, plainT = t => String(t).replace(/\u2060/g, "");
+/* 미분양 (통계청 KOSIS · 국토교통부 미분양주택현황, 월 1회·한두 달 늦게 발표). 구가 있는 시는 시 전체 숫자(w) */
+function unsoldOf(reg) {
+  const u = reg && reg.us, M = meta.usm; if (!u || !M || !u.s.length) return null;
+  const i = u.s.length - 1, now = u.s[i]; if (now == null) return null;
+  const ym = M[i], lab = u.w ? `${u.n} 전체` : (reg.name);
+  return { now, prev: u.s[i - 1], yago: u.s[0] !== undefined && i >= 12 ? u.s[i - 12] : null, s: u.s, M, lab, when: `${ym.slice(0, 4)}년 ${+ym.slice(4)}월` };
+}
+function unsoldBars(reg) {
+  const u = unsoldOf(reg); if (!u) return "";
+  const mx = Math.max(1, ...u.s.filter(v => v != null)), dd = (a, b) => b == null ? "" : a === b ? "그대로" : `${a > b ? "▲" : "▼"} ${Math.abs(a - b).toLocaleString()}호`;
+  return `<div class="sup us"><p class="sup-h">미분양 주택 <b class="num">${u.now.toLocaleString()}호</b> <small>${esc(u.lab)} · ${u.when} 기준</small></p>
+    <div class="us-b" aria-hidden="true">${u.s.map((v, j) => `<i title="${u.M[j].slice(0, 4)}.${u.M[j].slice(4)} ${v == null ? "-" : v.toLocaleString() + "호"}"><b style="height:${v ? Math.max(4, v / mx * 100).toFixed(0) : 0}%"></b></i>`).join("")}</div>
+    <p class="us-d">${u.prev != null ? `<span>지난달보다 <b class="${u.now > u.prev ? "up" : u.now < u.prev ? "dn" : ""}">${dd(u.now, u.prev)}</b></span>` : ""}${u.yago != null ? `<span>1년 전보다 <b class="${u.now > u.yago ? "up" : u.now < u.yago ? "dn" : ""}">${dd(u.now, u.yago)}</b></span>` : ""}</p>
+    <p class="sub fn f6">분양을 했지만 아직 안 팔린 집이에요. 국토교통부가 매달 발표해서 한두 달 전 숫자예요.${reg.us.w ? " 통계가 시 단위로만 나와 구가 아닌 시 전체 숫자예요." : ""}</p></div>`;
+}
 /* 앞으로 입주 물량 (지역 화면): 청약홈 모집공고의 입주 예정 연도별 공급 세대(일반분양). 무순위·임대 재공고는 같은 집이라 빼고, 같은 단지 공고는 한 번만 */
 function supplyBars(ap, code, dong) {
   const seen = new Set(), by = {};
@@ -2960,7 +2978,7 @@ async function viewScope(code, dong) {
       <section class="card ${dong ? "s7" : "s5"}"><div class="card-h"><h2>${dong ? "단지" : "거래 많은 단지"}</h2><span class="sub m0">최근 3개월</span></div>
         <div class="plist">${top.slice(0, dong ? 30 : 10).map(c => `<a href="/c/${code}/${encodeURIComponent(c.s)}"><span><b>${esc(c.n)}</b><small>${esc(c.d || "")}${c.hh ? ` · ${(+c.hh).toLocaleString()}세대` : ""}${c.y ? ` · ${c.y}년` : ""} · 3개월 ${c.c3 || 0}건</small></span><span class="r num">${c.p ? `<b>${wonS(c.p.v)}</b><small>최근 ${sqp(c.p.a)}</small>` : ""}</span></a>`).join("") || `<div class="msg">거래된 단지가 없어요.</div>`}</div></section>
       <section class="card ${dong ? "s5" : "s7"}"><div class="card-h"><h2>최근 거래</h2><span class="sub m0">계약일 순 · 60일</span></div><div id="srl"></div><button class="more" id="srm">더 보기</button></section>
-      <section class="card ${dong ? "s12" : "s5"}"><div class="card-h"><h2>분양·입주 예정</h2></div>${supplyBars(ap, code, dong)}${applyRows(apL.slice(0, 10), false) || `<div class="msg">분양 중이거나 입주 예정인 단지가 없어요.</div>`}</section>
+      <section class="card ${dong ? "s12" : "s5"}"><div class="card-h"><h2>분양·입주 예정</h2></div>${dong ? "" : unsoldBars(byCode[code])}${supplyBars(ap, code, dong)}${applyRows(apL.slice(0, 10), false) || `<div class="msg">분양 중이거나 입주 예정인 단지가 없어요.</div>`}</section>
     </div>
     <p class="foot">취소·시세와 크게 다른 거래는 가격 계산에서 뺌 · 1년 변동 = 같은 단지끼리 비교한 변동률의 중간값</p>${srcFoot(["rt", "ap"])}`);
   $("#townShare").onclick = () => { const cut30 = dAgo(30), R = rows.filter(([, r]) => r[0] >= cut30 && !r[4]);
