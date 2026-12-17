@@ -189,6 +189,13 @@ details.mixnote .mxs{font-size:12.5px;color:var(--ink3);text-decoration:underlin
 .rcr{text-align:right;white-space:nowrap} .rcr b{display:block;font-size:22px;color:var(--teal)} .rcr b small{font-size:14px} .rcr>small{font-size:11.5px;color:var(--ink3)} .rcr.lo b{color:var(--up)} .rcr.hi b{color:#137a3e}
 .rno summary{font-size:13px}
 [data-theme=dark] .rtag.r1{background:#173525;color:#6fd69a} [data-theme=dark] .rtag.rr{background:#12302f} [data-theme=dark] .rtag.rp{background:#3a2a10;color:#f0b260} [data-theme=dark] .rtag.ru{background:#3a1a1a} [data-theme=dark] .rcr.hi b{color:#6fd69a}
+.fund .fd-t{margin:0 0 8px} .fund .fd-t small{margin-left:4px;opacity:.7;font-size:11.5px}
+.fd-r2{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:14px;color:var(--ink2);font-weight:700}
+.fd-s{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px 2px;border-top:1px solid var(--line)}
+.fd-n{width:24px;height:24px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:12.5px;font-weight:800;color:var(--ink2)}
+.fd-s b{display:block;font-size:15px} .fd-s small{display:block;font-size:12.5px;color:var(--ink3);margin-top:1px} .fd-s .fd-note{color:var(--ink2);margin-top:3px}
+.fd-s>.num{font-size:17px;font-weight:800;white-space:nowrap} .fd-s>.num.me{color:var(--seal,#D9342B)}
+.fd-sum{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;margin-top:4px;border-radius:12px;background:var(--soft)} .fd-sum span{font-weight:700;color:var(--ink2)} .fd-sum b{font-size:20px}
 .hirow{display:grid;grid-template-columns:minmax(0,1fr) auto 30px;gap:8px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
 .hirow b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .hirow small{display:block;font-size:12px;color:var(--ink3)}
 .hirow .r{text-align:right;white-space:nowrap} .hirow .r b{font-size:16px} .hirow .r .p{color:var(--up);font-weight:800;font-size:15px}
@@ -1866,6 +1873,30 @@ function apLinks(x) {
   const hp = x.hp && /^https?:/.test(x.hp) && !/^https?:\/\/(www\.)?apply\.lh\.or\.kr\/?$/i.test(x.hp) ? x.hp : "";
   return { lh: x.ch === "LH" ? (x.lu || LH_HOME) : "", lhT: x.lu ? "LH 청약플러스 공고 ↗" : "LH 청약플러스 ↗", hp };
 }
+/* 필요한 돈 미리 보기 (공고 화면): 주택형 하나를 고르면 계약금·중도금·잔금을 시기와 함께. 비율은 흔한 10·60·30(또는 20·60·20) 기준이고 실제는 공고문 */
+let fundRate = 10;
+function mountFund(x) {
+  const box = $("#fund"); if (!box || x.rent) return;
+  const T = []; (x.m || []).filter(t => t.p).forEach(t => { const k = `${Math.floor(t.ex)}${t.ty.replace(/^[\d.]+/, "")}`; if (!T.some(o => o.k === k)) T.push({ k, t }); });
+  if (!T.length) return;
+  let cur = (T.find(o => o.t.ex >= 84 && o.t.ex < 86) || T[0]).k;
+  const mv = x.mv ? `${x.mv.slice(0, 4)}년 ${+x.mv.slice(4)}월` : "", cb = x.cb ? `${+x.cb.slice(5, 7)}월 ${+x.cb.slice(8)}일` : "";
+  const draw = () => {
+    const t = T.find(o => o.k === cur).t, P = t.p, r1 = fundRate / 100, a1 = Math.round(P * r1), a2 = Math.round(P * 0.6), a3 = P - a1 - a2;
+    const row = (n, lab, when, v, note, me) => `<div class="fd-s"><span class="fd-n">${n}</span><div><b>${lab}</b><small>${when}</small>${note ? `<small class="fd-note">${note}</small>` : ""}</div><span class="num ${me ? "me" : ""}">${won(v)}</span></div>`;
+    box.innerHTML = `<div class="card-h"><h2>필요한 돈 미리 보기</h2><span class="sub" style="margin:0">분양가 기준 · 대략</span></div>
+      <div class="chips fd-t">${T.map(o => `<button class="chip ${o.k === cur ? "on" : ""}" data-k="${o.k}">${o.k} <small>${wonS(o.t.p)}</small></button>`).join("")}</div>
+      <div class="fd-r2"><span>계약금</span><div class="seg">${[10, 20].map(v => `<button data-r="${v}" class="${fundRate === v ? "on" : ""}">${v}%</button>`).join("")}</div></div>
+      ${row(1, `계약금 ${fundRate}%`, cb ? `계약 때 (${cb}~)` : "계약 때", a1, "대출이 안 돼 내 돈으로 준비해야 해요", 1)}
+      ${row(2, "중도금 60%", "공사 기간 동안 몇 번에 나눠서", a2, "보통 중도금 대출(집단대출)로 내요. 대출 가능 여부·이자 조건은 공고문 확인")}
+      ${row(3, `잔금 ${100 - fundRate - 60}%`, mv ? `입주 때 (${mv} 예정)` : "입주 때", a3, "주택담보대출이나 전세 보증금으로 내는 경우가 많아요")}
+      <div class="fd-sum"><span>지금 준비할 현금</span><b class="num">${won(a1)}</b></div>
+      <p class="sub" style="margin:8px 0 0;font-size:12px">${cur} 최고 분양가 ${won(P)} 기준이에요. 층·향에 따라 분양가가 더 낮을 수 있고, 발코니 확장·옵션 비용과 취득세(보통 분양가의 1~3%)는 따로예요. 납부 비율·시기는 단지마다 달라서 꼭 모집공고문을 확인해 주세요.</p>`;
+    box.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { cur = b.dataset.k; draw(); });
+    box.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { fundRate = +b.dataset.r; draw(); });
+  };
+  box.hidden = false; draw();
+}
 /* 평면도 (청약 공고 화면): LH 분양 팸플릿에서 잘라 둔 주택형별 3D·2D 평면도 (scripts/extract_plans.py → /plan/index.json).
    공고 ↔ LH 공고ID는 x.lu(LH 청약플러스 상세 주소)의 panId. 주택형 "84.99A" ↔ 그림 "84A" */
 let planIdx = null;
@@ -1945,8 +1976,9 @@ async function viewApply(no) {
       </tbody></table></div>
       <div class="planbox"><b>평면도 보기</b><span>주택형별 평면도는 사업주체가 올린 분양 홈페이지와 모집공고 자료에서 확인할 수 있어요.</span>
         <div>${L.lh ? `<a class="tomap" href="${esc(L.lh)}" target="_blank" rel="noopener">${L.lhT}</a>` : ""}${L.hp ? `<a class="tomap${L.lh ? " ghost" : ""}" href="${esc(L.hp)}" target="_blank" rel="noopener">분양 홈페이지 ↗</a>` : ""}<a class="tomap ghost" href="${esc(x.url)}" target="_blank" rel="noopener">${L.lh ? "청약홈 게재본 ↗" : "청약홈 모집공고 ↗"}</a></div></div></section>
+    <section class="card fund" id="fund" hidden></section>
     <p class="foot">${x.rent ? "자료: 한국부동산원 청약홈 공공지원민간임대 공고. 공급금액은 청약홈에 적힌 주택형별 최고 금액(만원, 부가세 포함)으로, 임대보증금·월임대료 구성과 층별 금액은 사업주체의 입주자모집공고문에서 확인하세요. 공공지원민간임대는 무주택 등 자격 요건이 있습니다." : `자료: 한국부동산원 청약홈 분양정보. 분양가는 주택형별 최고 금액(보통 고층)이며 층·향에 따라 낮을 수 있습니다. 평당 분양가는 공급면적 기준입니다. 공급세대는 일반공급과 특별공급을 더한 수로, 조합원 몫은 빠져 있습니다. 정확한 내용은 청약홈 공고문을 확인하세요.`}</p>${srcFoot(["ap"])}`);
-  mountPlans(x);
+  mountPlans(x); mountFund(x);
   if ($("#apFav")) $("#apFav").onclick = ev => { const on = toggleFavAp(x.no, x.grp ? x.gn : x.n), b = ev.currentTarget;
     if (on === null) return toast(`관심 청약은 ${FAV_MAX}곳까지 담을 수 있어요. 관심 화면에서 하나를 빼고 다시 눌러 주세요.`);
     b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.querySelector("span").textContent = on ? "관심 청약" : "관심"; toast(on ? "관심 청약에 담았어요. 관심 화면과 홈에서 일정을 모아 볼 수 있어요." : "관심 청약에서 뺐어요."); };
