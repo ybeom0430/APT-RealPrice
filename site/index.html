@@ -196,6 +196,8 @@ details.mixnote .mxs{font-size:12.5px;color:var(--ink3);text-decoration:underlin
 .fd-s b{display:block;font-size:15px} .fd-s small{display:block;font-size:12.5px;color:var(--ink3);margin-top:1px} .fd-s .fd-note{color:var(--ink2);margin-top:3px}
 .fd-s>.num{font-size:17px;font-weight:800;white-space:nowrap} .fd-s>.num.me{color:var(--seal,#D9342B)}
 .fd-sum{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;margin-top:4px;border-radius:12px;background:var(--soft)} .fd-sum span{font-weight:700;color:var(--ink2)} .fd-sum b{font-size:20px}
+.sup{margin:2px 0 10px;padding:12px 14px;border-radius:12px;background:var(--soft)} .sup-h{margin:0 0 8px;font-weight:700;font-size:14px} .sup-h small{font-weight:500;color:var(--ink3);font-size:12px;margin-left:4px}
+.sup-r{display:grid;grid-template-columns:52px minmax(0,1fr) 84px;gap:8px;align-items:center;font-size:13px;padding:3px 0} .sup-r i{height:10px;background:var(--grid);border-radius:5px;overflow:hidden} .sup-r b{display:block;height:100%;background:#F06A00;border-radius:5px} .sup-r .num{text-align:right;font-weight:700}
 .hirow{display:grid;grid-template-columns:minmax(0,1fr) auto 30px;gap:8px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
 .hirow b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .hirow small{display:block;font-size:12px;color:var(--ink3)}
 .hirow .r{text-align:right;white-space:nowrap} .hirow .r b{font-size:16px} .hirow .r .p{color:var(--up);font-weight:800;font-size:15px}
@@ -2090,6 +2092,18 @@ async function makeTownCard(o) {
   return new Promise(res => cv.toBlob(res, "image/png"));
 }
 const IN_W = () => 1080 - 72 * 2, plainT = t => String(t).replace(/\u2060/g, "");
+/* 앞으로 입주 물량 (지역 화면): 청약홈 모집공고의 입주 예정 연도별 공급 세대(일반분양). 무순위·임대 재공고는 같은 집이라 빼고, 같은 단지 공고는 한 번만 */
+function supplyBars(ap, code, dong) {
+  const seen = new Set(), by = {};
+  ap.filter(x => x.g === code && x.mv && x.mv >= YM && !x.rm && !x.rent && x.ch !== "무순위" && (!dong || (x.a || "").includes(dong))).forEach(x => {
+    const k = (x.grp || x.n.replace(/\(.*$/, "")).replace(/\s+/g, ""); if (seen.has(k)) return; seen.add(k);
+    const y = x.mv.slice(0, 4); by[y] = (by[y] || 0) + (x.hh || 0); });
+  const Y = Object.keys(by).sort(); if (!Y.length) return "";
+  const mx = Math.max(...Y.map(y => by[y]));
+  return `<div class="sup"><p class="sup-h">앞으로 입주 물량 <small>청약홈 모집공고의 공급 세대</small></p>
+    ${Y.map(y => `<div class="sup-r"><span>${y}년</span><i><b style="width:${Math.max(3, by[y] / mx * 100).toFixed(1)}%"></b></i><span class="num">${by[y].toLocaleString()}세대</span></div>`).join("")}
+    <p class="sub" style="margin:6px 0 0;font-size:12px">재건축·재개발 조합원 몫과 청약홈에 없는 공고(LH 일부 등)는 빠져 있어 실제 입주 물량은 더 많을 수 있어요. 입주가 몰리는 해엔 전세가 흔들리기 쉬워요.</p></div>`;
+}
 /* 청약 화면 공유 카드: 고른 지역의 앞으로 2주(오늘~13일 뒤) 접수 일정 — 접수 시작 순, 한 장에 7곳 */
 async function makeApplyCard(sub, title) {
   try { await document.fonts.ready; } catch (e) {}
@@ -2899,7 +2913,7 @@ async function viewScope(code, dong) {
       <section class="card ${dong ? "s7" : "s5"}"><div class="card-h"><h2>${dong ? "단지" : "거래 많은 단지"}</h2><span class="sub" style="margin:0">최근 3개월</span></div>
         <div class="plist">${top.slice(0, dong ? 30 : 10).map(c => `<a href="/c/${code}/${encodeURIComponent(c.s)}"><span><b>${esc(c.n)}</b><small>${esc(c.d || "")}${c.hh ? ` · ${(+c.hh).toLocaleString()}세대` : ""}${c.y ? ` · ${c.y}년` : ""} · 3개월 ${c.c3 || 0}건</small></span><span class="r num">${c.p ? `<b>${wonS(c.p.v)}</b><small>최근 ${sqp(c.p.a)}</small>` : ""}</span></a>`).join("") || `<div class="msg">거래된 단지가 없어요.</div>`}</div></section>
       <section class="card ${dong ? "s5" : "s7"}"><div class="card-h"><h2>최근 거래</h2><span class="sub" style="margin:0">계약일 순 · 60일</span></div><div id="srl"></div><button class="more" id="srm">더 보기</button></section>
-      <section class="card ${dong ? "s12" : "s5"}"><div class="card-h"><h2>분양·입주 예정</h2></div>${applyRows(apL.slice(0, 10), false) || `<div class="msg">분양 중이거나 입주 예정인 단지가 없어요.</div>`}</section>
+      <section class="card ${dong ? "s12" : "s5"}"><div class="card-h"><h2>분양·입주 예정</h2></div>${supplyBars(ap, code, dong)}${applyRows(apL.slice(0, 10), false) || `<div class="msg">분양 중이거나 입주 예정인 단지가 없어요.</div>`}</section>
     </div>
     <p class="foot">취소·시세와 크게 다른 거래는 가격 계산에서 뺌 · 1년 변동 = 같은 단지끼리 비교한 변동률의 중간값</p>${srcFoot(["rt", "ap"])}`);
   $("#townShare").onclick = () => { const cut30 = dAgo(30), R = rows.filter(([, r]) => r[0] >= cut30 && !r[4]);
