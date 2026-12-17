@@ -180,6 +180,7 @@ details.mixnote .mxs{font-size:12.5px;color:var(--ink3);text-decoration:underlin
 .hm-find b{font-size:15.5px} .hm-find span{font-size:13px;color:var(--ink3)}
 .ppy{display:block;font-size:12px;color:var(--ink3);font-weight:600;margin:1px 0 3px}
 .resf{display:flex;flex-direction:column;gap:8px;margin:2px 0 6px} .resf .seg{align-self:flex-start} .resf .chips{margin:0}
+@media (min-width:761px){.resf{flex-direction:row;align-items:center;gap:12px} .resf .seg{align-self:center;flex:none}}
 .li.res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
 .res .rtop{display:flex;align-items:center;gap:8px;margin-bottom:3px} .res .rtop small{font-size:12px;color:var(--ink3)}
 .rtag{font-style:normal;font-size:12px;font-weight:800;padding:2px 8px;border-radius:7px} .rtag.r1{background:#E7F5EC;color:#137a3e} .rtag.rr{background:#EEF6F7;color:var(--teal)} .rtag.rp{background:#FFF4E0;color:#A35D00} .rtag.ru{background:#FDECEC;color:var(--up)}
@@ -547,10 +548,10 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
 .mv-n{color:var(--ink3);font-size:12px} .mv-b{display:flex;gap:8px;flex-wrap:wrap;padding:0 2px 12px}
 @media (min-width:1024px){.calwrap{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:36px;align-items:start} .calwrap .cal-day{border-top:0;margin-top:0;padding-top:4px} .mvl{max-width:760px}}
 .mv summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"nm r ar" "pq pq pq";column-gap:10px;row-gap:3px}
-.mv summary .nm{grid-area:nm} .mv summary .r{grid-area:r} .mv summary::after{grid-area:ar} .mv-p{display:none} .mv-q{grid-area:pq;font-size:12.5px;color:var(--ink2)} .mv-q:empty{display:none}
+.mv summary .nm{grid-area:nm} .mv summary .r{grid-area:r} .mv summary::after{grid-area:ar} .mv-p{display:none} .mv-py{display:none} .mv-q{grid-area:pq;font-size:12.5px;color:var(--ink2)} .mv-q:empty{display:none}
 .mv-q small,.mv-p small{color:var(--ink3);font-size:12px;margin-right:6px} .mv-q b{font-weight:700} .mv-q .up,.mv ul .up{color:var(--up)} .mv-q .dn,.mv ul .dn{color:var(--down)}
 @media (min-width:1024px){.mvl{max-width:none} .mv summary{grid-template-columns:minmax(0,1fr) 150px 230px 100px 16px;grid-template-areas:"nm p pq r ar";align-items:center;padding:14px 4px}
-  .mv summary .nm b{font-size:16px} .mv summary small{font-size:13px} .mv-p{display:block;grid-area:p;text-align:right;font-size:14.5px;font-weight:600} .mv-p small{display:none}
+  .mv summary .nm b{font-size:16px} .mv summary small{font-size:13px} .mv-p{display:block;grid-area:p;text-align:right;font-size:14.5px;font-weight:600} .mv-p small{display:none} .mv-py{display:block;font-style:normal;font-size:12px;font-weight:500;color:var(--ink3)}
   .mv-q{text-align:right;font-size:14px} .mv-q small{display:block;margin:0} .mv-q:empty{display:block} .mv summary .r{font-size:14px} .mv summary .r b{font-size:16px} .mv ul{font-size:14.5px;padding-left:4px} .mvh{display:grid!important}}
 .mvh{display:none;grid-template-columns:minmax(0,1fr) 150px 230px 100px 16px;column-gap:10px;padding:8px 4px;font-size:12.5px;color:var(--ink3);border-bottom:1px solid var(--line)} .mvh span:not(:first-child){text-align:right}
 .fav-sub{font-size:12.5px;font-weight:700;color:var(--ink3);margin:10px 2px 2px} .fav-sub:first-child{margin-top:0}
@@ -1862,7 +1863,7 @@ function applyRows(L, showRegion) {
 function resultRows(L) {
   return L.map(({ x, r }) => { const reg = byCode[x.g], [nm, cls] = RES[r.k], py = pyPrice(x.m), t84 = (x.m || []).filter(t => t.ex >= 84 && t.ex < 86 && t.p).sort((a, b) => b.p - a.p)[0];
     return `<a class="li res" href="/a/${x.no}"><span class="nm"><span class="rtop"><i class="rtag ${cls}">${nm}</i><small>접수 ${md2(x.re || x.rb)}${r.k === "P" && r.short.length <= 3 ? ` · ${r.short.join("·")} 미달` : ""}</small></span><b>${esc(x.n)}</b>
-      <span>${reg ? esc(reg.name) : esc(x.sido)}${x.bc ? ` · ${esc(x.bc.split(/[,·]/)[0])}` : ""} · 일반 ${r.g.toLocaleString()}세대${x.hh ? `(총 ${x.hh.toLocaleString()})` : ""}</span>
+      <span>${reg ? esc(reg.name) : esc(x.sido)}${x.bc ? ` · ${esc(x.bc.split(/[,·]/)[0].replace(/주식회사|\(주\)|㈜/g, "").trim())}` : ""} · 일반 ${r.g.toLocaleString()}세대${x.hh ? `(총 ${x.hh.toLocaleString()})` : ""}</span>
       <span class="rpx">${t84 ? `84㎡ 최고 <b>${wonS(t84.p)}</b>` : priceRange(x.m) ? `분양가 <b>${priceRange(x.m)}</b>` : ""}${py ? ` · 평당 <b>${py.toLocaleString()}만</b>` : ""}</span></span>
       <span class="rcr num ${r.cr < 1 ? "lo" : r.cr >= 10 ? "hi" : ""}"><b>${r.cr >= 100 ? Math.round(r.cr) : r.cr.toFixed(r.cr >= 10 ? 1 : 2)}<small> : 1</small></b><small>1순위 경쟁률</small></span></a>`; }).join("");
 }
@@ -1942,7 +1943,7 @@ async function viewApply(no) {
         ${x.rent ? `<div class="scroll"><table><thead><tr><th>타입</th><th class="r">일반공급</th><th class="r">접수</th><th class="r">경쟁률</th></tr></thead><tbody>
         ${ms.map(m => `<tr><td class="num"><b>${m.ex ? Math.floor(m.ex) + esc(m.ty.replace(/^[\d.]+/, "")) : esc(m.ty)}</b>${m.ex ? ` <span style="color:var(--ink3);font-size:12px">${m.ex.toFixed(2)}㎡</span>` : ""}</td><td class="r num">${m.g || "-"}</td><td class="r num">${m.q1 != null ? m.q1.toLocaleString() : "-"}</td><td class="r num ${m.g && m.q1 < m.g ? "dn" : ""}">${m.g ? crText(m.q1 / m.g, `미달 ${m.g - m.q1}`) : "-"}</td></tr>`).join("")}
         </tbody></table></div>` : `<div class="scroll"><table><thead><tr><th>타입(전용)</th><th class="r">일반공급</th><th class="r">1순위 접수</th><th class="r">해당지역</th><th class="r">기타지역</th><th class="r">특별공급 신청</th></tr></thead><tbody>
-        ${ms.map(m => `<tr><td><b>${esc(m.ty)}</b></td><td class="r num">${m.g ? m.g.toLocaleString() : "-"}</td><td class="r num">${m.q1 != null ? m.q1.toLocaleString() : "-"}</td>
+        ${ms.map(m => `<tr><td class="num"><b>${m.ex ? Math.floor(m.ex) + esc(m.ty.replace(/^[\d.]+/, "")) : esc(m.ty)}</b>${m.ex ? ` <span style="color:var(--ink3);font-size:12px">${m.ex.toFixed(2)}㎡</span>` : ""}</td><td class="r num">${m.g ? m.g.toLocaleString() : "-"}</td><td class="r num">${m.q1 != null ? m.q1.toLocaleString() : "-"}</td>
           <td class="r num ${/△/.test(m.rh || "") ? "dn" : ""}">${rateTxt(m.rh)}</td><td class="r num ${/△/.test(m.ro || "") ? "dn" : ""}">${rateTxt(m.ro)}</td><td class="r num">${m.s ? `${(m.sq || 0).toLocaleString()} / ${m.s}` : "-"}</td></tr>`).join("")}
         </tbody></table></div>`}
         <p class="sub" style="margin:8px 0 0;font-size:12px">${x.rent ? "경쟁률 = 일반공급 접수 ÷ 일반공급 세대(특별공급 제외)." : "1순위 경쟁률 = 1순위 접수(해당+기타지역) ÷ 일반공급 세대. 해당지역에서 미달이면 남은 세대를 기타지역에 배정해 따로 셉니다."} 은행 전산 사정으로 청약홈 최종 정보와 조금 다를 수 있어요.</p></section>`; })()}
@@ -2142,7 +2143,7 @@ function moveHtml(L) {
   return tabsM + [bunMv].map(ym => { const A = byM[ym].sort((a, b) => (b.hh || 0) - (a.hh || 0));
     return `<div class="mvh"><span>단지</span><span>분양가</span><span>분양권 실거래 · 분양가 대비</span><span>세대수</span><span></span></div><div class="mvl">${A.map(x => { const reg = byCode[x.g], same = regHH[x.mv + "|" + x.g] || 0;
       const pr = priceRange(x.m || []), q = pqShort(x);
-      return `<details class="mv"><summary><span class="nm"><b>${esc(x.n)}</b><small>${reg ? esc(placeOf(reg)) : esc(x.sido)}</small></span><span class="mv-p num">${pr ? `<small>분양가</small>${pr}` : ""}</span><span class="mv-q">${q}</span><span class="r num"><b>${(x.hh || 0).toLocaleString()}</b>세대</span></summary>
+      return `<details class="mv"><summary><span class="nm"><b>${esc(x.n)}</b><small>${reg ? esc(placeOf(reg)) : esc(x.sido)}</small></span><span class="mv-p num">${pr ? `<small>분양가</small>${pr}${pyPrice(x.m) ? `<i class="mv-py">평당 ${pyPrice(x.m).toLocaleString()}만</i>` : ""}` : ""}</span><span class="mv-q">${q}</span><span class="r num"><b>${(x.hh || 0).toLocaleString()}</b>세대</span></summary>
         <ul>${pqLine(x)}${reg && same > (x.hh || 0) ? `<li>같은 달 ${esc(rName(reg))} 입주 합계 <b>${same.toLocaleString()}세대</b></li>` : ""}${jline(reg)}</ul>
         <div class="mv-b"><a class="tomap ghost" href="/a/${x.no}">분양 정보 ›</a>${reg ? `<a class="tomap ghost" href="/m/${reg.code}">${esc(rName(reg))} 시세 흐름 ›</a>` : ""}</div></details>`; }).join("")}</div>`; }).join("");
 }
