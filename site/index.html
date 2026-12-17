@@ -2183,7 +2183,8 @@ function smoothFig(el, series, o = {}) {
     for (let v = lo; v <= hi + step / 2; v += step) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${(mode === "pct" && Math.abs(v) < 1e-9) || v === o.base ? "var(--ink3)" : "var(--grid)"}"${v === o.base ? ' stroke-dasharray="4 3"' : ""}/><text x="${L - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="var(--ink3)">${fmtA(v)}</text>`;
     for (let i = st; i <= end; i++) { const m = meta.months[i];
       if (per <= 13 ? (m % 100) % 3 === 0 || i === st : m % 100 === 1) s += `<text x="${x(i)}" y="${H - 6}" font-size="11" text-anchor="middle" fill="var(--ink3)">${per <= 13 ? `${m % 100}월` : Math.floor(m / 100)}</text>`; }
-    const line = (arr, col, w, op) => { let d = "", on = false; for (let i = st; i <= end; i++) { const v = arr[i]; if (v == null) { on = false; continue; } d += `${on ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`; on = true; }
+    // 거래가 없는 달이 2달 이하면 앞뒤를 이어 그린다(끝에 점 하나만 떠 보이지 않게). 그보다 길면 끊는다
+    const line = (arr, col, w, op) => { let d = "", on = false, gap = 0; for (let i = st; i <= end; i++) { const v = arr[i]; if (v == null) { if (++gap > 2) on = false; continue; } d += `${on ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`; on = true; gap = 0; }
       return d ? `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" opacity="${op}"/>` : ""; };
     if (o.raw) S.forEach(q => { s += line(q.raw, q.col, 1.2, .28); });
     if (S.length === 1) { const q = S[0], pts = []; for (let i = st; i <= end; i++) if (q.sm[i] != null) pts.push([x(i), y(q.sm[i])]);
