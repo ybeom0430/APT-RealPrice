@@ -68,6 +68,12 @@ jobs:
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_applyhome.py
+      - name: 미분양 받기 (통계청 KOSIS, 월 1회 발표)
+        if: always() && steps.guard.outputs.skip != 'true'
+        continue-on-error: true
+        env:
+          KOSIS_KEY: ${{ secrets.KOSIS_KEY }}
+        run: python scripts/collect_unsold.py
       - name: LH 분양 공고 받기 (LH 접수 공고 버튼을 그 공고 화면으로 바로 연결)
         if: always() && steps.guard.outputs.skip != 'true'
         continue-on-error: true

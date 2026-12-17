@@ -15,3 +15,6 @@ jobs:
           WORD: ${{ inputs.word }}
           TBL: ${{ inputs.tbl }}
         run: python scripts/probe_kosis.py
+      - env:
+          KOSIS_KEY: ${{ secrets.KOSIS_KEY }}
+        run: python scripts/collect_unsold.py
