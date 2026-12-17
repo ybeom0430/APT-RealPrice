@@ -2052,6 +2052,44 @@ async function viewIpju() {
   };
   draw();
 }
+/* 동네 리포트 공유 카드 (시·군·구·동 화면): 최근 30일 계약 거래 수·신고가, 84㎡ 중간값·1년 변동·전세가율, 가장 크게 뛴 신고가·가장 비싼 거래 */
+async function makeTownCard(o) {
+  try { await document.fonts.ready; } catch (e) {}
+  const F = '"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+  const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d"), P = 72, font = (w, z) => x.font = `${w} ${z}px ${F}`;
+  const fit = (t, w) => { if (x.measureText(t).width <= w) return t; while (t.length > 1 && x.measureText(t + "…").width > w) t = t.slice(0, -1); return t + "…"; };
+  const line = yy => { x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(P, yy); x.lineTo(W - P, yy); x.stroke(); };
+  x.fillStyle = "#F5F6F8"; x.fillRect(0, 0, W, H); x.fillStyle = "#fff"; rr(x, 32, 32, W - 64, H - 64, 40); x.fill();
+  let y = 104; cardLogo(x, P, y, font);
+  font(500, 24); x.fillStyle = "#8B919A"; x.textAlign = "right"; x.fillText(`${ymd(meta.asof)} 계약분까지`, W - P, y); x.textAlign = "left";
+  y = 226; font(800, 60); x.fillStyle = "#22252A"; x.fillText(fit(`${o.name} 동네 리포트`, IN_W(x)), P, y);
+  y += 54; font(500, 30); x.fillStyle = "#5B616B"; x.fillText("최근 30일, ", P, y); let w0 = x.measureText("최근 30일, ").width;
+  font(800, 30); x.fillStyle = "#0A6A73"; x.fillText(`${o.n30.toLocaleString()}건`, P + w0, y); w0 += x.measureText(`${o.n30.toLocaleString()}건`).width;
+  font(500, 30); x.fillStyle = "#5B616B"; x.fillText(" 거래 중 신고가 ", P + w0, y); w0 += x.measureText(" 거래 중 신고가 ").width;
+  font(800, 30); x.fillStyle = "#E5383B"; x.fillText(`${o.hi.length}건`, P + w0, y);
+  // 지표 3칸
+  y += 40; const bw = (W - P * 2 - 32) / 3, bh = 124;
+  const box = (i, lab, val, col) => { const bx = P + i * (bw + 16); x.fillStyle = "#F5F6F8"; rr(x, bx, y, bw, bh, 22); x.fill();
+    font(600, 24); x.fillStyle = "#8B919A"; x.fillText(lab, bx + 24, y + 44); font(800, 40); x.fillStyle = col || "#22252A"; x.fillText(val, bx + 24, y + 98); };
+  box(0, "84㎡ 중간값", o.m84 ? wonS(o.m84) : "-");
+  box(1, "1년 변동", o.g == null ? "-" : `${o.g > 0 ? "▲" : o.g < 0 ? "▼" : ""}${Math.abs(o.g).toFixed(1)}%`, o.g > 0 ? "#E5383B" : o.g < 0 ? "#2B6BE6" : null);
+  box(2, "전세가율", o.jr ? `${o.jr}%` : "-"); y += bh;
+  // 목록 두 개
+  const list = (title, L, sub, right, rsub) => { y += 76; font(800, 30); x.fillStyle = "#22252A"; x.fillText(title, P, y); y += 18;
+    if (!L.length) { y += 52; font(500, 26); x.fillStyle = "#8B919A"; x.fillText("최근 30일엔 없어요", P, y); y += 10; return; }
+    L.slice(0, 3).forEach((it, i) => { y += i ? 92 : 60; font(800, 26); x.fillStyle = "#B4B9C0"; x.fillText(String(i + 1), P, y);
+      font(700, 30); x.fillStyle = "#22252A"; x.fillText(fit(cleanN(it[0].n), 520), P + 40, y - 6); font(500, 22); x.fillStyle = "#8B919A"; x.fillText(fit(sub(it), 560), P + 40, y + 26);
+      x.textAlign = "right"; font(800, 32); x.fillStyle = "#22252A"; x.fillText(right(it), W - P, y - 4); const rs = rsub(it); if (rs) { font(700, 22); x.fillStyle = rs[1]; x.fillText(rs[0], W - P, y + 26); } x.textAlign = "left";
+      if (i < Math.min(3, L.length) - 1) line(y + 48); }); y += 10; };
+  const sub = ([c, r]) => `${c.d || ""} · ${plainT(sqp(typeOf(r[1])))} · ${r[2]}층 · ${+String(r[0]).slice(4, 6)}.${+String(r[0]).slice(6)} 계약`;
+  list("가장 크게 뛴 신고가", o.hi, sub, ([, r]) => won(r[3]), ([, r, p]) => [`이전 최고보다 ▲${((r[3] / p[3] - 1) * 100).toFixed(1)}%`, "#E5383B"]);
+  list("가장 비싼 거래", o.top, sub, ([, r]) => won(r[3]), () => null);
+  line(H - 124); font(500, 22); x.fillStyle = "#8B919A"; x.fillText(`국토교통부 실거래가 · 계약일 기준${o.apN ? ` · 분양·입주 예정 ${o.apN}곳` : ""}`, P, H - 76);
+  font(700, 26); x.fillStyle = "#22252A"; x.textAlign = "right"; x.fillText("jipdojang.pages.dev", W - P, H - 76); x.textAlign = "left";
+  return new Promise(res => cv.toBlob(res, "image/png"));
+}
+const IN_W = () => 1080 - 72 * 2, plainT = t => String(t).replace(/\u2060/g, "");
 /* 청약 화면 공유 카드: 고른 지역의 앞으로 2주(오늘~13일 뒤) 접수 일정 — 접수 시작 순, 한 장에 7곳 */
 async function makeApplyCard(sub, title) {
   try { await document.fonts.ready; } catch (e) {}
@@ -2844,7 +2882,8 @@ async function viewScope(code, dong) {
       <div><p class="sub" style="color:var(--teal-dk);font-weight:700;margin:0">${esc(reg.sido)} ${esc(name)}</p>
         <h1>최근 3개월, ${esc(dong || reg.name)} 아파트<br><span class="num" style="color:var(--teal)">${n3.toLocaleString()}건</span>이 거래됐어요</h1>
         <p class="say">${m84 ? `84㎡ 거래가 중간값은 <b>${wonS(m84)}</b>이에요. ` : ""}${g != null ? `같은 단지끼리 비교하면 1년 동안 <b class="${g > 0 ? "up" : g < 0 ? "dn" : ""}">${g > 0 ? "+" : ""}${g}%</b> 움직였어요${(meta.sg || {})[reg.sido] != null ? `(${reg.sido} 전체 ${meta.sg[reg.sido] > 0 ? "+" : ""}${meta.sg[reg.sido]}%)` : ""}. ` : ""}${jr ? `전세가율은 <b>${Math.round(jr)}%</b>예요. ` : ""}${apL.length ? `분양 중이거나 입주 예정인 단지가 <b>${apL.length}곳</b> 있어요.` : ""}</p>
-        <p class="sub" style="margin-top:8px">${ymd(meta.asof)} 계약분까지 · 단지 ${cx.length.toLocaleString()}곳 · <a href="/map/r/${code}${dong ? "/" + encodeURIComponent(dong) : ""}" style="color:var(--teal-dk);font-weight:700">지도에서 단지 비교 ›</a></p></div>
+        <p class="sub" style="margin-top:8px">${ymd(meta.asof)} 계약분까지 · 단지 ${cx.length.toLocaleString()}곳 · <a href="/map/r/${code}${dong ? "/" + encodeURIComponent(dong) : ""}" style="color:var(--teal-dk);font-weight:700">지도에서 단지 비교 ›</a></p>
+        <button class="tshare" id="townShare" style="margin-top:10px">동네 리포트 공유 이미지</button></div>
       <div class="kpis">
         <div class="kpi"><span>지난 7일 거래</span><b class="num">${n7.toLocaleString()}</b><small>건</small></div>
         <div class="kpi"><span>84㎡ 중간값 · 3개월</span><b class="num">${m84 ? wonS(m84) : "-"}</b></div>
@@ -2863,6 +2902,10 @@ async function viewScope(code, dong) {
       <section class="card ${dong ? "s12" : "s5"}"><div class="card-h"><h2>분양·입주 예정</h2></div>${applyRows(apL.slice(0, 10), false) || `<div class="msg">분양 중이거나 입주 예정인 단지가 없어요.</div>`}</section>
     </div>
     <p class="foot">취소·시세와 크게 다른 거래는 가격 계산에서 뺌 · 1년 변동 = 같은 단지끼리 비교한 변동률의 중간값</p>${srcFoot(["rt", "ap"])}`);
+  $("#townShare").onclick = () => { const cut30 = dAgo(30), R = rows.filter(([, r]) => r[0] >= cut30 && !r[4]);
+    const H = R.map(([c, r]) => [c, r, prevHi(c, r)]).filter(o => o[2]).sort((a, b) => b[1][3] / b[2][3] - a[1][3] / a[2][3]);
+    shareImage(() => makeTownCard({ name: dong ? `${reg.name} ${dong}` : reg.name, n30: R.length, m84, g, jr, apN: apL.length, hi: H, top: R.slice().sort((a, b) => b[1][3] - a[1][3]).slice(0, 3) }),
+      `집도장_${name}_동네리포트.png`, `${name} 아파트 동네 리포트`, `${name} 아파트 동네 리포트 · 집도장\n${location.origin}${location.pathname}`); };
   mountScope();
   trendFig($("#sp2"), sdS ? { [dong || reg.name]: med84, [reg.sido + " 전체"]: sdS } : { [dong || reg.name]: med84 }, { [dong || reg.name]: SC[reg.sido] === "var(--ink)" ? "#0E7C86" : SC[reg.sido] || "#0E7C86", [reg.sido + " 전체"]: "#B9BFC7" });
   let shown = 10;
