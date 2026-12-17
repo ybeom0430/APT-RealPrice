@@ -1,0 +1,16 @@
+name: 실거래가 수집 속도 점검 (수동, 올리지 않음)
+on:
+  workflow_dispatch:
+    inputs:
+      minutes: {description: "최대 몇 분 돌릴지", default: "10"}
+      workers: {description: "동시에 받는 지역 수", default: "4"}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+          COLLECT_WORKERS: ${{ inputs.workers }}
+        run: timeout ${{ inputs.minutes }}m python -u scripts/collect_all.py --kind trade --months 36 --budget 9000 || echo "끝/시간 초과 코드 $?"
