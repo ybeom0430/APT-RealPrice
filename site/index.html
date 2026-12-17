@@ -194,7 +194,6 @@ details.mixnote .mxs{font-size:12.5px;color:var(--ink3);text-decoration:underlin
 .sdhead{font-size:13px;font-weight:800;color:var(--teal-dk);margin:22px 0 0;letter-spacing:.5px}
 .tshare{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:5px 12px;font-size:13px;font-weight:700;color:var(--teal-dk);cursor:pointer}
 @media (max-width:1023px){.today3{grid-template-columns:minmax(0,1fr);gap:12px}}
-.mk.dim{opacity:.55} .mk.dim:hover{opacity:1}
 .sug .hd{padding:8px 16px 4px;font-size:12px;font-weight:700;color:var(--ink3);background:var(--bg)}
 .sug .ic{display:inline-block;width:48px;text-align:center;font-size:11px;font-style:normal;font-weight:700;border-radius:5px;padding:2px 0;margin-right:8px;background:var(--bg);color:var(--ink2);vertical-align:1px}
 .sug .ic.rt{background:#F1E9FB;color:#6B3FA0} .sug .ic.apt{background:var(--teal-wk);color:var(--teal-dk)} .sug .ic.ad{background:var(--grid);color:var(--ink2)}
@@ -602,7 +601,6 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
 .rk-nav{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:20px;line-height:1;color:var(--ink);cursor:pointer} .rk-nav:disabled{opacity:.3;cursor:default}
 .rk-rng{font-size:13px;color:var(--ink3);margin:10px 0 12px} .prov{display:inline-block;font-size:11.5px;font-weight:700;color:#B26A00;background:#FFF4E0;border-radius:6px;padding:1px 6px;margin-left:2px}
 .rk-say{font-size:15px;color:var(--ink2);margin:6px 0 4px;line-height:1.55;word-break:keep-all} .rk-say b{color:var(--ink)} .rk-say b.up,.rk-say em.up{color:var(--up)} .rk-say b.dn,.rk-say em.dn{color:var(--down)} .rk-say em{font-style:normal;font-weight:700}
-.rk-eg,.rk-hero .rk-eg{display:inline;font-size:13.5px;font-weight:400;color:var(--ink3)} .rk-eg b{color:var(--ink2)!important}
 .rk-mode{margin:0 0 14px} .rk-mode button{font-size:14.5px;padding:0 16px} .rk-lab{font-size:14px;font-weight:700;color:var(--ink2)}
 .ud-hero{display:grid;grid-template-columns:1fr 1fr;gap:20px;background:var(--soft);border-radius:16px;padding:18px 20px;margin-bottom:14px;align-items:center}
 .uh1>span{display:block;font-size:14px;font-weight:700;color:var(--ink2)} .uh1>b{display:block;font-size:36px;font-weight:800;letter-spacing:-.8px;line-height:1.15} .uh1>b.up{color:var(--up)}
@@ -638,17 +636,7 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
 .tcard .tl{font-size:12px;color:var(--ink3)} .tcard .tv{font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1.2;margin:1px 0 8px}
 .tcard .tm{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2)} .tcard .tm b{color:var(--ink)} .tcard .tm b.up{color:var(--up)} .tcard .tm b.dn{color:var(--down)}
 .tcard svg{display:block;width:100%;height:38px;margin-top:10px}
-.bud .bctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 12px} .bud .bchips{display:flex;gap:6px;flex-wrap:wrap}
-.bud .bchips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 13px;height:34px;font-size:13.5px;font-weight:700;color:var(--ink2);cursor:pointer} .bud .bchips button.on{background:var(--solid);border-color:var(--solid);color:var(--on-solid)}
-.bud .bsay{font-size:15px;color:var(--ink2);margin:0 0 6px;word-break:keep-all} .bud .bsay b{color:var(--ink)}
-.brow{display:grid;grid-template-columns:minmax(120px,1.1fr) 2fr auto;gap:12px;align-items:center;padding:11px 2px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
-.brow:hover{background:var(--soft)} .brow .bn b{font-size:15px} .brow .bn small{display:block;font-size:12px;color:var(--ink3)}
-.brow .bb{height:8px;background:var(--grid);border-radius:4px;overflow:hidden} .brow .bb i{display:block;height:100%;background:var(--ink);border-radius:4px}
-.brow .bv{text-align:right;white-space:nowrap} .brow .bv b{font-size:15px} .brow .bv small{display:block;font-size:12px;color:var(--ink3)}
-.brow.over .bb i{background:#B9BEC5} .bsub{font-size:13px;font-weight:700;color:var(--ink3);margin:18px 0 2px}
-@media (max-width:760px){.tsum{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-right:-16px;padding-right:16px} .tsum::-webkit-scrollbar{display:none} .tcard{flex:0 0 82%;scroll-snap-align:start;padding:13px 15px 10px} .tcard .tv{font-size:22px;margin-bottom:6px} .tcard svg{height:30px}
-  .bud .bchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px} .bud .bchips::-webkit-scrollbar{display:none} .bud .bchips button{flex:none}
-  .brow{grid-template-columns:1fr auto;gap:4px 10px} .brow .bb{grid-column:1/-1;grid-row:2}}
+@media (max-width:760px){.tsum{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-right:-16px;padding-right:16px} .tsum::-webkit-scrollbar{display:none} .tcard{flex:0 0 82%;scroll-snap-align:start;padding:13px 15px 10px} .tcard .tv{font-size:22px;margin-bottom:6px} .tcard svg{height:30px}}
 @media (min-width:761px) and (max-width:1100px){.tsum{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:760px){#bsd,#bch{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px} #bsd::-webkit-scrollbar,#bch::-webkit-scrollbar{display:none} #bsd .chip,#bch .chip{flex:none}}
 
@@ -660,7 +648,7 @@ html[data-theme=dark]{color-scheme:dark;--bg:#111316;--card:#181B1F;--soft:#2024
 html[data-theme=dark] #map{--bg:#F5F6F8;--card:#fff;--soft:#F6F7F9;--line:#ECEEF1;--line2:#C9CDD3;--grid:#EEF0F2;--ink:#22252A;--ink2:#5B616B;--ink3:#8B919A;--up:#E5383B;--down:#2B6BE6;--solid:#22252A;--on-solid:#fff;color:var(--ink)}
 html[data-theme=dark] body,html[data-theme=dark] #panel,html[data-theme=dark] .top{background:var(--bg)}
 html[data-theme=dark] .top{border-bottom-color:var(--line)} html[data-theme=dark] .sch input{background:var(--soft);color:var(--ink)}
-html[data-theme=dark] .prov{background:#3A2C10;color:#F2B657} html[data-theme=dark] .rkr .mv i.nw,html[data-theme=dark] .dvr .mv i.nw{color:#F2B657}
+html[data-theme=dark] .prov{background:#3A2C10;color:#F2B657} html[data-theme=dark] .dvr .mv i.nw{color:#F2B657}
 /* 다크: 밝은 색으로 박아둔 작은 표시(배지·버튼·선)를 어두운 바탕용으로 */
 html[data-theme=dark] :is(.c-rent,.c-pub,.sug .ic.rt){background:#2A2140;color:#C9B2F2}
 html[data-theme=dark] :is(.c-lh,.sug .ic.sc){background:#16301F;color:#86D6A0}
@@ -1971,7 +1959,6 @@ async function viewBunyang() {
   const ap = await loadApply();
   const draw = () => {
     const base = ap.filter(x => (!bunCh || (bunCh === "pub" ? !["청약홈", "LH", "민간임대", "무순위"].includes(x.ch) : x.ch === bunCh)) && (bunSido === "전체" || x.sido === bunSido));
-    const done = base.filter(x => x.st === "분양 완료");
     // 청약 결과: 접수가 끝난 공고 중 청약홈 경쟁률이 있는 것 (끝난 순), 기간·결과로 거르기
     const ended = groupRows(base.filter(x => ["청약 마감", "계약 예정", "계약 중", "분양 완료"].includes(x.st) && !x.rent)).sort((a, b) => (b.re || b.rb || "").localeCompare(a.re || a.rb || ""));
     const since = addDay(TODAY, -Math.round(resPer * 30.4)), inPer = ended.filter(x => (x.re || x.rb || x.pb) >= since);
@@ -2611,34 +2598,6 @@ function sumCard(sd, lm, i0) {
     <div class="tl">${lm}월 84㎡ 거래가 중간값</div><div class="tv num">${v ? won(v) : "-"}</div>
     <div class="tm"><span>1년 변동 <b class="num ${g > 0 ? "up" : g < 0 ? "dn" : ""}">${g == null ? "-" : (g > 0 ? "+" : "") + g + "%"}</b></span><span>${m0}~${m1}월 거래 ${vc == null ? "<b>-</b>" : `작년보다 <b class="num ${vc > 0 ? "up" : vc < 0 ? "dn" : ""}">${vc > 0 ? "+" : ""}${vc}%</b>`}</span></div>
     ${pts.length > 1 ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>` : ""}</a>`;
-}
-/* 내 예산으로 갈 수 있는 곳: 84㎡ 매매(전세) 시세가 예산 안에 드는 시·군·구
-   ※ 예비: 지금은 화면에 넣지 않음. 쓰려면 <section class="card s12 bud" id="bud"></section>을 넣고 mountBudget()을 부르면 됨 (regions의 m84·n84·j84·nj84 사용) */
-const BUDS = [2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20];
-let bud = { k: "s", s: 6, j: 4, more: false };
-try { Object.assign(bud, JSON.parse(localStorage.getItem("bud") || "{}"), { more: false }); } catch (e) {}
-function mountBudget() {
-  const box = $("#bud"); if (!box) return;
-  const save = () => { try { localStorage.setItem("bud", JSON.stringify({ k: bud.k, s: bud.s, j: bud.j })); } catch (e) {} };
-  const draw = () => {
-    const jn = bud.k === "j", b = bud[bud.k] * 10000, val = r => jn ? ((r.nj84 || 0) >= 3 ? r.j84 : null) : ((r.n84 || 0) >= 3 ? r.m84 : null);
-    const all = regions.filter(r => grpSidos().includes(r.sido) && val(r)), inB = all.filter(r => val(r) <= b).sort((x, y) => val(y) - val(x));
-    const near = all.filter(r => val(r) > b && val(r) <= b * 1.1).sort((x, y) => val(x) - val(y)).slice(0, 3), shown = bud.more ? inB : inB.slice(0, 8);
-    const row = (r, over) => `<a class="brow ${over ? "over" : ""}" href="/map/r/${r.code}"><span class="bn"><b>${esc(r.name)}</b><small>${r.sido}${r.g != null ? ` · 1년 ${r.g > 0 ? "+" : ""}${r.g}%` : ""}</small></span>
-      <span class="bb"><i style="width:${Math.min(100, val(r) / b * 100).toFixed(1)}%"></i></span><span class="bv num"><b>${won(val(r))}</b><small>${over ? `예산보다 ${won(val(r) - b)} 더` : `예산의 ${Math.round(val(r) / b * 100)}%`}</small></span></a>`;
-    box.innerHTML = `<div class="card-h"><h2>내 예산으로 갈 수 있는 곳</h2><div class="seg" id="bk"><button data-k="s" class="${jn ? "" : "on"}">매매</button><button data-k="j" class="${jn ? "on" : ""}">전세</button></div></div>
-      <div class="bctl"><div class="bchips" id="bc">${BUDS.map(x => `<button data-b="${x}" class="${x === bud[bud.k] ? "on" : ""}">${x}억</button>`).join("")}</div></div>
-      <p class="bsay">${GROUPS.find(x => x[0] === trGroup) ? GROUPS.find(x => x[0] === trGroup)[1] : SCOPE}에서 84㎡ ${jn ? "전세" : "매매"} 시세가 <b>${bud[bud.k]}억 이하</b>인 시·군·구는 <b>${inB.length}곳</b>이에요.${inB.length ? ` 예산에 가장 가까운 곳은 <b>${esc(inB[0].name)}</b> ${wonS(val(inB[0]))}.` : ""}</p>
-      ${shown.map(r => row(r)).join("") || `<div class="msg">이 예산 안에 드는 시·군·구가 없어요. 예산을 올려 보세요.</div>`}
-      ${inB.length > 8 ? `<button class="more" id="bm">${bud.more ? "접기" : `${inB.length - 8}곳 더 보기`}</button>` : ""}
-      ${near.length ? `<p class="bsub">조금만 보태면 (예산 +10% 안)</p>${near.map(r => row(r, 1)).join("")}` : ""}
-      <p class="sub" style="margin:10px 0 0;font-size:12px">시·군·구 84㎡ ${jn ? "전세 보증금" : "최근 거래가"} 중간값(최근 3개월) · 누르면 지도에서 그 지역 단지를 볼 수 있어요</p>`;
-    box.querySelectorAll("#bk button").forEach(x => x.onclick = () => { bud.k = x.dataset.k; bud.more = false; save(); draw(); });
-    box.querySelectorAll("#bc button").forEach(x => x.onclick = () => { bud[bud.k] = +x.dataset.b; bud.more = false; save(); draw(); });
-    const m = $("#bm", box); if (m) m.onclick = () => { bud.more = !bud.more; draw(); };
-    const on = $("#bc .on", box); if (on && innerWidth <= 760) on.parentNode.scrollLeft = on.offsetLeft - 60;
-  };
-  draw();
 }
 /* 시장 흐름 가운데: 지역 하나씩 — 84㎡ 거래가 흐름 + 상승거래 비중 (고른 지역·기간은 유지) */
 const figSt = { sd: "", p: 36 };
