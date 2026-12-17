@@ -23,8 +23,8 @@ ENDPOINT = (
     "getRTMSDataSvcAptTradeDev"
 )
 ROWS_PER_PAGE = 1000
-TIMEOUT_SEC = 30
-MAX_RETRY = 3
+TIMEOUT_SEC = 12  # 국토부가 연결을 끊을 때 오래 기다리지 않도록 (정상 응답은 1~3초)
+MAX_RETRY = 4
 
 
 def load_key():
@@ -61,7 +61,7 @@ def fetch(url):
         except (urllib.error.URLError, TimeoutError, OSError) as err:
             last_err = err
             print(f"  응답 없음/오류 (시도 {attempt}): {str(err)[:80]}", flush=True)
-            time.sleep(2 * attempt)
+            time.sleep(1 + attempt)
     raise RuntimeError(f"요청 실패 ({MAX_RETRY}회 재시도): {last_err}")
 
 
