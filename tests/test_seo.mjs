@@ -1,6 +1,6 @@
 // 검색엔진용 미리 그린 화면(functions-lib/seo.js) 시험 — 작은 가짜 자료로
 import assert from "node:assert/strict";
-import { complexPage, regionPage, sidoPage, applyPage, fullName, won } from "../functions-lib/seo.js";
+import { complexPage, regionPage, sidoPage, applyPage, menuPage, fullName, won } from "../functions-lib/seo.js";
 const R = [
   { code: "41463", sido: "경기", name: "용인기흥" }, { code: "41465", sido: "경기", name: "용인수지" },
   { code: "41390", sido: "경기", name: "시흥" }, { code: "41820", sido: "경기", name: "가평" },
@@ -30,3 +30,6 @@ assert.ok(ap.body.includes("병점&lt;복합&gt; 분양가·청약 일정</h1>")
 assert.ok(ap.body.includes("5.01억~6.92억") && ap.body.includes("19% 낮음") && ap.body.includes("12.10"));
 assert.equal(applyPage(null, R), null);
 console.log("검색엔진용 화면 시험 통과");
+const mp = menuPage("/bunyang", [{ no: "1", n: "가<나>", g: "41463", st: "청약 중" }, { no: "2", n: "끝", g: "41463", st: "분양 완료" }], R);
+assert.ok(mp.body.includes("가&lt;나&gt;") && !mp.body.includes(">끝<") && mp.body.includes("1곳"));
+assert.ok(menuPage("/find", [], R).body.includes("조건으로 단지 찾기")); assert.equal(menuPage("/없음", [], R), null);

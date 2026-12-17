@@ -133,6 +133,22 @@ async function getJSON(env, req, path) {
   if (!res.ok) throw new Error(path + " " + res.status);
   return res.json();
 }
+/* 메뉴 화면(/bunyang 청약, /ipju 입주, /find 단지 찾기): 제목·설명 + 지금 진행 중인 공고 이름 몇 개 (검색엔진이 화면 내용을 알 수 있게) */
+export function menuPage(path, items, regions) {
+  const by = Object.fromEntries((regions || []).map(r => [r.code, r]));
+  const now = (items || []).filter(x => x.st !== "분양 완료");
+  const li = L => `<ul>${L.slice(0, 20).map(x => `<li><a href="/a/${encodeURIComponent(x.no)}">${esc(x.n)}</a> · ${esc(by[x.g] ? fullName(by[x.g], regions) : x.sido || "")} · ${esc(x.st)}</li>`).join("")}</ul>`;
+  const P = {
+    "/bunyang": ["청약 달력·일정·결과 · 집도장", `전국 아파트 청약 접수·당첨자 발표·계약 일정을 달력으로, 청약 결과(1순위 마감·미달)와 경쟁률, 분양가·평당가, 주변 새 아파트 대비 분양가까지 한눈에. 지금 청약·계약 ${now.length}곳.`,
+      `<h1>청약 달력·일정</h1><p>지금 청약·계약 진행 중인 곳 ${now.length}곳</p>${li(now.filter(x => ["청약 예정", "청약 중"].includes(x.st)).concat(now.filter(x => !["청약 예정", "청약 중"].includes(x.st))))}`],
+    "/ipju": ["입주 예정 아파트 · 집도장", "달을 골라 전국 입주 예정 아파트의 분양가·평당가·분양권 실거래와 동네 전세 흐름을 확인하세요.", "<h1>입주 예정 아파트</h1><p>모집공고에 적힌 입주 예정 달 기준</p>"],
+    "/find": ["조건으로 단지 찾기 · 집도장", "예산(매매·전세)·평형·지역·준공 연도로 최근 1년 실거래 중간값에 맞는 아파트 단지를 찾고, 같은 동네 비슷한 연식 단지보다 싼지 비교하세요.", "<h1>조건으로 단지 찾기</h1><p>예산·평형·지역·준공으로 맞는 단지를 최근 1년 실거래 중간값 기준으로 보여드려요.</p>"],
+  }[path];
+  if (!P) return null;
+  const [title, desc, body] = P;
+  return { rules: head({ title, desc, url: BASE + path, ld: crumbs([["집도장", "/"], [title.split(" · ")[0], path]]) }), body: `<div class="seo">${body}</div>` };
+}
+
 export async function serve(ctx, build) {
   const page = await ctx.next();
   if (ctx.request.method !== "GET" || !(page.headers.get("content-type") || "").includes("text/html")) return page;
