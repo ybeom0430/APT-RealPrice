@@ -13,17 +13,33 @@ URL = "https://kosis.kr/openapi/Param/statisticsParameterData.do"
 TABLES = {"u": "DT_MLTM_2082", "c": "DT_MLTM_5328"}
 
 
+def call(tbl, lv, extra):
+    q = {"method": "getList", "apiKey": KEY, "format": "json", "jsonVD": "Y", "orgId": "116", "tblId": tbl,
+         "itmId": "ALL", "prdSe": "M", **{f"objL{i}": "ALL" for i in range(1, lv + 1)}, **extra}
+    with urllib.request.urlopen(f"{URL}?{urllib.parse.urlencode(q)}", timeout=60) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
 def fetch(tbl, n):
-    best = None
+    """최근 n개월. 한 번에 받으면 셀 한도(4만)에 걸리는 표가 있어 한 달씩 받는다."""
+    errs = []
     for lv in (2, 3, 4):  # 표마다 분류 단계 수가 달라서 맞는 것을 찾는다
-        q = {"method": "getList", "apiKey": KEY, "format": "json", "jsonVD": "Y", "orgId": "116", "tblId": tbl,
-             "itmId": "ALL", "prdSe": "M", "newEstPrdCnt": str(n), **{f"objL{i}": "ALL" for i in range(1, lv + 1)}}
-        with urllib.request.urlopen(f"{URL}?{urllib.parse.urlencode(q)}", timeout=60) as r:
-            d = json.loads(r.read().decode("utf-8"))
-        if isinstance(d, list):
-            return d
-        best = d
-    raise RuntimeError(f"{tbl}: {best}")
+        d = call(tbl, lv, {"newEstPrdCnt": "1"})
+        if not isinstance(d, list):
+            errs.append(f"{lv}단계 {d.get('errMsg')}"); continue
+        last = d[0]["PRD_DE"]
+        y, m = int(last[:4]), int(last[4:])
+        rows = list(d)
+        for _ in range(n - 1):
+            y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+            p = f"{y}{m:02d}"
+            x = call(tbl, lv, {"startPrdDe": p, "endPrdDe": p})
+            if isinstance(x, list):
+                rows += x
+            else:
+                print(f"  {tbl} {p}: {x.get('errMsg')}")
+        return rows
+    raise RuntimeError(f"{tbl}: {errs}")
 
 
 def main():
