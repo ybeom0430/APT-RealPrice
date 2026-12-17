@@ -1789,6 +1789,8 @@ const rv = (r, k) => k === "name" ? r.name : k === "g" ? r.g : k === "m84" ? r.m
 /* 분양 일정 (청약홈 공고) */
 let applyData = null;
 const loadApply = () => applyData ? Promise.resolve(applyData) : getJSON("data/apply.json").then(d => (applyData = d.items || [])).catch(() => (applyData = []));
+/* 홈 첫 화면은 진행 중인 공고만 필요해서 작은 파일(apply-now.json)만 받는다. 전체를 이미 받았으면 그걸 쓴다 */
+const loadApplyNow = () => applyData ? Promise.resolve(applyData.filter(x => x.st !== "분양 완료")) : getJSON("data/apply-now.json").then(d => d.items || []).catch(() => loadApply());
 const stName = x => x.rent && x.st === "분양 완료" ? "모집 완료" : x.st;  // 임대는 '모집'
 const AST = { "청약 중": "b-hi", "청약 예정": "b-new", "청약 마감": "b-ren", "계약 예정": "b-ren", "계약 중": "b-ren", "분양 완료": "b-cx" };
 const YM = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 7).replace("-", "");
@@ -2480,7 +2482,7 @@ async function viewFav() {
 async function viewHome() {
   document.title = `집도장 · ${SCOPE} 아파트 실거래가`;
   let recent; try { recent = await getJSON("data/recent.json"); } catch (e) { return fail(); }
-  const ap = await loadApply(), DD = await getDays();
+  const ap = await loadApplyNow(), DD = await getDays();
   const days = [...new Set([...Object.keys(DD), ...recent.items.map(x => x.k)])].sort().reverse();
   const day = recent.mode === "new" ? days[0] : "", S = day ? daySummary(recent.items, day) : null, has = S && S.ok.length;
   const soon = groupRows(ap.filter(x => ["청약 예정", "청약 중"].includes(x.st)).sort((a, b) => (a.rb || a.sp || "").localeCompare(b.rb || b.sp || "")));

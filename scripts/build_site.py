@@ -1344,6 +1344,7 @@ def main():
         if p84 and len(v) >= 3 and not x.get("rent"):
             x["nv"] = [max(p84), median(v), len(v)]
     dump(os.path.join(OUT, "apply.json"), {"asof": asof_today().strftime("%Y%m%d"), "items": apply})
+    dump(os.path.join(OUT, "apply-now.json"), {"asof": asof_today().strftime("%Y%m%d"), "items": [x for x in apply if x.get("st") != "분양 완료"]})  # 홈 첫 화면용 (전체 목록의 약 5%)
     os.makedirs(os.path.join(OUT, "a"), exist_ok=True)  # 공고 하나씩 — 검색엔진용 미리 그린 화면(functions/a)이 가볍게 읽도록
     for f in glob.glob(os.path.join(OUT, "a", "*.json")):
         os.remove(f)
