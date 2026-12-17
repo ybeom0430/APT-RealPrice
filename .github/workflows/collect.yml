@@ -89,7 +89,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A data site/plan
           git commit -m "실거래가 수집 $(date -u +%Y-%m-%d)" || echo "바뀐 내용 없음"
-          git pull --rebase origin main && git push
+          git pull --rebase -X theirs origin main && git push
       # ↓ 분양권·전월세는 매매보다 급하지 않아 사이트에 먼저 올린 뒤 받는다 (국토부가 느릴 때 매매 반영이 늦어지지 않게)
       - name: 실거래가 받기 (분양권·입주권)
         timeout-minutes: 45  # 국토부 응답이 멈추면 몇 시간씩 묶이지 않도록 (평소 5~10분)
@@ -154,7 +154,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A data site/plan
           git commit -m "단지 정보 보강 $(date -u +%Y-%m-%d)" || echo "바뀐 내용 없음"
-          git pull --rebase origin main && git push
+          git pull --rebase -X theirs origin main && git push
       - name: 점검 결과 알림
         if: always() && steps.guard.outputs.skip != 'true' && (steps.check.outcome == 'failure' || steps.audit.outcome == 'failure' || steps.apcheck.outcome == 'failure')
         run: |
