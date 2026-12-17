@@ -173,6 +173,7 @@ details.mixnote .mxs{font-size:12.5px;color:var(--ink3);text-decoration:underlin
 .fd-l{font-weight:700;color:var(--ink2);font-size:14px;padding-top:7px} .fd-b{display:flex;flex-direction:column;gap:8px;min-width:0} .fd-r .seg{justify-self:start;max-width:100%;overflow-x:auto}
 .fd-in{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2)} .fd-in input{width:110px;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;font-weight:700;background:var(--card);color:var(--ink)}
 .fd .chips{margin:0} .fd .fd-g{flex-wrap:wrap;overflow-x:visible;max-height:150px;overflow-y:auto;padding:2px 0}
+.fd-sumr .tshare{float:right;margin:-2px 0 0 8px}
 .fdi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line)}
 .fdi .nm b{display:block;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .fdi small{display:block;font-size:12.5px;color:var(--ink3)}
 .fdi .fdv{font-weight:700;color:var(--ink2);margin-top:2px} .fdi .fdv.dn{color:var(--down)} .fdi .fdv.up{color:var(--up)}
@@ -2544,13 +2545,14 @@ async function viewFind() {
         ${v != null && !few(e) ? `<small class="fdv ${Math.abs(v) < 3 ? "" : v < 0 ? "dn" : "up"}">${esc(r ? r.name : "")} ${baseOf(e)[1] ? `${band(e)}~${String(band(e) + 4).slice(2)}년 준공` : "같은 평형대"} 단지보다 ${Math.abs(v) < 3 ? "비슷" : `${Math.abs(v).toFixed(0)}% ${v < 0 ? "낮음" : "높음"}`}</small>` : ""}</span>
         <span class="pr num"><b>${won(val(e))}</b><small>${j ? "전세 " : ""}1년 중간값 · ${n}건${n < 3 ? " · 거래 적음" : ""}</small></span></a>`; };
     box.innerHTML = `<div class="card-h"><h2>조건에 맞는 단지 <span class="num" style="color:var(--teal)">${L.length.toLocaleString()}곳</span></h2>${seg("o", FIND_O)}</div>
-      <p class="sub" style="margin:0 0 8px">${F.g.length ? F.g.map(c => byCode[c].name).join("·") : F.sd + " 전체"} · ${pl[1]}(${pl[2]}) · ${j ? "전세" : "매매"} ${F.b ? `${F.b}억 이하` : "예산 무관"}${F.y ? ` · 준공 ${F.y}년 이내` : ""}</p>
+      <p class="sub fd-sumr" style="margin:0 0 8px"><button class="tshare" id="fdlink" type="button">이 조건 링크 복사</button> ${F.g.length ? F.g.map(c => byCode[c].name).join("·") : F.sd + " 전체"} · ${pl[1]}(${pl[2]}) · ${j ? "전세" : "매매"} ${F.b ? `${F.b}억 이하` : "예산 무관"}${F.y ? ` · 준공 ${F.y}년 이내` : ""}</p>
       ${L.slice(0, shown).map(row).join("") || `<div class="msg">조건에 맞는 단지가 없어요. 예산을 올리거나 지역·준공 조건을 넓혀 보세요.</div>`}
       ${shown < L.length ? `<button class="more" id="fdm">더 보기 (${(L.length - shown).toLocaleString()}곳 남음)</button>` : ""}
       <details class="foot"><summary>계산 기준</summary>국토교통부 실거래가, ${ymd(D.asof)} 계약분까지. 가격은 최근 1년 이 평형대 거래(취소·시세와 크게 다른 거래 제외)의 중간값이라 지금 호가와 다를 수 있어요.
         '가성비'는 같은 시·군·구에서 비슷한 시기(5년 묶음)에 준공한 같은 평형대 단지들의 중간값과 비교해요(매매는 ㎡당 가격, 전세는 보증금). 거래가 3건 미만이거나 100세대 미만인 단지는 비교하지 않고 뒤에 보여요. 신축·대단지·학군·역 거리 같은 조건은 가격에 이미 반영돼 있을 수 있어요.</details>`;
     box.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { F.o = b.dataset.v; save(); results(); });
     if ($("#fdm")) $("#fdm").onclick = () => { shown += 30; results(); };
+    $("#fdlink").onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(location.href); b.textContent = "복사했어요"; } catch (er) { prompt("아래 주소를 복사하세요", location.href); } };
   };
   const redraw = () => { save(); form(); results(); };
   redraw();
