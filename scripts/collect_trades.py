@@ -52,10 +52,15 @@ def fetch(url):
     last_err = None
     for attempt in range(1, MAX_RETRY + 1):
         try:
+            t0 = time.time()
             with urllib.request.urlopen(url, timeout=TIMEOUT_SEC) as res:
-                return res.read().decode("utf-8")
-        except (urllib.error.URLError, TimeoutError) as err:
+                body = res.read().decode("utf-8")
+            if time.time() - t0 > 10:  # 느린 응답은 기록 (어디서 막히는지 보려고)
+                print(f"  느린 응답 {time.time() - t0:.0f}초 (시도 {attempt})", flush=True)
+            return body
+        except (urllib.error.URLError, TimeoutError, OSError) as err:
             last_err = err
+            print(f"  응답 없음/오류 (시도 {attempt}): {str(err)[:80]}", flush=True)
             time.sleep(2 * attempt)
     raise RuntimeError(f"요청 실패 ({MAX_RETRY}회 재시도): {last_err}")
 

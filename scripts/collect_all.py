@@ -11,6 +11,7 @@
     python scripts/collect_all.py --months 36 --budget 9000
 """
 
+import time
 import argparse
 import csv
 import datetime as dt
@@ -236,7 +237,10 @@ def main():
                 skipped += 1
             else:
                 todo.append(lawd)
+        t0 = time.time()
         results = list(pool.map(lambda l: get(l, ym), todo))
+        if todo:
+            print(f"{ym}: {len(todo)}개 지역 {time.time() - t0:.0f}초 · 누적 호출 {budget.used}회", flush=True)
         for lawd, (rows, err) in zip(todo, results):
             path = os.path.join(ROOT, "data", folder, lawd, f"{ym}.csv")
             if err is not None:  # 한 지역·월 실패는 건너뛰고 계속 (다음 실행 때 다시)
