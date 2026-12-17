@@ -49,16 +49,19 @@ jobs:
         id: lite
         run: echo "on=$([ "$(TZ=Asia/Seoul date +%Y%m)" = "202612" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: 실거래가 받기 (아파트 매매)
+        timeout-minutes: 45  # 국토부 응답이 멈추면 몇 시간씩 묶이지 않도록 (평소 5~10분)
         if: steps.guard.outputs.skip != 'true'
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_all.py --kind trade --months ${{ github.event.inputs.months || '36' }} --budget 9000
       - name: 실거래가 받기 (분양권·입주권)
+        timeout-minutes: 45  # 국토부 응답이 멈추면 몇 시간씩 묶이지 않도록 (평소 5~10분)
         if: always() && steps.guard.outputs.skip != 'true'
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_all.py --kind silv --months ${{ github.event.inputs.months || '36' }} --budget 9000
       - name: 실거래가 받기 (전월세)
+        timeout-minutes: 45  # 국토부 응답이 멈추면 몇 시간씩 묶이지 않도록 (평소 5~10분)
         if: always() && steps.guard.outputs.skip != 'true'
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
