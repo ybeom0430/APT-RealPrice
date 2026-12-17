@@ -23,11 +23,16 @@ else:
         print(x.get("ORG_ID"), x.get("TBL_ID"), x.get("TBL_NM"), "|", x.get("ORG_NM"), "|", x.get("STRT_PRD_DE"), "~", x.get("END_PRD_DE"))
 if TBL:
     org, tbl = TBL.split("/")
-    d = get("https://kosis.kr/openapi/Param/statisticsParameterData.do",
-            {"method": "getList", "orgId": org, "tblId": tbl, "itmId": "ALL", "objL1": "ALL", "objL2": "ALL", "objL3": "ALL", "prdSe": "M", "newEstPrdCnt": "1"})
-    if isinstance(d, dict):
-        print("표 오류:", d)
-    else:
-        print(f"표 {TBL} 최근 1개월 {len(d)}행")
-        for x in d[:60]:
-            print(x.get("PRD_DE"), x.get("C1"), x.get("C1_NM"), "|", x.get("C2_NM"), "|", x.get("C3_NM"), "|", x.get("ITM_NM"), "=", x.get("DT"), x.get("UNIT_NM"))
+    for t in ("ITM", "PRD"):
+        m = get("https://kosis.kr/openapi/statisticsData.do", {"method": "getMeta", "type": t, "orgId": org, "tblId": tbl})
+        print(f"[{t}]", json.dumps(m, ensure_ascii=False)[:1500])
+    base = {"method": "getList", "orgId": org, "tblId": tbl, "itmId": "ALL", "prdSe": "M", "newEstPrdCnt": "1"}
+    for n in (1, 2, 3, 4):  # 분류 단계 수를 몰라서 하나씩 늘려 보기
+        d = get("https://kosis.kr/openapi/Param/statisticsParameterData.do", {**base, **{f"objL{i}": "ALL" for i in range(1, n + 1)}})
+        if isinstance(d, dict):
+            print(f"분류 {n}단계: 오류", d.get("errMsg"))
+            continue
+        print(f"분류 {n}단계: 최근 1개월 {len(d)}행")
+        for x in d[:70]:
+            print(x.get("PRD_DE"), x.get("C1"), x.get("C1_NM"), "|", x.get("C2"), x.get("C2_NM"), "|", x.get("C3_NM"), "|", x.get("ITM_ID"), x.get("ITM_NM"), "=", x.get("DT"), x.get("UNIT_NM"))
+        break
