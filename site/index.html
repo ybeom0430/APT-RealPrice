@@ -178,6 +178,15 @@ details.mixnote .mxs{font-size:12.5px;color:var(--ink3);text-decoration:underlin
 .fdi .pr{text-align:right;white-space:nowrap} .fdi .pr b{font-size:17px}
 .hm-find{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .hm-find b{font-size:15.5px} .hm-find span{font-size:13px;color:var(--ink3)}
+.ppy{display:block;font-size:12px;color:var(--ink3);font-weight:600;margin:1px 0 3px}
+.resf{display:flex;flex-direction:column;gap:8px;margin:2px 0 6px} .resf .seg{align-self:flex-start} .resf .chips{margin:0}
+.li.res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.res .rtop{display:flex;align-items:center;gap:8px;margin-bottom:3px} .res .rtop small{font-size:12px;color:var(--ink3)}
+.rtag{font-style:normal;font-size:12px;font-weight:800;padding:2px 8px;border-radius:7px} .rtag.r1{background:#E7F5EC;color:#137a3e} .rtag.rr{background:#EEF6F7;color:var(--teal)} .rtag.rp{background:#FFF4E0;color:#A35D00} .rtag.ru{background:#FDECEC;color:var(--up)}
+.res .nm>span{display:block} .res .nm .rpx{font-size:13px;color:var(--ink2);margin-top:2px} .res .nm .rpx b{display:inline;color:var(--ink);font-weight:700} .res .nm .rtop{display:flex}
+.rcr{text-align:right;white-space:nowrap} .rcr b{display:block;font-size:22px;color:var(--teal)} .rcr b small{font-size:14px} .rcr>small{font-size:11.5px;color:var(--ink3)} .rcr.lo b{color:var(--up)} .rcr.hi b{color:#137a3e}
+.rno summary{font-size:13px}
+[data-theme=dark] .rtag.r1{background:#173525;color:#6fd69a} [data-theme=dark] .rtag.rr{background:#12302f} [data-theme=dark] .rtag.rp{background:#3a2a10;color:#f0b260} [data-theme=dark] .rtag.ru{background:#3a1a1a} [data-theme=dark] .rcr.hi b{color:#6fd69a}
 .hirow{display:grid;grid-template-columns:minmax(0,1fr) auto 30px;gap:8px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
 .hirow b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .hirow small{display:block;font-size:12px;color:var(--ink3)}
 .hirow .r{text-align:right;white-space:nowrap} .hirow .r b{font-size:16px} .hirow .r .p{color:var(--up);font-weight:800;font-size:15px}
@@ -1793,6 +1802,21 @@ const stName = x => x.rent && x.st === "분양 완료" ? "모집 완료" : x.st;
 const AST = { "청약 중": "b-hi", "청약 예정": "b-new", "청약 마감": "b-ren", "계약 예정": "b-ren", "계약 중": "b-ren", "분양 완료": "b-cx" };
 const YM = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 7).replace("-", "");
 const md2 = d => d ? `${+d.slice(5, 7)}.${+d.slice(8, 10)}` : "";
+/* 대표 평당 분양가: 84㎡형(없으면 세대가 가장 많은 주택형)의 최고 분양가 ÷ 공급면적(평) */
+const pyPrice = m => { const L = (m || []).filter(t => t.p && t.sup); if (!L.length) return null;
+  const t = L.filter(t => t.ex >= 84 && t.ex < 86).sort((a, b) => b.p - a.p)[0] || L.slice().sort((a, b) => (b.n || 0) - (a.n || 0))[0];
+  return Math.round(t.p / (t.sup / 3.3058)); };
+/* 청약 결과 판정 (청약홈 주택형별 일반공급·1·2순위 접수):
+   1순위 마감 = 모든 주택형 1순위 접수 ≥ 일반공급 · 순위 내 마감 = 2순위까지 합쳐 모두 채움
+   일부 미달 = 못 채운 주택형이 있지만 일반공급의 절반 넘게 채운 주택형 · 미달 = 못 채운 주택형의 일반공급이 절반 이상 */
+const RES = { 1: ["1순위 마감", "r1"], R: ["순위 내 마감", "rr"], P: ["일부 미달", "rp"], U: ["미달", "ru"] };
+function apResult(x) {
+  const T = (x.m || []).filter(t => t.g > 0 && t.q1 != null); if (!T.length) return null;
+  const G = T.reduce((a, t) => a + t.g, 0), Q1 = T.reduce((a, t) => a + (t.q1 || 0), 0);
+  const short = T.filter(t => (t.q1 || 0) + (t.q2 || 0) < t.g), sg = short.reduce((a, t) => a + t.g, 0);
+  const k = T.every(t => (t.q1 || 0) >= t.g) ? "1" : !short.length ? "R" : sg / G < 0.5 ? "P" : "U";
+  return { k, cr: Q1 / G, g: G, short: short.map(t => `${Math.floor(t.ex)}${t.ty.replace(/^[\d.]+/, "")}`) };
+}
 const priceRange = m => { const ps = m.map(x => x.p).filter(Boolean); if (!ps.length) return ""; const a = Math.min(...ps), b = Math.max(...ps); const A = wonS(a), B = wonS(b); return A === B ? A : `${A}~${B}`; };
 /* 청약 경쟁률 표기: 1순위 평균(일반공급), 미달이면 '1순위 미달' */
 const crText = (c, lo = "1순위 미달") => c == null ? "" : c < 1 ? lo : `${c >= 100 ? Math.round(c) : c.toFixed(c >= 10 ? 1 : 2)} : 1`;
@@ -1831,8 +1855,17 @@ function applyRows(L, showRegion) {
   return groupRows(L).map(x => { const reg = byCode[x.g], when = x.st === "청약 예정" || x.st === "청약 중" ? `청약 ${md2(x.sp || x.rb)}~${md2(x.re)}`
       : x.st === "청약 마감" ? `청약 마감 · 계약 ${md2(x.cb)}~` : x.st === "계약 예정" || x.st === "계약 중" ? `계약 ${md2(x.cb)}~${md2(x.ce)}` : `공고 ${x.pb.slice(2, 4)}.${+x.pb.slice(5, 7)}`;
     return `<a class="li apl" href="/a/${x.no}"><span class="nm"><b>${esc(x.n)}</b>${x.gc ? `<i class="gcnt">공고 ${x.gc}개</i>` : ""}<span><i class="chb ${(CH[x.ch] || CH["청약홈"])[1]}">${x.ch === "민간참여" ? "공공" : x.ch}</i>${showRegion ? (reg ? esc(reg.name) : esc(x.sido)) + " · " : ""}${x.hh ? x.hh.toLocaleString() + "세대 · " : ""}${when}${x.cr != null ? ` · <b class="crb ${x.cr < 1 ? "lo" : x.cr >= 10 ? "hi" : ""}">${x.cr < 1 ? "1순위 미달" : "경쟁률 " + crText(x.cr)}</b>` : ""}</span>${nvLine(x)}</span>
-      <span class="pr num"><b>${priceRange(x.m)}</b><span class="bdg ${AST[x.st]}">${x.st === "분양 완료" && x.mv && x.mv >= YM ? `입주 ${x.mv.slice(2, 4)}.${+x.mv.slice(4)} 예정` : stName(x)}</span></span></a>`; }).join("");
+      <span class="pr num"><b>${priceRange(x.m)}</b>${pyPrice(x.m) ? `<small class="ppy">평당 ${pyPrice(x.m).toLocaleString()}만</small>` : ""}<span class="bdg ${AST[x.st]}">${x.st === "분양 완료" && x.mv && x.mv >= YM ? `입주 ${x.mv.slice(2, 4)}.${+x.mv.slice(4)} 예정` : stName(x)}</span></span></a>`; }).join("");
 }
+/* 청약 결과 목록: 결과 꼬리표 + 1순위 경쟁률을 크게 (접수 끝난 공고, 끝난 순) */
+function resultRows(L) {
+  return L.map(({ x, r }) => { const reg = byCode[x.g], [nm, cls] = RES[r.k], py = pyPrice(x.m), t84 = (x.m || []).filter(t => t.ex >= 84 && t.ex < 86 && t.p).sort((a, b) => b.p - a.p)[0];
+    return `<a class="li res" href="/a/${x.no}"><span class="nm"><span class="rtop"><i class="rtag ${cls}">${nm}</i><small>접수 ${md2(x.re || x.rb)}${r.k === "P" && r.short.length <= 3 ? ` · ${r.short.join("·")} 미달` : ""}</small></span><b>${esc(x.n)}</b>
+      <span>${reg ? esc(reg.name) : esc(x.sido)}${x.bc ? ` · ${esc(x.bc.split(/[,·]/)[0])}` : ""} · 일반 ${r.g.toLocaleString()}세대${x.hh ? `(총 ${x.hh.toLocaleString()})` : ""}</span>
+      <span class="rpx">${t84 ? `84㎡ 최고 <b>${wonS(t84.p)}</b>` : priceRange(x.m) ? `분양가 <b>${priceRange(x.m)}</b>` : ""}${py ? ` · 평당 <b>${py.toLocaleString()}만</b>` : ""}</span></span>
+      <span class="rcr num ${r.cr < 1 ? "lo" : r.cr >= 10 ? "hi" : ""}"><b>${r.cr >= 100 ? Math.round(r.cr) : r.cr.toFixed(r.cr >= 10 ? 1 : 2)}<small> : 1</small></b><small>1순위 경쟁률</small></span></a>`; }).join("");
+}
+let resPer = 3, resK = "";
 /* 공고 링크: LH가 접수하는 공고는 LH 청약플러스를 앞에(x.lu = 그 공고 상세 주소, 없으면 첫 화면), 청약홈은 게재본으로.
    청약홈 자료의 "홈페이지"가 LH 첫 화면일 뿐이면 분양 홈페이지 버튼은 안 보임 */
 const LH_HOME = "https://apply.lh.or.kr";
@@ -1937,12 +1970,23 @@ async function viewBunyang() {
   const draw = () => {
     const base = ap.filter(x => (!bunCh || (bunCh === "pub" ? !["청약홈", "LH", "민간임대", "무순위"].includes(x.ch) : x.ch === bunCh)) && (bunSido === "전체" || x.sido === bunSido));
     const done = base.filter(x => x.st === "분양 완료");
+    // 청약 결과: 접수가 끝난 공고 중 청약홈 경쟁률이 있는 것 (끝난 순), 기간·결과로 거르기
+    const ended = groupRows(base.filter(x => ["청약 마감", "계약 예정", "계약 중", "분양 완료"].includes(x.st) && !x.rent)).sort((a, b) => (b.re || b.rb || "").localeCompare(a.re || a.rb || ""));
+    const since = addDay(TODAY, -Math.round(resPer * 30.4)), inPer = ended.filter(x => (x.re || x.rb || x.pb) >= since);
+    const withR = inPer.map(x => ({ x, r: apResult(x) })).filter(o => o.r), noR = inPer.filter(x => !apResult(x));
+    const rc = k => withR.filter(o => o.r.k === k).length;
     const sub = base.filter(x => ["청약 예정", "청약 중", "청약 마감"].includes(x.st)), ctr = base.filter(x => ["계약 예정", "계약 중"].includes(x.st));  // 청약(접수~발표 전) / 분양(계약) 따로
     const cnt = k => groupRows(ap.filter(x => x.st !== "분양 완료" && (k === "" || (k === "pub" ? !["청약홈", "LH", "민간임대", "무순위"].includes(x.ch) : x.ch === k)))).length;
-    const tabs = [["cal", "달력", ""], ["sub", "청약", groupRows(sub).length], ["ctr", "계약", groupRows(ctr).length], ["done", "분양 끝남", groupRows(done).length]];
+    const tabs = [["cal", "달력", ""], ["sub", "청약", groupRows(sub).length], ["ctr", "계약", groupRows(ctr).length], ["res", "청약 결과", withR.length]];
     const tip = { sub: "청약 예정·접수 중·당첨자 발표 전", ctr: "당첨자 발표 뒤 계약 예정·계약 중" };
-    if (bunTab === "on" || bunTab === "mv") bunTab = "sub";
-    const body = bunTab === "cal" ? calHtml(base) : applyRows({ sub, ctr, done }[bunTab] || sub, true) || `<div class="msg">${bunTab === "sub" ? "지금 청약을 받거나 앞둔 곳이 없어요." : "해당하는 분양이 없어요."}</div>`;
+    if (bunTab === "on" || bunTab === "mv" || bunTab === "done") bunTab = bunTab === "done" ? "res" : "sub";
+    const resL = withR.filter(o => !resK || o.r.k === resK);
+    const body = bunTab === "cal" ? calHtml(base) : bunTab === "res" ? `<div class="resf"><div class="seg" id="rper">${[[1, "1개월"], [3, "3개월"], [6, "6개월"], [12, "1년"]].map(([v, l]) => `<button data-v="${v}" class="${resPer === v ? "on" : ""}">${l}</button>`).join("")}</div>
+        <div class="chips" id="rk"><button class="chip ${resK ? "" : "on"}" data-k="">전체 <small>${withR.length}</small></button>${Object.entries(RES).map(([k, [l]]) => `<button class="chip ${resK === k ? "on" : ""}" data-k="${k}">${l} <small>${rc(k)}</small></button>`).join("")}</div></div>
+        ${resultRows(resL) || `<div class="msg">이 기간에 해당하는 청약 결과가 없어요.</div>`}
+        ${noR.length ? `<details class="foot rno"><summary>경쟁률이 없는 공고 ${noR.length}곳 (LH·무순위 등)</summary>${applyRows(noR, true)}</details>` : ""}
+        <details class="foot"><summary>결과 보는 법</summary>1순위 경쟁률 = 1순위 접수(해당+기타지역) ÷ 일반공급 세대(특별공급 제외). <b>1순위 마감</b>: 모든 주택형이 1순위에서 일반공급을 채움 · <b>순위 내 마감</b>: 2순위까지 합쳐 모두 채움 · <b>일부 미달</b>: 몇몇 주택형만 못 채움(일반공급의 절반 넘게는 채움) · <b>미달</b>: 못 채운 주택형이 일반공급의 절반 이상. 당첨자의 계약 포기는 반영되지 않아요. 청약홈 접수 결과 기준이라 실제 계약률과는 달라요.</details>`
+      : applyRows({ sub, ctr }[bunTab] || sub, true) || `<div class="msg">${bunTab === "sub" ? "지금 청약을 받거나 앞둔 곳이 없어요." : "해당하는 분양이 없어요."}</div>`;
     show(`
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h1 style="margin:0">청약 달력·일정</h1><div style="display:flex;gap:6px;align-items:center"><button class="tshare" id="bshare">공유 이미지</button><a class="tomap" href="/map/bun">지도로 보기 ›</a></div></div>
       <p class="sub">전국 청약 접수·당첨자 발표·계약 일정</p>
@@ -1956,6 +2000,8 @@ async function viewBunyang() {
     $("#bch").querySelectorAll("button").forEach(b => b.onclick = () => { bunCh = b.dataset.k; draw(); });
     $("#bsd").querySelectorAll("button").forEach(b => b.onclick = () => { bunSido = b.dataset.s; draw(); });
     $("#btab").querySelectorAll("button").forEach(b => b.onclick = () => { bunTab = b.dataset.k; draw(); });
+    if ($("#rper")) $("#rper").querySelectorAll("button").forEach(b => b.onclick = () => { resPer = +b.dataset.v; draw(); });
+    if ($("#rk")) $("#rk").querySelectorAll("button").forEach(b => b.onclick = () => { resK = b.dataset.k; draw(); });
     $("#bl").querySelectorAll("[data-mo]").forEach(b => b.onclick = () => { const d = new Date(bunMonth + "-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + +b.dataset.mo); bunMonth = d.toISOString().slice(0, 7); draw(); });
     $("#bl").querySelectorAll("[data-day]").forEach(b => b.onclick = () => { bunDay = b.dataset.day; if (bunDay.slice(0, 7) !== bunMonth) bunMonth = bunDay.slice(0, 7); draw(); });
   };
