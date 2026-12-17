@@ -392,6 +392,26 @@ def summarize(seq, c, rows, cut3m, asof_n, rents=None, asof=None):
 
 
 
+FIND_B = (("s", 49, 70), ("m", 70, 100), ("l", 100, 1e9))  # 단지 찾기 평형대: 20평대(전용 59 안팎)·30평대(74·84)·40평대 이상
+
+
+def find_entry(code, s, rows, rents, cut1y):
+    """단지 찾기용 한 줄: 평형대마다 최근 1년 매매 중간값·건수·㎡당 중간값, 전세 중간값·건수. 1년 안 거래가 없으면 None"""
+    bs = {}
+    for k, lo, hi in FIND_B:
+        tr = [r for r in rows if not r[4] and r[0] >= cut1y and lo <= r[1] < hi]
+        if not tr:
+            continue
+        js = [r[3] for r in (rents or []) if r[4] == 0 and r[0] >= cut1y and lo <= r[1] < hi]
+        bs[k] = [median([r[3] for r in tr]), len(tr), round(median([r[3] / r[1] for r in tr]), 1),
+                 median(js) if js else 0, len(js)]
+    if not bs:
+        return None
+    y = str(s.get("y") or "")[:4]
+    return [s["s"], code, s["n"], s.get("d", ""), int(y) if y.isdigit() else 0, s.get("hh") or 0,
+            s.get("la", 0), s.get("lo", 0), s.get("g"), bs]
+
+
 def build_rank(all_trades, codes, regions, asof, local=(), names=None, outdir=None):
     """순위 탭: 기간별 시·군·구 상승률 (같은 단지·같은 평형끼리 비교).
     회차마다 '이번 기간' vs '바로 앞 같은 길이 기간'에 둘 다 거래된 단지·평형의 거래가 중간값 비율을 모아, 위아래 10%를 뺀 평균을 지역 값으로 쓴다.
@@ -1146,6 +1166,7 @@ def main():
     n_rent = 0
     map_cx = []
     cut1y = asof_n - 10000  # 지도 전세가: 최근 1년 안 전세만 (오래된 전세는 시세로 보이면 안 됨)
+    find_by = defaultdict(list)  # 단지 찾기: 시·도별 (화면에서 고른 시·도 파일만 받음)
     for reg in regions:
         code = reg["code"]
         cx, tr = per_region[code]
@@ -1161,6 +1182,10 @@ def main():
             codes[seq] = code
             p_ = s.get("p") or {}  # 검색 결과에 바로 보여줄 최근 거래가(대표 평형)·세대수
             search.append([seq, s["n"], s["d"], code, p_.get("v", 0), round(p_.get("a", 0)), s.get("hh") or 0])
+        for it in items:
+            fe = find_entry(code, it, tr[it["s"]], rents.get(it["s"]), cut1y)
+            if fe:
+                find_by[reg["sido"]].append(fe)
         items.sort(key=lambda s: (-s["c3"], -s["n36"]))
         mark_leaders(items)
         dump(os.path.join(OUT, "c", f"{code}.json"), items)
@@ -1301,6 +1326,9 @@ def main():
         if r[3] in sido_of:
             by_s[sido_of[r[3]]].append(r)
         by_d[(r[3], r[9])].append(r)
+    for sd, L in find_by.items():
+        L.sort(key=lambda e: -sum(b[1] for b in e[9].values()))
+        dump(os.path.join(OUT, "find", f"{sd}.json"), {"asof": asof_n, "b": [[k, lo, hi] for k, lo, hi in FIND_B], "list": L})
     dump(os.path.join(OUT, "map.json"), {
         "cols": ["lat", "lng", "name", "region", "seq", "price", "area", "chg1y", "hh", "dong", "year", "newhigh", "sale", "leader", "jeonse", "jratio"],
         "cx": map_cx,
@@ -1407,7 +1435,7 @@ def write_sitemap(search, regions, asof_n, apply=None):
     from urllib.parse import quote
     base = "https://jipdojang.pages.dev"
     day = f"{str(asof_n)[:4]}-{str(asof_n)[4:6]}-{str(asof_n)[6:8]}" if asof_n else ""
-    urls = [("/", "1.0"), ("/map", "0.8"), ("/bunyang", "0.8"), ("/ipju", "0.8"), ("/rank", "0.7"), ("/trend", "0.7")]
+    urls = [("/", "1.0"), ("/map", "0.8"), ("/bunyang", "0.8"), ("/ipju", "0.8"), ("/find", "0.8"), ("/rank", "0.7"), ("/trend", "0.7")]
     urls += [(f"/m/s/{quote(sd)}", "0.6") for sd in dict.fromkeys(r["sido"] for r in regions)]
     urls += [(f"/m/{r['code']}", "0.6") for r in regions]
     urls += [(f"/a/{x['no']}", "0.6") for x in (apply or []) if re.fullmatch(r"[0-9A-Za-z_-]+", str(x.get("no") or ""))]
