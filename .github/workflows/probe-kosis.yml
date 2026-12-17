@@ -1,0 +1,17 @@
+name: 통계청 미분양 자료 확인 (수동)
+on:
+  workflow_dispatch:
+    inputs:
+      word: {description: "찾을 통계표 이름", default: "미분양주택현황"}
+      tbl: {description: "자료 미리보기 (orgId/tblId, 비우면 검색만)", default: ""}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          KOSIS_KEY: ${{ secrets.KOSIS_KEY }}
+          WORD: ${{ inputs.word }}
+          TBL: ${{ inputs.tbl }}
+        run: python scripts/probe_kosis.py
