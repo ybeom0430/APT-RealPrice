@@ -26,7 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import collect_trades as ct  # noqa: E402
 
 ROOT = os.environ.get("APT_ROOT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-RECENT_MONTHS = 3
+RECENT_MONTHS = 2  # 신고 기한(계약 후 30일) 안의 두 달. 국토부가 연속 요청을 막아 3→2로 줄임
 
 TRADE_COLS = [
     "aptSeq", "dealYear", "dealMonth", "dealDay", "excluUseAr", "floor", "dealAmount",
@@ -222,7 +222,12 @@ def main():
     # 최신 달부터 모든 지역을 돌고, 그다음 과거 달로 간다 → 한도에 걸려도 최근 자료가 먼저 채워진다.
     svc, folder, cols = KINDS[args.kind]
 
+    mins = float(os.environ.get("COLLECT_MINUTES", "0"))  # 이 시간이 지나면 받은 데까지 저장하고 끝냄
+    deadline = time.time() + mins * 60 if mins else None
+
     def get(lawd, ym):  # 받기만 여러 줄에서 동시에, 파일 쓰기는 아래에서 한 줄로 차례대로
+        if deadline and time.time() > deadline:
+            return None, TimeoutError("정해진 시간이 지나 다음 실행으로 넘김")
         try:
             t0 = time.time()
             r = fetch_month(key, lawd, ym, budget, svc)
@@ -271,6 +276,9 @@ def main():
             save_complexes(cpath, store)
             done += 1
         if stopped:
+            break
+        if deadline and time.time() > deadline:
+            print(f"정해진 {mins:.0f}분이 지나 여기까지 저장하고 끝냄 (남은 달은 다음 실행 때)", flush=True)
             break
 
     ct.write_status(args.kind, done=done, skipped=skipped, calls=budget.used, errors=errors,

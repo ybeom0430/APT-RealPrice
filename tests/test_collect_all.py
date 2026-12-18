@@ -15,12 +15,16 @@ sys.argv=["x","--months","5","--budget","7"]; ca.main()
 assert len(calls)==7                        # stopped at budget
 assert calls[0][1]==max(c[1] for c in calls)  # newest first
 calls.clear(); sys.argv=["x","--months","5","--budget","100"]; ca.main()
-# second run: 3 recent months refetched for 2 codes (6) + the 3 not-yet-fetched old ones
-assert len(calls)==6+3, calls
+# second run: 2 recent months refetched for 2 codes (4) + the 3 not-yet-fetched old ones
+assert len(calls)==4+3, calls
 rows=list(csv.DictReader(open(f"{tmp}/data/trades/41220/{ca.month_list(1)[0]}.csv")))
 assert rows[0]["dealAmount"]=="12500"
 cx=list(csv.DictReader(open(f"{tmp}/data/complexes/41220.csv")))
 assert len(cx)==1 and cx[0]["aptNm"]=="단지"+ca.month_list(1)[0]  # latest name kept
+# 정해진 시간이 지나면 받지 않고 끝낸다 (COLLECT_MINUTES)
+calls.clear(); os.environ["COLLECT_MINUTES"]="0.000001"; sys.argv=["x","--months","5","--budget","100"]; ca.main()
+assert len(calls)==0, calls
+del os.environ["COLLECT_MINUTES"]
 print("ALL PASS")
 
 # --- 새 신고 기록: 같은 달을 다시 받을 때 늘어난 거래만 daily 파일에 남는다

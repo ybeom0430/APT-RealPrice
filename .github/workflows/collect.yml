@@ -53,6 +53,8 @@ jobs:
         if: steps.guard.outputs.skip != 'true'
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+          COLLECT_MINUTES: "35"  # 국토부가 느려도 이 시간 안에 받은 만큼은 저장
+          PYTHONUNBUFFERED: "1"
         run: python scripts/collect_all.py --kind trade --months ${{ github.event.inputs.months || '36' }} --budget 9000
       - name: 청약홈 분양정보 받기
         if: always() && steps.guard.outputs.skip != 'true'
@@ -96,12 +98,16 @@ jobs:
         if: always() && steps.guard.outputs.skip != 'true'
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+          COLLECT_MINUTES: "15"  # 국토부가 느려도 이 시간 안에 받은 만큼은 저장
+          PYTHONUNBUFFERED: "1"
         run: python scripts/collect_all.py --kind silv --months ${{ github.event.inputs.months || '36' }} --budget 9000
       - name: 실거래가 받기 (전월세)
         timeout-minutes: 45  # 국토부 응답이 멈추면 몇 시간씩 묶이지 않도록 (평소 5~10분)
         if: always() && steps.guard.outputs.skip != 'true'
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+          COLLECT_MINUTES: "25"  # 국토부가 느려도 이 시간 안에 받은 만큼은 저장
+          PYTHONUNBUFFERED: "1"
         run: python scripts/collect_all.py --kind rent --months ${{ github.event.inputs.months || '36' }} --budget 9000
       # ↓ 아래는 단지 정보 보강(오래 걸림). 끝나면 한 번 더 올린다.
       - name: 건축물대장 받기 (새 단지만)
