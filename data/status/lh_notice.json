@@ -1,9 +1,18 @@
 {
- "at": "2026-12-18T01:47:52.671128Z",
- "n": 0,
+ "at": "2026-12-18T03:28:11.780307Z",
+ "n": 299,
  "range": [
   "2025.06.26",
   "2026.12.18"
  ],
- "log": []
+ "log": [
+  {
+   "kind": "05",
+   "shape": "[{\"dsSch\": [{\"PAN_ED_DT\": \"20261218\", \"PG_SZ\": \"100\", \"PAN_ST_DT\": \"20250626\", \"PAGE\": \"1\", \"UPP_AIS_TP_CD\": \"05\"}]}, {\"dsList\": [{\"PAN_NT_ST_DT\": \"2026.12.15\", \"PAN_ID\": \"0000061234\", \"AIS_TP_CD_NM\": \"분양주택\", \"CNP_CD_NM\": \"대전광역시\", \"ALL_CNT\": \"182\", \"SPL_INF_TP_CD\": \"050\", \"AIS_TP_CD\": \"05\", \"PAN_DT\": \"20260904\", \"RNUM\": \"1\", \"CCR_CNNT_SYS_DS_CD\": \"02\", \"DTL_URL\": \"https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=0000061234&ccrCnntSysDsCd=02&uppAisTpCd=05&aisTpCd=05&mi=1027\", \"CLSG_DT\": \"2027.11.30\", \"UPP_AIS_TP_CD\": \"05\", \"PAN_NM\": \"[정정공고]대전대동2 1BL 공공분양 추가 입주자모집공고[선착순 동"
+  },
+  {
+   "kind": "39",
+   "shape": "[{\"dsSch\": [{\"PAN_ED_DT\": \"20261218\", \"PG_SZ\": \"100\", \"PAN_ST_DT\": \"20250626\", \"PAGE\": \"1\", \"UPP_AIS_TP_CD\": \"39\"}]}, {\"dsList\": [{\"PAN_NT_ST_DT\": \"2026.12.16\", \"PAN_ID\": \"2015122300021178\", \"AIS_TP_CD_NM\": \"행복주택(신혼희망)\", \"CNP_CD_NM\": \"경기도\", \"ALL_CNT\": \"117\", \"SPL_INF_TP_CD\": \"063\", \"AIS_TP_CD\": \"42\", \"PAN_DT\": \"20261216\", \"RNUM\": \"1\", \"CCR_CNNT_SYS_DS_CD\": \"03\", \"DTL_URL\": \"https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=2015122300021178&ccrCnntSysDsCd=03&uppAisTpCd=39&aisTpCd=42&mi=1026\", \"CLSG_DT\": \"2026.12.30\", \"UPP_AIS_TP_CD\": \"39\", \"PAN_NM\": \"과천주암 C2블록 신혼희망타운 행복주택"
+  }
+ ]
 }
