@@ -48,9 +48,14 @@ def build_url(key, lawd, ym, page):
     return ENDPOINT + "?" + urllib.parse.urlencode(params)
 
 
+DELAY = float(os.environ.get("COLLECT_DELAY", "0"))  # 요청 사이 쉬는 초 (국토부가 연달아 받으면 막아서)
+
+
 def fetch(url):
     last_err = None
     for attempt in range(1, MAX_RETRY + 1):
+        if DELAY:
+            time.sleep(DELAY)
         try:
             t0 = time.time()
             with urllib.request.urlopen(url, timeout=TIMEOUT_SEC) as res:
