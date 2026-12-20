@@ -1,32 +1,32 @@
 {
- "checked_at": "2026-12-19 10:28",
+ "checked_at": "2026-12-20 09:33",
  "ok": true,
  "problems": [],
  "warnings": [
   "매매: 오류 5건 — 다음 수집 때 다시 받습니다",
-  "분양권·입주권: 오류 12건 — 다음 수집 때 다시 받습니다",
+  "분양권·입주권: 오류 10건 — 다음 수집 때 다시 받습니다",
   "건축물대장: 오류 34건 — 다음 수집 때 다시 받습니다"
  ],
  "summary": {
   "trade": {
    "name": "trade",
-   "at": "2026-12-19 10:03",
+   "at": "2026-12-20 09:09",
    "done": 507,
    "skipped": 8704,
    "calls": 512,
    "errors": 5,
    "limit_hit": false,
-   "new": 1176,
+   "new": 38,
    "months": 36,
    "regions": 256
   },
   "silv": {
    "name": "silv",
-   "at": "2026-12-19 10:21",
-   "done": 500,
+   "at": "2026-12-20 09:25",
+   "done": 502,
    "skipped": 8704,
    "calls": 512,
-   "errors": 12,
+   "errors": 10,
    "limit_hit": false,
    "new": 0,
    "months": 36,
@@ -34,7 +34,7 @@
   },
   "rent": {
    "name": "rent",
-   "at": "2026-12-19 10:28",
+   "at": "2026-12-20 09:33",
    "done": 512,
    "skipped": 8704,
    "calls": 524,
@@ -69,14 +69,14 @@
   },
   "applyhome": {
    "name": "applyhome",
-   "at": "2026-12-19 10:07",
+   "at": "2026-12-20 09:12",
    "done": 2991,
    "pblanc": 2991,
    "models": 15245,
    "stat_rows": 1213,
    "errors": 0
   },
-  "latest_trade": 20261218,
+  "latest_trade": 20261219,
   "trade_missing_months": 0,
   "silv_missing_months": 0,
   "rent_missing_months": 0
