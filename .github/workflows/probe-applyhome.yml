@@ -1,0 +1,22 @@
+name: 청약홈 오늘 청약 화면 구조 확인 (수동)
+on:
+  workflow_dispatch:
+    inputs:
+      day: {description: "날짜 YYYYMMDD", default: ""}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import re, sys, datetime as dt
+          sys.path.insert(0, "scripts")
+          import check_applyhome as c
+          day = "${{ inputs.day }}" or (dt.datetime.utcnow() + dt.timedelta(hours=9)).strftime("%Y%m%d")
+          h = c.fetch(day)
+          print("parse:", c.parse(h))
+          for m in re.finditer(r"<strong>[^<]+</strong>|data-hmno=\"\d+\"|민간임대|대방", h):
+              s = max(0, m.start() - 150); print("…", re.sub(r"\s+", " ", h[s:m.end() + 250]), "\n")
+          PY
