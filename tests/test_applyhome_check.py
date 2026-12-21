@@ -14,4 +14,12 @@ assert ca.compare(off, good) == [], ca.compare(off, good)
 bad = [dict(x, st="청약 마감") if x["no"] == "2026000570" else x for x in good] + [it("2026000999", "청약 중")]
 p = ca.compare(off, bad)
 assert len(p) == 2 and "2026000570" in p[0] and "2026000999" in p[1], p
+# 2026.12.21 실제 화면: 공공지원민간임대는 번호 없이 이름만 있음, 조합원 취소분은 사이트가 일부러 싣지 않음
+h2 = """<li><strong>APT 1순위</strong><a data-hmno="2026000635">시흥</a></li>
+<li><strong>공공지원민간임대</strong> <a href="#" class="SelRentList"> <span>[부산]</span> 부경경마공원역 대방 디에트르 더리버(AP1BL) </a></li>"""
+o2 = ca.parse(h2)
+assert set(o2) == {"2026000635", "rent:부경경마공원역대방디에트르더리버AP1BL"}, o2
+ours = [it("2026850059", "청약 중", "민간임대", "부경경마공원역 대방 디에트르 더리버(AP1BL)")]
+assert ca.compare(o2, ours, {"2026000635": "시흥 은계 에피트(조합원 취소분)(2회차)"}) == []
+assert len(ca.compare(o2, ours)) == 1  # 이름 정보가 없으면 그대로 문제로 잡힘
 print("ok — 청약홈 대조")

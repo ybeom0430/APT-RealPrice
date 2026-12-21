@@ -20,17 +20,36 @@ ROOT = os.environ.get("APT_ROOT") or os.path.dirname(os.path.dirname(os.path.abs
 URL = "https://www.applyhome.co.kr/co/coa/selectSubscrptSchdulList.do?searchDate={}"
 SKIP_LABEL = ("오피스텔", "도시형", "생활숙박")
 SKIP_CH = {"LH"}
+# 사이트가 일부러 싣지 않는 공고 (build_site.build_apply 와 같은 규칙: 조합원 취소분·공가 등 남은 몇 세대 재공급)
+EXCLUDED_NAME = re.compile(r"공가|분양전환|취소분|자격상실|제명|재건축매입|보류지")
+RENT_KEY = "rent:"  # 공공지원민간임대는 청약홈 목록에 번호가 없고 이름만 있어 이름으로 맞춘다
+
+
+def norm(name):
+    return re.sub(r"[\s()（）\[\]·.,-]", "", name or "")
 
 
 def parse(html):
     """청약홈 목록 HTML → {주택관리번호: 구분 이름} (구분: 'APT 2순위', 'APT 잔여세대' 등)"""
     out, label = {}, ""
-    for m in re.finditer(r"<strong>([^<]+)</strong>|data-hmno=\"(\d+)\"", html):
+    for m in re.finditer(r"<strong>([^<]+)</strong>|data-hmno=\"(\d+)\"|class=\"SelRentList\"[^>]*>\s*(?:<span>[^<]*</span>)?([^<]+)<", html):
         if m.group(1):
             label = m.group(1).strip()
-        elif not any(k in label for k in SKIP_LABEL):
+        elif m.group(2) and not any(k in label for k in SKIP_LABEL):
             out[m.group(2)] = label
+        elif m.group(3) and norm(m.group(3)):
+            out[RENT_KEY + norm(m.group(3))] = label or "공공지원민간임대"
     return out
+
+
+def official_names():
+    """주택관리번호 → 공고 이름 (수집해 둔 청약홈 공고 목록에서)"""
+    path = os.path.join(ROOT, "data", "applyhome_pblanc.csv")
+    if not os.path.exists(path):
+        return {}
+    import csv
+    with open(path, encoding="utf-8") as f:
+        return {r["HOUSE_MANAGE_NO"]: r.get("HOUSE_NM", "") for r in csv.DictReader(f)}
 
 
 def fetch(day):
@@ -39,12 +58,17 @@ def fetch(day):
         return r.read().decode("utf-8", "replace")
 
 
-def compare(official, items):
-    ours = {x["no"].rstrip("r").split("-")[0]: x for x in items if x.get("st") == "청약 중" and x.get("ch") not in SKIP_CH}
-    by_no = {x["no"].rstrip("r").split("-")[0]: x for x in items}
+def key_of(x):
+    return RENT_KEY + norm(x["n"]) if x.get("ch") == "민간임대" else x["no"].rstrip("r").split("-")[0]
+
+
+def compare(official, items, names=None):
+    names = names or {}
+    ours = {key_of(x): x for x in items if x.get("st") == "청약 중" and x.get("ch") not in SKIP_CH}
+    by_no = {key_of(x): x for x in items}
     problems = []
     for no, label in sorted(official.items()):
-        if no in ours:
+        if no in ours or EXCLUDED_NAME.search(names.get(no, "")):
             continue
         x = by_no.get(no)
         problems.append(f"청약홈 오늘 접수({label}) {no} — 사이트: " + (f"'{x['st']}' {x['n']}" if x else "공고를 받지 못함"))
@@ -70,7 +94,8 @@ def main():
             official = None
             res.update(ok=True, note=f"청약홈에 접속하지 못해 대조를 못 했습니다: {str(e)[:120]}")
         if official is not None:
-            probs = compare(official, d["items"])
+            names = official_names()
+            probs = compare(official, d["items"], names)
             res.update(ok=not probs, official=len(official), problems=probs)
             # 앞으로 이틀 치 청약홈 일정에 있는데 아직 공고 자료를 못 받은 곳 → 미리 알림(문제로 치지는 않음: 공공데이터가 하루쯤 늦게 올라오기도 함)
             by_no = {x["no"].rstrip("r").split("-")[0] for x in d["items"]}
@@ -79,7 +104,7 @@ def main():
                 day = (dt.datetime.strptime(today, "%Y%m%d") + dt.timedelta(days=k)).strftime("%Y%m%d")
                 try:
                     for no, label in sorted(parse(fetch(day)).items()):
-                        if no not in by_no:
+                        if no not in by_no and not no.startswith(RENT_KEY) and not EXCLUDED_NAME.search(names.get(no, "")):
                             warn.append(f"{day} 청약홈 일정({label}) {no} — 아직 공고 자료 없음")
                 except Exception:
                     pass
