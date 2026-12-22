@@ -1,0 +1,33 @@
+name: 청약홈 공공데이터 응답 확인 (수동)
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+        run: |
+          python - <<'PY'
+          import json, sys, urllib.parse, urllib.request
+          sys.path.insert(0, "scripts")
+          import collect_trades as ct
+          key = ct.load_key()
+          for base, op in [("https://api.odcloud.kr/api/ApplyhomeInfoDetailSvc/v1/", "getAPTLttotPblancDetail"),
+                           ("https://api.odcloud.kr/api/ApplyhomeInfoDetailSvc/v1/", "getRemndrLttotPblancDetail"),
+                           ("https://api.odcloud.kr/api/ApplyhomeInfoCmpetRtSvc/v1/", "getAPTLttotPblancCmpet")]:
+              for k in (key, urllib.parse.unquote(key)):
+                  q = {"serviceKey": k, "page": "1", "perPage": "3"}
+                  try:
+                      with urllib.request.urlopen(base + op + "?" + urllib.parse.urlencode(q), timeout=30) as r:
+                          body = r.read().decode("utf-8", "replace")
+                      try:
+                          d = json.loads(body); print(op, "키", "그대로" if k == key else "풀어서", "→ totalCount", d.get("totalCount"), "currentCount", d.get("currentCount"), "keys", list(d)[:8], "첫 줄", json.dumps((d.get("data") or [None])[0], ensure_ascii=False)[:200])
+                      except Exception:
+                          print(op, "JSON 아님:", body[:300])
+                  except urllib.error.HTTPError as e:
+                      print(op, "HTTP", e.code, e.read().decode("utf-8", "replace")[:300])
+                  except Exception as e:
+                      print(op, "오류", str(e)[:200])
+          PY

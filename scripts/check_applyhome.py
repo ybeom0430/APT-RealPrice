@@ -68,9 +68,10 @@ def compare(official, items, names=None):
     by_no = {key_of(x): x for x in items}
     problems = []
     for no, label in sorted(official.items()):
-        if no in ours or EXCLUDED_NAME.search(names.get(no, "")):
-            continue
         x = by_no.get(no)
+        # LH 공고도 사이트가 '청약 중'이면 맞는 것 (SKIP_CH 는 반대 방향 대조에서만 뺀다)
+        if no in ours or (x and x.get("st") == "청약 중") or EXCLUDED_NAME.search(names.get(no, "")):
+            continue
         problems.append(f"청약홈 오늘 접수({label}) {no} — 사이트: " + (f"'{x['st']}' {x['n']}" if x else "공고를 받지 못함"))
     for no, x in sorted(ours.items()):
         if no not in official:
