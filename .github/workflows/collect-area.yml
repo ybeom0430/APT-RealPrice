@@ -22,24 +22,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240  # 수동 실행 때만 길게, 예약 실행은 위에서 55분
     steps:
-      - name: 절약 모드 (2026년 12월 예약 실행은 건너뜀, 1월부터 자동으로 원래대로)
-        id: lite
-        run: echo "on=$([ "${{ github.event_name }}" = "schedule" ] && [ "$(TZ=Asia/Seoul date +%Y%m)" = "202612" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-      - if: steps.lite.outputs.on != 'true'
-        uses: actions/checkout@v4
-      - if: steps.lite.outputs.on != 'true'
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - if: steps.lite.outputs.on != 'true'
-        env:
+      - env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
           BUDGET: ${{ github.event.inputs.budget || '9000' }}
           MINUTES: ${{ github.event_name == 'schedule' && '55' || '200' }}
         run: python scripts/collect_area.py --budget "$BUDGET" --minutes "$MINUTES"
-      - if: always() && steps.lite.outputs.on != 'true'
+      - if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/area.csv data/area_done.csv data/status
           git commit -m "평형 면적 수집 $(date -u +%Y-%m-%d)" || echo "바뀐 내용 없음"
-          git pull --rebase origin main && git push
+          git pull --rebase -X theirs origin main && git push

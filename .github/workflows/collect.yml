@@ -9,9 +9,13 @@ on:
   schedule:
     # 아침에 보는 사람이 많아 아침에 받는다(국토부가 밤사이·새벽에 올린 것까지). GitHub 예약은 늦게 시작하거나 빠지기도 해서
     # 여러 번 걸고, 그날 새 거래를 이미 받았으면 뒤의 예약은 바로 끝낸다.
-    - cron: "41 21 * * *"   # 매일 한국시간 아침 6시 41분
-    - cron: "37 22 * * *"   # 매일 한국시간 아침 7시 37분 (예비)
-    - cron: "11 1 * * *"    # 매일 한국시간 오전 10시 11분 (예비 2)
+    # 깃허브 예약은 늦어지거나 건너뛰기도 해서 아침 6~12시에 1시간마다 걸어 둔다. 오늘 이미 받았으면 바로 건너뜀.
+    - cron: "41 21 * * *"   # 한국시간 06:41
+    - cron: "37 22 * * *"   # 07:37
+    - cron: "29 23 * * *"   # 08:29
+    - cron: "17 0 * * *"    # 09:17
+    - cron: "11 1 * * *"    # 10:11
+    - cron: "23 2 * * *"    # 11:23
 
 permissions:
   contents: write
@@ -45,9 +49,6 @@ jobs:
               ok = False
           print("skip=" + ("true" if ok else "false"))
           PY
-      - name: 절약 모드 확인 (2026년 12월은 무료 Actions 시간이 거의 다 써서 실거래·청약만 받음, 1월 1일부터 자동으로 원래대로)
-        id: lite
-        run: echo "on=$([ "$(TZ=Asia/Seoul date +%Y%m)" = "202612" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: 실거래가 받기 (아파트 매매)
         timeout-minutes: 45  # 국토부 응답이 멈추면 몇 시간씩 묶이지 않도록 (평소 5~10분)
         if: steps.guard.outputs.skip != 'true'
@@ -74,7 +75,7 @@ jobs:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_lh.py
       - name: LH 새 공고 평면도 잘라 싣기 (팸플릿에서, 하루 최대 5건)
-        if: always() && steps.guard.outputs.skip != 'true' && steps.lite.outputs.on != 'true'
+        if: always() && steps.guard.outputs.skip != 'true'
         continue-on-error: true
         timeout-minutes: 15
         env:
@@ -111,20 +112,20 @@ jobs:
         run: python scripts/collect_all.py --kind rent --months ${{ github.event.inputs.months || '36' }} --budget 9000
       # ↓ 아래는 단지 정보 보강(오래 걸림). 끝나면 한 번 더 올린다.
       - name: 건축물대장 받기 (새 단지만)
-        if: always() && steps.guard.outputs.skip != 'true' && steps.lite.outputs.on != 'true'
+        if: always() && steps.guard.outputs.skip != 'true'
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_bld.py --budget 9000 --minutes 90
       - name: K-apt 단지정보 받기 (새 단지만)
-        if: always() && steps.guard.outputs.skip != 'true' && steps.lite.outputs.on != 'true'
+        if: always() && steps.guard.outputs.skip != 'true'
         env:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
         run: python scripts/collect_kapt.py --budget 4800
       - uses: actions/setup-java@v4
-        if: always() && steps.guard.outputs.skip != 'true' && steps.lite.outputs.on != 'true'
+        if: always() && steps.guard.outputs.skip != 'true'
         with: {distribution: temurin, java-version: "17"}
       - name: 주소 변동 받기 (새 단지 위치 자동 채우기)
-        if: always() && steps.guard.outputs.skip != 'true' && steps.lite.outputs.on != 'true'
+        if: always() && steps.guard.outputs.skip != 'true'
         continue-on-error: true
         env:
           JUSO_KEY: ${{ secrets.JUSO_KEY }}
@@ -137,8 +138,6 @@ jobs:
         id: check
         if: always() && steps.guard.outputs.skip != 'true'
         continue-on-error: true
-        env:
-          PAUSED: ${{ steps.lite.outputs.on == 'true' && 'bld,kapt' || '' }}
         run: python scripts/check_data.py
       - name: 데이터 정합성 점검 (원자료 ↔ 사이트 자료 대조)
         id: audit
