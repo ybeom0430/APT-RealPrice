@@ -1,9 +1,9 @@
 {
  "name": "trade",
- "at": "2026-12-22 10:12",
+ "at": "2026-12-22 10:27",
  "done": 0,
  "skipped": 0,
- "calls": 136,
+ "calls": 15,
  "errors": 256,
  "limit_hit": false,
  "new": 0,
