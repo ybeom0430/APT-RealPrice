@@ -128,11 +128,12 @@ def load_rents(code):
 
 
 def jeonse_ratio(sales, rents, t, asof):
-    """같은 평형의 전세 보증금 중간값 ÷ 매매 중간값 (%). 최근 6개월, 거래가 적으면 1년."""
+    """같은 평형의 전세 보증금 중간값 ÷ 매매 중간값 (%). 최근 6개월, 거래가 적으면 1년.
+    전세는 신규 계약만(갱신은 계약갱신청구권으로 5% 안에서 올린 값이 많아 시세보다 낮게 잡힘). 구분이 안 적힌 계약은 신규로 본다."""
     for days in (183, 365):
         cut = int((asof - dt.timedelta(days=days)).strftime("%Y%m%d"))
         s = [r[3] for r in sales if not r[4] and area_type(r[1]) == t and r[0] >= cut]
-        j = [r[3] for r in rents if r[4] == 0 and area_type(r[1]) == t and r[0] >= cut]
+        j = [r[3] for r in rents if r[4] == 0 and r[5] != 2 and area_type(r[1]) == t and r[0] >= cut]
         if len(s) >= 2 and len(j) >= 2:
             return math.floor(median(j) / median(s) * 100 + 0.5)  # 화면(자바스크립트 Math.round)과 같은 반올림
     return None
@@ -382,7 +383,7 @@ def summarize(seq, c, rows, cut3m, asof_n, rents=None, asof=None):
         if now and ago:
             out["g"] = math.floor((median(now) / median(ago) - 1) * 1000 + 0.5) / 10  # 화면과 같은 반올림
         if rents:
-            js = [r for r in rents if r[4] == 0 and area_type(r[1]) == rep]
+            js = [r for r in rents if r[4] == 0 and r[5] != 2 and area_type(r[1]) == rep]  # 최근 전세 = 신규 계약 기준
             if js:
                 out["jv"] = {"v": js[-1][3], "dt": js[-1][0]}
             jr = jeonse_ratio(rows, rents, rep, asof)
@@ -402,7 +403,7 @@ def find_entry(code, s, rows, rents, cut1y):
         tr = [r for r in rows if not r[4] and r[0] >= cut1y and lo <= r[1] < hi]
         if not tr:
             continue
-        js = [r[3] for r in (rents or []) if r[4] == 0 and r[0] >= cut1y and lo <= r[1] < hi]
+        js = [r[3] for r in (rents or []) if r[4] == 0 and r[5] != 2 and r[0] >= cut1y and lo <= r[1] < hi]  # 신규 전세만
         bs[k] = [median([r[3] for r in tr]), len(tr), round(median([r[3] / r[1] for r in tr]), 1),
                  median(js) if js else 0, len(js)]
     if not bs:
@@ -1475,7 +1476,7 @@ def write_sitemap(search, regions, asof_n, apply=None):
     from urllib.parse import quote
     base = "https://jipdojang.pages.dev"
     day = f"{str(asof_n)[:4]}-{str(asof_n)[4:6]}-{str(asof_n)[6:8]}" if asof_n else ""
-    urls = [("/", "1.0"), ("/map", "0.8"), ("/bunyang", "0.8"), ("/ipju", "0.8"), ("/find", "0.8"), ("/rank", "0.7"), ("/trend", "0.7")]
+    urls = [("/", "1.0"), ("/map", "0.8"), ("/bunyang", "0.8"), ("/ipju", "0.8"), ("/rank", "0.7"), ("/trend", "0.7")]
     urls += [(f"/m/s/{quote(sd)}", "0.6") for sd in dict.fromkeys(r["sido"] for r in regions)]
     urls += [(f"/m/{r['code']}", "0.6") for r in regions]
     urls += [(f"/a/{x['no']}", "0.6") for x in (apply or []) if re.fullmatch(r"[0-9A-Za-z_-]+", str(x.get("no") or ""))]
