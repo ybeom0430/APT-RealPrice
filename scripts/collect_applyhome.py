@@ -9,7 +9,7 @@
 사용: python scripts/collect_applyhome.py
 """
 import csv
-import json
+import json, time
 import re
 import os
 import sys
@@ -36,11 +36,23 @@ P_COLS = ["HOUSE_MANAGE_NO", "HOUSE_NM", "HSSPLY_ADRES", "SUBSCRPT_AREA_CODE_NM"
 M_COLS = ["HOUSE_MANAGE_NO", "HOUSE_TY", "SUPLY_AR", "SUPLY_HSHLDCO", "SPSPLY_HSHLDCO", "LTTOT_TOP_AMOUNT"]
 
 
+def get_page(op, base, page):
+    """한 쪽 받기. 청약홈 공공데이터가 가끔 빈 목록(0건)을 돌려줘서(2026.12.22 하루 중 몇 시간) 빈 응답이면 조금 쉬었다 다시 받는다."""
+    q = {"serviceKey": ct.load_key(), "page": str(page), "perPage": "1000"}
+    for i in range(4):
+        data = json.loads(ct.fetch(base + op + "?" + urllib.parse.urlencode(q)))
+        if data.get("data") or page > 1:
+            return data
+        if i < 3:
+            print(f"  {op} {page}쪽이 비어서 옴(전체 {data.get('totalCount')}건) — {20 * (i + 1)}초 뒤 다시", flush=True)
+            time.sleep(20 * (i + 1))
+    return data
+
+
 def fetch_all(op, base=BASE):
     rows, page = [], 1
     while True:
-        q = {"serviceKey": ct.load_key(), "page": str(page), "perPage": "1000"}
-        data = json.loads(ct.fetch(base + op + "?" + urllib.parse.urlencode(q)))
+        data = get_page(op, base, page)
         items = data.get("data") or []
         rows += items
         if not items or page * 1000 >= int(data.get("totalCount") or 0):
