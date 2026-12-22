@@ -1,5 +1,6 @@
 aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,deposit,monthlyRent,contractType,contractTerm,preDeposit,preMonthlyRent,useRRRight
 51230-21,2026,12,9,84,3,15000,0,,,,,
+51230-250,2026,12,1,72.3141,12,20000,0,신규,26.12~28.12,,,
 51230-23,2026,12,15,47.31,1,500,40,신규,26.12~28.12,,,
 51230-77,2026,12,18,26.34,4,247,5,신규,27.01~28.12,,,
 51230-75,2026,12,12,59.85,1,1000,55,신규,26.12~28.12,,,

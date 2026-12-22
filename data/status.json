@@ -1,34 +1,32 @@
 {
- "checked_at": "2026-12-22 12:29",
- "ok": false,
- "problems": [
-  "매매: 오류 256건 (처리 0건) — 오류 비율이 높습니다",
-  "분양권·입주권: 오류 256건 (처리 0건) — 오류 비율이 높습니다",
-  "전월세: 오류 256건 (처리 0건) — 오류 비율이 높습니다",
-  "건축물대장: 오류 261건 (처리 0건) — 오류 비율이 높습니다",
-  "K-apt: 마지막 수집이 2026-12-10 13:10 — 하루 넘게 수집이 돌지 않았습니다"
+ "checked_at": "2026-12-22 16:41",
+ "ok": true,
+ "problems": [],
+ "warnings": [
+  "매매: 오류 3건 — 다음 수집 때 다시 받습니다",
+  "분양권·입주권: 오류 5건 — 다음 수집 때 다시 받습니다",
+  "건축물대장: 오류 63건 — 다음 수집 때 다시 받습니다"
  ],
- "warnings": [],
  "summary": {
   "trade": {
    "name": "trade",
-   "at": "2026-12-22 10:27",
-   "done": 0,
-   "skipped": 0,
-   "calls": 15,
-   "errors": 256,
+   "at": "2026-12-22 12:39",
+   "done": 509,
+   "skipped": 8704,
+   "calls": 512,
+   "errors": 3,
    "limit_hit": false,
-   "new": 0,
+   "new": 2267,
    "months": 36,
    "regions": 256
   },
   "silv": {
    "name": "silv",
-   "at": "2026-12-22 10:49",
-   "done": 0,
-   "skipped": 0,
-   "calls": 15,
-   "errors": 256,
+   "at": "2026-12-22 12:48",
+   "done": 507,
+   "skipped": 8704,
+   "calls": 512,
+   "errors": 5,
    "limit_hit": false,
    "new": 0,
    "months": 36,
@@ -36,11 +34,11 @@
   },
   "rent": {
    "name": "rent",
-   "at": "2026-12-22 10:53",
-   "done": 0,
-   "skipped": 0,
-   "calls": 15,
-   "errors": 256,
+   "at": "2026-12-22 12:54",
+   "done": 512,
+   "skipped": 8704,
+   "calls": 525,
+   "errors": 0,
    "limit_hit": false,
    "new": 0,
    "months": 36,
@@ -48,26 +46,26 @@
   },
   "bld": {
    "name": "bld",
-   "at": "2026-12-22 12:23",
-   "done": 0,
-   "found": 0,
-   "missing": 0,
-   "errors": 261,
-   "calls": 261,
+   "at": "2026-12-22 14:24",
+   "done": 2114,
+   "found": 1959,
+   "missing": 155,
+   "errors": 63,
+   "calls": 3326,
    "limit_hit": false,
-   "remaining": 7537,
-   "total": 31417
+   "remaining": 5424,
+   "total": 33531
   },
   "kapt": {
    "name": "kapt",
-   "at": "2026-12-10 13:10",
-   "listed": 19749,
-   "done": 4461,
+   "at": "2026-12-22 16:41",
+   "listed": 22437,
+   "done": 2688,
    "errors": 0,
-   "calls": 4719,
+   "calls": 2944,
    "limit_hit": false,
    "remaining": 0,
-   "total": 19749
+   "total": 22437
   },
   "applyhome": {
    "name": "applyhome",
@@ -78,7 +76,7 @@
    "stat_rows": 1213,
    "errors": 0
   },
-  "latest_trade": 20261220,
+  "latest_trade": 20261221,
   "trade_missing_months": 0,
   "silv_missing_months": 0,
   "rent_missing_months": 0
