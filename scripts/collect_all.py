@@ -225,16 +225,28 @@ def main():
     mins = float(os.environ.get("COLLECT_MINUTES", "0"))  # 이 시간이 지나면 받은 데까지 저장하고 끝냄
     deadline = time.time() + mins * 60 if mins else None
 
+    # 국토부가 이 실행의 기계(IP)를 막으면 하나도 못 받으면서 시간만 쓴다 → 처음 N곳이 모두 실패하면 바로 끝내고
+    # 다음 예약 실행(다른 기계)에 넘긴다. 하나라도 받았으면 끝까지 간다.
+    probe = {"ok": 0, "fail": 0, "gave_up": False}
+    FAIL_FAST = int(os.environ.get("COLLECT_FAIL_FAST", "12"))
+
     def get(lawd, ym):  # 받기만 여러 줄에서 동시에, 파일 쓰기는 아래에서 한 줄로 차례대로
         if deadline and time.time() > deadline:
             return None, TimeoutError("정해진 시간이 지나 다음 실행으로 넘김")
+        if probe["gave_up"]:
+            return None, ConnectionError("국토부가 이 실행의 요청을 받아 주지 않아 다음 실행으로 넘김")
         try:
             t0 = time.time()
             r = fetch_month(key, lawd, ym, budget, svc)
+            probe["ok"] += 1
             if os.environ.get("COLLECT_TRACE"):
                 print(f"   {lawd} {ym} {time.time() - t0:.1f}초 {len(r) if r else 0}건", flush=True)
             return r, None
         except Exception as e:
+            probe["fail"] += 1
+            if FAIL_FAST and not probe["ok"] and probe["fail"] >= FAIL_FAST and not probe["gave_up"]:
+                probe["gave_up"] = True
+                print(f"처음 {probe['fail']}곳이 모두 실패 — 국토부가 이 실행을 막는 것 같아 그만두고 다음 실행에 넘김", flush=True)
             return None, e
 
     pool = ThreadPoolExecutor(WORKERS)
@@ -276,6 +288,8 @@ def main():
             save_complexes(cpath, store)
             done += 1
         if stopped:
+            break
+        if probe["gave_up"]:
             break
         if deadline and time.time() > deadline:
             print(f"정해진 {mins:.0f}분이 지나 여기까지 저장하고 끝냄 (남은 달은 다음 실행 때)", flush=True)

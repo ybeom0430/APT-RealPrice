@@ -48,7 +48,18 @@ def fetch_all(op, base=BASE):
         page += 1
 
 
+class Shrunk(Exception):
+    pass
+
+
 def write(path, cols, rows):
+    """새로 받은 자료가 기존 파일의 절반도 안 되면 쓰지 않는다 — 공공데이터가 잠깐 빈 목록을 돌려줘도
+    (2026.12.22 실제로 있었음) 청약 정보가 사이트에서 통째로 사라지지 않게. 공고는 쌓이기만 해서 정상이면 줄지 않는다."""
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            old = sum(1 for _ in f) - 1
+        if old >= 20 and len(rows) < old * 0.5:
+            raise Shrunk(f"{os.path.basename(path)}: 새로 받은 {len(rows)}줄이 기존 {old}줄의 절반도 안 돼 기존 파일을 그대로 둠")
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
@@ -136,7 +147,12 @@ def main():
             continue
         cols = sorted({k for r in rows for k in r})
         rows.sort(key=lambda r: (str(r.get("STAT_DE")), str(r.get("SUBSCRPT_AREA_CODE")), str(r.get("RESIDE_SECD", ""))))
-        write(os.path.join(DATA, "applyhome_stat", f"{nm}.csv"), cols, rows)
+        try:
+            write(os.path.join(DATA, "applyhome_stat", f"{nm}.csv"), cols, rows)
+        except Shrunk as e:
+            errors += 1
+            print("오류", e)
+            continue
         stat_n += len(rows)
     ct.write_status("applyhome", done=len(pb), pblanc=len(pb), models=len(md), stat_rows=stat_n, errors=errors)
     print(f"전국 분양 공고 {len(pb)}건, 주택형 {len(md)}건")

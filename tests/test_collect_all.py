@@ -25,6 +25,13 @@ assert len(cx)==1 and cx[0]["aptNm"]=="단지"+ca.month_list(1)[0]  # latest nam
 calls.clear(); os.environ["COLLECT_MINUTES"]="0.000001"; sys.argv=["x","--months","5","--budget","100"]; ca.main()
 assert len(calls)==0, calls
 del os.environ["COLLECT_MINUTES"]
+# 처음 여러 곳이 모두 실패하면 바로 그만둔다 (국토부가 막은 기계에서 시간 낭비 안 함)
+calls.clear(); os.environ["COLLECT_FAIL_FAST"]="3"
+def _bad(url):
+    q=urllib.parse.parse_qs(urllib.parse.urlparse(url).query); calls.append((q["LAWD_CD"][0],q["DEAL_YMD"][0])); raise ConnectionError("막힘")
+ct.fetch=_bad; sys.argv=["x","--months","5","--budget","100"]; ca.main()
+assert len(calls)==3, calls
+ct.fetch=fake; del os.environ["COLLECT_FAIL_FAST"]
 print("ALL PASS")
 
 # --- 새 신고 기록: 같은 달을 다시 받을 때 늘어난 거래만 daily 파일에 남는다
