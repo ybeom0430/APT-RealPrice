@@ -1,3 +1,4 @@
 aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,aptDong,cdealType,cdealDay,dealingGbn,rgstDate,slerGbn,buyerGbn
 11215-157,2026,12,3,49.14,5,30700,,,,중개거래,,개인,개인
-11215-3509,2026,12,11,15.63,3,14400,,,,중개거래,,개인,개인
+11215-3509,2026,12,11,15.63,3,14400,,,,중개거래,26.12.18,개인,개인
+11215-3509,2026,12,18,18.63,10,17700,,,,직거래,,개인,법인
