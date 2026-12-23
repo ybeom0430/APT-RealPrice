@@ -39,6 +39,15 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          for d in site/plan data/status/plan_review data/status/plan_pages; do [ -e "$d" ] && git add -A "$d"; done; true
+          git add -A site/plan || true
           git commit -m "LH 평면도 $(date -u +%Y-%m-%d)" || echo "없음"
           git pull --rebase origin main && git push
+      - if: always()  # 눈으로 확인할 모음 그림은 저장소 대신 여기서 2주 동안 받을 수 있다
+        uses: actions/upload-artifact@v4
+        with:
+          name: plan-review
+          path: |
+            data/status/plan_review
+            data/status/plan_pages
+          retention-days: 14
+          if-no-files-found: ignore

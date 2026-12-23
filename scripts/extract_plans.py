@@ -4,7 +4,7 @@ LH 팸플릿은 주택형마다 한 쪽에 평면도와 3D 평면도가 함께 �
   2) 쪽마다 '굵은 검은 벽선이 많은 큰 덩어리'가 2개 있는 쪽을 평면도 쪽으로 본다 (팸플릿마다 배치가 달라 위치로 자르지 않음)
   3) 두 덩어리 중 긴 가로 벽선이 있는 쪽을 평면, 없는 쪽을 3D로 잘라 site/plan/{공고ID}/{순서}.jpg, {순서}-2d.jpg 로 저장
   4) site/plan/index.json 에 {공고ID: {순서: [3D 있음, 2D 있음, 쪽]}} — 사이트는 주택형 수와 평면도 쪽 수가 같을 때만 순서대로 붙여 띄운다
-  5) 사람이 눈으로 확인할 수 있게 data/status/plan_review/{공고ID}.jpg 한 장짜리 모음을 남긴다
+  5) 사람이 눈으로 확인할 모음 그림을 data/status/plan_review/{공고ID}.jpg 로 만든다(저장소에는 올리지 않음, Actions 결과물로 받기)
 이미 처리한 공고는 건너뛴다 (팸플릿이 바뀌면 그 공고 폴더를 지우고 다시 돌리면 된다)."""
 import csv, datetime as dt, json, os, re, subprocess, sys, urllib.parse, urllib.request
 from PIL import Image, ImageDraw
