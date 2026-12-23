@@ -2685,7 +2685,7 @@ async function viewFind() {
 }
 async function viewFav() {
   document.title = "관심 단지·청약 · 집도장";
-  show(`<div class="pg-h"><h1>관심</h1><p class="sub">각각 ${FAV_MAX}곳까지, 이 기기에만 저장</p></div>
+  show(`<div class="pg-h"><h1>관심</h1><p class="sub">각각 ${FAV_MAX}곳까지, 이 기기에만 저장 · 새 거래는 최근 30일 신고분</p></div>
     <div class="fav2"><section class="card"><div class="card-h"><h2>관심 단지 <small class="lnk-s">${favs().length}/${FAV_MAX}</small></h2></div><div class="hmf" data-part="c"></div></section>
     <section class="card"><div class="card-h"><h2>관심 청약 <small class="lnk-s">${favAps().length}/${FAV_MAX}</small></h2><a class="lnk" href="/bunyang">청약 달력 ›</a></div><div class="hmf" data-part="a"></div></section></div>`);
   redrawFavs();
