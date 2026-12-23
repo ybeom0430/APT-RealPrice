@@ -58,7 +58,7 @@ export function complexPage(code, seq, list, regions) {
     c.jv ? `최근 전세 ${won(c.jv.v)}.` : "",
     c.hh ? `${(+c.hh).toLocaleString("ko-KR")}세대${c.y ? `, ${c.y}년 준공` : ""}.` : "",
     "국토교통부 신고 자료를 매일 갱신해요."].filter(Boolean).join(" ");
-  const near = list.filter(x => x.s !== seq && x.p).sort((a, b) => (b.c3 || 0) - (a.c3 || 0)).slice(0, 12);
+  const near = list.filter(x => x.s !== seq && x.p).sort((a, b) => (b.d === c.d) - (a.d === c.d) || (b.c3 || 0) - (a.c3 || 0)).slice(0, 12);  // 같은 동 먼저
   const body = `<div class="pv seo"><article>
 <p class="seo-path"><a href="/">집도장</a> › <a href="/m/s/${encodeURIComponent(r.sido)}">${esc(r.sido)}</a> › <a href="/m/${code}">${esc(where)}</a></p>
 <h1>${esc(c.n)} 실거래가</h1><p>${esc(loc)}</p>
@@ -69,18 +69,36 @@ ${near.length ? `<h2>${esc(where)} 다른 단지</h2><ul>${near.map(x => `<li><a
   return { rules: head({ title, desc, url, ld: crumbs([["집도장", "/"], [r.sido, `/m/s/${encodeURIComponent(r.sido)}`], [where, `/m/${code}`], [c.n, `/c/${code}/${encodeURIComponent(seq)}`]]) }), body };
 }
 
+/* 매매 거래가 없는 단지 화면 /k/번호 (임대 등): K-apt 기본정보. k = rentals.json 한 줄 */
+export function rentalPage(no, items, regions) {
+  const k = (items || []).find(x => x[0] === no);
+  if (!k) return null;
+  const [, name, code, , , hh, dn, , ym, bc, heat, , kind, addr] = k, r = regions.find(x => x.code === code), where = r ? fullName(r, regions) : "", url = `${BASE}/k/${no}`;
+  const rent = kind === "임대" || kind === "혼합", what = rent ? "임대 단지 정보" : "단지 정보";
+  const facts = [["주소", addr], ["구분", kind], ["세대수", hh ? `${(+hh).toLocaleString("ko-KR")}세대${dn ? ` · ${dn}개 동` : ""}` : ""], ["사용승인", ym ? `${String(ym).slice(0, 4)}.${String(ym).slice(4, 6)}` : ""], ["시공사", bc], ["난방", heat]].filter(f => f[1]);
+  const title = `${name} ${what} · ${where} · 집도장`;
+  const desc = `${name}(${addr || where}) ${what}.${hh ? ` ${(+hh).toLocaleString("ko-KR")}세대.` : ""}${ym ? ` ${String(ym).slice(0, 4)}년 준공.` : ""} 최근 3년 안에 신고된 매매 거래는 없어요.`;
+  const body = `<div class="pv seo"><article>
+<p class="seo-path"><a href="/">집도장</a>${r ? ` › <a href="/m/${code}">${esc(where)}</a>` : ""}</p>
+<h1>${esc(name)}</h1><dl>${facts.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>
+<p>자료: 공동주택관리정보시스템(K-apt)</p></article></div>`;
+  return { rules: head({ title, desc, url, ld: crumbs([["집도장", "/"], ...(r ? [[where, `/m/${code}`]] : []), [name, `/k/${no}`]]) }), body };
+}
+
 /* 시·군·구 화면: 거래 많은 단지 목록(링크) */
 export function regionPage(code, list, regions) {
   const r = regions.find(x => x.code === code);
   if (!r) return null;
   const where = fullName(r, regions), url = `${BASE}/m/${code}`;
   const top = list.filter(x => x.p).sort((a, b) => (b.c3 || 0) - (a.c3 || 0) || (b.hh || 0) - (a.hh || 0)).slice(0, 40);
+  const rest = list.filter(x => !top.includes(x)).sort((a, b) => (a.d || "").localeCompare(b.d || "", "ko") || a.n.localeCompare(b.n, "ko"));
   const title = `${where} 아파트 실거래가·시장 흐름 · 집도장`;
   const desc = `${where} 아파트 ${list.length.toLocaleString("ko-KR")}개 단지의 매매·전세 실거래가와 신고가, 1년 변동을 단지별로 봐요. 국토교통부 신고 자료를 매일 갱신해요.`;
   const body = `<div class="pv seo"><article>
 <p class="seo-path"><a href="/">집도장</a> › <a href="/m/s/${encodeURIComponent(r.sido)}">${esc(r.sido)}</a></p>
 <h1>${esc(where)} 아파트 실거래가</h1><p>${esc(desc)}</p>
 <h2>최근 거래가 많은 단지</h2><ul>${top.map(x => `<li><a href="/c/${code}/${encodeURIComponent(x.s)}">${esc(x.n)}</a>${x.d ? ` ${esc(x.d)}` : ""} · 최근 ${esc(won(x.p.v))} (전용 ${x.p.a}㎡)</li>`).join("")}</ul>
+${rest.length ? `<h2>다른 단지</h2><p>${rest.map(x => `<a href="/c/${code}/${encodeURIComponent(x.s)}">${esc(x.n)}</a>${x.d ? ` ${esc(x.d)}` : ""}`).join(", ")}</p>` : ""}
 </article></div>`;
   return { rules: head({ title, desc, url, ld: crumbs([["집도장", "/"], [r.sido, `/m/s/${encodeURIComponent(r.sido)}`], [where, `/m/${code}`]]) }), body };
 }
@@ -98,6 +116,19 @@ export function sidoPage(sd, regions) {
 <ul>${rs.map(x => `<li><a href="/m/${x.code}">${esc(fullName(x, regions))} 아파트 실거래가</a></li>`).join("")}</ul>
 </article></div>`;
   return { rules: head({ title, desc, url, ld: crumbs([["집도장", "/"], [sd, `/m/s/${encodeURIComponent(sd)}`]]) }), body };
+}
+
+/* 시·도마다 시·군·구 링크 한 줄씩 — 검색엔진이 홈에서 지역으로, 지역에서 단지로 따라갈 수 있게 */
+export function regionLinks(regions) {
+  const by = new Map();
+  regions.forEach(r => { if (!by.has(r.sido)) by.set(r.sido, []); by.get(r.sido).push(r); });
+  return [...by].map(([sd, rs]) => `<p><a href="/m/s/${encodeURIComponent(sd)}"><b>${esc(sd)}</b></a> ${rs.map(r => `<a href="/m/${r.code}">${esc(fullName(r, regions).replace(sd + " ", ""))}</a>`).join(" ")}</p>`).join("");
+}
+/* 홈: 제목·설명은 원래 것 그대로, 대표 주소와 지역 링크만 */
+export function homePage(regions) {
+  if (!regions || !regions.length) return null;
+  return { rules: [["head", el => el.append(`<link rel="canonical" href="${BASE}/">`, { html: true })]],
+    body: `<div class="seo"><h1>전국 아파트 실거래가</h1>${regionLinks(regions)}</div>` };
 }
 
 /* 청약 공고 화면: 일정·분양가·세대수·주택형 표 (data/a/{번호}.json) */
@@ -130,7 +161,9 @@ ${rows.length ? `<h2>주택형별 분양가</h2><ul>${rows.map(m => `<li>${esc(m
 /* Cloudflare 쪽: 원래 화면을 받아 위 내용을 끼워 넣는다 */
 async function getJSON(env, req, path) {
   const res = await env.ASSETS.fetch(new URL(path, req.url));
+  if (res.status === 404) return null;
   if (!res.ok) throw new Error(path + " " + res.status);
+  if ((res.headers.get("content-type") || "").includes("text/html")) return null;  // 없는 자료는 첫 화면이 대신 온다
   return res.json();
 }
 /* 메뉴 화면(/bunyang 청약, /ipju 입주, /find 단지 찾기): 제목·설명 + 지금 진행 중인 공고 이름 몇 개 (검색엔진이 화면 내용을 알 수 있게) */
@@ -143,18 +176,23 @@ export function menuPage(path, items, regions) {
       `<h1>청약 달력·일정</h1><p>지금 청약·계약 진행 중인 곳 ${now.length}곳</p>${li(now.filter(x => ["청약 예정", "청약 중"].includes(x.st)).concat(now.filter(x => !["청약 예정", "청약 중"].includes(x.st))))}`],
     "/ipju": ["입주 예정 아파트 · 집도장", "달을 골라 전국 입주 예정 아파트의 분양가·평당가·분양권 실거래와 동네 전세 흐름을 확인하세요.", "<h1>입주 예정 아파트</h1><p>모집공고에 적힌 입주 예정 달 기준</p>"],
     "/find": ["조건으로 단지 찾기 · 집도장", "예산(매매·전세)·평형·지역·준공 연도로 최근 1년 실거래 중간값에 맞는 아파트 단지를 찾고, 같은 동네 비슷한 연식 단지보다 싼지 비교하세요.", "<h1>조건으로 단지 찾기</h1><p>예산·평형·지역·준공으로 맞는 단지를 최근 1년 실거래 중간값 기준으로 보여드려요.</p>"],
+    "/map": ["아파트 실거래가 지도 · 집도장", "전국 아파트 매매·전세 실거래가와 평당가, 분양·임대 단지를 지도에서 한눈에 보세요. 면적·세대수·준공·가격으로 골라 볼 수 있어요.", `<h1>아파트 실거래가 지도</h1>${regionLinks(regions || [])}`],
+    "/rank": ["아파트값 순위 · 집도장", "같은 단지·같은 평형끼리 비교한 전국 시·도, 시·군·구 아파트값 상승률 순위를 주간·월간·분기·반기로 보세요.", `<h1>아파트값 순위</h1>${regionLinks(regions || [])}`],
+    "/trend": ["아파트 시장 흐름 · 집도장", "시·도와 시·군·구별 84㎡ 거래가 흐름, 거래량, 상승거래 비중을 월별로 보세요.", `<h1>아파트 시장 흐름</h1>${regionLinks(regions || [])}`],
   }[path];
   if (!P) return null;
   const [title, desc, body] = P;
   return { rules: head({ title, desc, url: BASE + path, ld: crumbs([["집도장", "/"], [title.split(" · ")[0], path]]) }), body: `<div class="seo">${body}</div>` };
 }
 
+export const NONE = Symbol("없는 주소");  // 이걸 돌려주면 화면은 그대로 두고 '없는 주소(404)'로 답한다
 export async function serve(ctx, build) {
   const page = await ctx.next();
   if (ctx.request.method !== "GET" || !(page.headers.get("content-type") || "").includes("text/html")) return page;
   let out;
   try { out = await build((p) => getJSON(ctx.env, ctx.request, p)); } catch (e) { out = null; }
-  const res = out ? (() => {
+  const none = out === NONE;
+  const res = out && !none ? (() => {
     let rw = new HTMLRewriter();
     for (const [sel, fn] of out.rules) rw = rw.on(sel, { element: fn });
     rw = rw.on("#pv", { element: el => el.setInnerContent(out.body, { html: true }) });
@@ -162,5 +200,5 @@ export async function serve(ctx, build) {
   })() : page;
   const h = new Headers(res.headers);
   h.set("X-Robots-Tag", "noai, noimageai");  // _headers 파일은 이 경로에 안 붙어서 여기서 직접
-  return new Response(res.body, { status: res.status, headers: h });
+  return new Response(res.body, { status: none ? 404 : res.status, headers: h });
 }

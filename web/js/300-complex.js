@@ -6,7 +6,7 @@ async function viewComplex(code, seq, wantType, kind) {
   const rents = (one && one[1]) || [];
   const c = isS ? sdata.list.find(x => x.s === seq) : list.find(x => x.s === seq);
   const rows = isS ? sdata.rows[seq] : one && one[0];
-  if (!c || !rows) return show(`<div class="msg">단지를 찾지 못했습니다. <a href="/" style="color:var(--teal-dk);font-weight:700">처음으로</a></div>`);
+  if (!c || !rows) return noIndex(), show(`<div class="msg">단지를 찾지 못했습니다. <a href="/" style="color:var(--teal-dk);font-weight:700">처음으로</a></div>`);
   document.title = `${c.n} 실거래가 · ${reg.name} · 집도장`;
   if (!isS) rcxAdd({ g: code, s: seq, n: cleanN(c.n), d: c.d || "", v: c.p ? c.p.v : 0, a: c.p ? c.p.a : 0 });
   const types = c.t.length ? c.t : [...new Set(rows.map(r => typeOf(r[1])))].sort((a, b) => a - b);

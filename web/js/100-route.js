@@ -72,7 +72,9 @@ function setCanon() {
   if (!c) { c = document.createElement("link"); c.rel = "canonical"; document.head.appendChild(c); }
   const p = location.pathname.replace(/^(\/c\/[^/]+\/[^/]+)\/.*$/, "$1");
   c.href = "https://jipdojang.pages.dev" + p;
+  document.querySelector("#noidx")?.remove();
 }
+const noIndex = () => { if (!$("#noidx")) document.head.insertAdjacentHTML("beforeend", `<meta id="noidx" name="robots" content="noindex">`); };  // 없는 주소는 검색에 넣지 않게
 function route() {
   clearObs(); listRerender = null; setCanon();
   { const n0 = showN; clearTimeout(route.sk); route.sk = setTimeout(() => { if (showN === n0) pv.innerHTML = `<div class="pv">${SKEL}</div>`; }, 180); }  // 자료 받는 동안 빈 화면 대신 뼈대
@@ -113,7 +115,7 @@ function route() {
 addEventListener("popstate", route);
 addEventListener("hashchange", () => { if (location.hash.startsWith("#/")) { history.replaceState(null, "", toPath(location.hash)); route(); } });  // 옛 #/ 주소 링크를 눌러도
 function viewNotFound() {
-  document.title = "페이지를 찾을 수 없어요 · 집도장";
+  document.title = "페이지를 찾을 수 없어요 · 집도장"; noIndex();
   show(`<div class="nf"><span class="mark nf-m">집</span><h1>페이지를 찾을 수 없어요</h1><p>주소가 바뀌었거나 없어진 페이지예요.<br>단지 이름으로 다시 찾아보세요.</p>
     <div class="nf-b"><a class="btn" href="/">홈으로</a><a class="btn ghost" href="/map">지도에서 찾기</a></div></div>`);
 }

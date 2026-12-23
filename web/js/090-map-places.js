@@ -3,7 +3,7 @@ async function viewRental(code) {
   show(`${SKEL}`);
   await fullRentals();
   const k = rentals.find(r => r[0] === code);
-  if (!k) { show(`<div class="msg">단지 정보를 찾을 수 없어요. <a href="/map">지도로</a></div>`); return; }
+  if (!k) { noIndex(); show(`<div class="msg">단지 정보를 찾을 수 없어요. <a href="/map">지도로</a></div>`); return; }
   const reg = byCode[k[2]], ym = k[8], rk = isRentK(k), soon = ym && +ym > +String(meta.asof).slice(0, 6);
   if (mode === "bun" || (!rk && mode === "rent")) setMode("deal");  // 보던 탭(실거래/임대)은 그대로
   document.title = `${k[1]} · ${rk ? "임대 단지" : "단지 정보"} · 집도장`;
