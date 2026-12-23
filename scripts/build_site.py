@@ -687,6 +687,15 @@ def fav_news(items, keep_days=30):
     return out
 
 
+def map_boxes(cx, rentals):
+    """시·군·구 → [남, 서, 북, 동] 위경도 범위"""
+    out = {}
+    for la, lo, g in [(c[0], c[1], c[3]) for c in cx] + [(r[3], r[4], r[2]) for r in rentals]:
+        b = out.setdefault(g, [la, lo, la, lo])
+        out[g] = [min(b[0], la), min(b[1], lo), max(b[2], la), max(b[3], lo)]
+    return out
+
+
 SHARD_BYTES = 90_000  # 조각 하나의 목표 크기(압축 전). 압축하면 20KB 안팎
 
 
@@ -1455,12 +1464,6 @@ def main():
     for sd, L in find_by.items():
         L.sort(key=lambda e: -sum(b[1] for b in e[9].values()))
         dump(os.path.join(OUT, "find", f"{sd}.json"), {"asof": asof_n, "b": [[k, lo, hi] for k, lo, hi in FIND_B], "list": L})
-    dump(os.path.join(OUT, "map.json"), {
-        "cols": ["lat", "lng", "name", "region", "seq", "price", "area", "chg1y", "hh", "dong", "year", "newhigh", "sale", "leader", "jeonse", "jratio"],
-        "cx": map_cx,
-        "rg": {k: agg(v) for k, v in by_r.items()},
-        "sd": {k: agg(v) for k, v in by_s.items()},  # 전국을 한눈에 볼 때(지도 많이 줄였을 때) 시·도 하나씩
-        "dg": [[k[0], k[1]] + agg(v) for k, v in by_d.items() if len(v) >= 2]})
     dongs = {code: {c.get("umdNm", "").split()[-1] for c in per_region[code][0].values() if c.get("umdNm")} for code in per_region}
     apply = build_apply(regions, dongs, asof_today())
     link_silv(apply, silv_by, asof)
@@ -1486,7 +1489,25 @@ def main():
             with open(os.path.join(bsrc, fn), "rb") as fi, open(os.path.join(bdst, fn), "wb") as fo:
                 fo.write(fi.read())
     rentals = build_rentals(regions, map_cx)
-    dump(os.path.join(OUT, "rentals.json"), {"cols": ["kaptCode", "name", "region", "lat", "lng", "hh", "dong", "topFlr", "useYm", "bcompany", "heat", "hall", "sale", "road"], "items": rentals})
+    dump(os.path.join(OUT, "map.json"), {
+        "cols": ["lat", "lng", "name", "region", "seq", "price", "area", "chg1y", "hh", "dong", "year", "newhigh", "sale", "leader", "jeonse", "jratio"],
+        "bb": map_boxes(map_cx, rentals),  # 시·군·구 → 단지가 있는 범위 (화면에 걸치는 곳만 data/mc 를 받음)
+        "rg": {k: agg(v) for k, v in by_r.items()},
+        "sd": {k: agg(v) for k, v in by_s.items()},  # 전국을 한눈에 볼 때(지도 많이 줄였을 때) 시·도 하나씩
+        "dg": [[k[0], k[1]] + agg(v) for k, v in by_d.items() if len(v) >= 2]})
+    # 지도 가까이 볼 때만 쓰는 자료: 시·군·구마다 실거래 단지 cx · 거래 없는 단지 rt · 입주 전 분양 ap
+    ym_now = asof_today().strftime("%Y%m")
+    rt_by, ap_by = defaultdict(list), defaultdict(list)
+    for r in rentals:
+        rt_by[r[2]].append(r)
+    for x in apply:  # 진행 중인 공고는 apply-now.json 에 있으므로 여기엔 '분양 완료·입주 전'만
+        if x.get("st") == "분양 완료" and (x.get("mv") or "") >= ym_now:
+            ap_by[x.get("g")].append(x)
+    for reg in regions:
+        c = reg["code"]
+        dump(os.path.join(OUT, "mc", f"{c}.json"), {"cx": by_r.get(c, []), "rt": rt_by[c], "ap": ap_by[c]})
+    dump(os.path.join(OUT, "rentals.json"), {"cols": ["kaptCode", "name", "region", "lat", "lng", "hh", "dong", "topFlr", "useYm", "bcompany", "heat", "hall", "sale", "road"], "items": rentals,
+                                                 "cx": [c for c in map_cx if c[12]]})  # cx: 실거래도 있는 임대·혼합 단지 (임대 탭)
     search += [[f"k{r[0]}", r[1], r[12], r[2]] for r in rentals]  # 검색에서도 찾게 (k로 시작 = 거래 없는 단지, 3번째 = 임대/혼합/분양)
     print(f"지도용 거래 없는 단지 {len(rentals)}곳 (임대·혼합 {sum(1 for r in rentals if r[12] in ("임대", "혼합"))})")
     dump(os.path.join(OUT, "search.json"), search)

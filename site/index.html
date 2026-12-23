@@ -1375,8 +1375,7 @@ function initMap() {
     map.setMaxLevel(12);
     addEventListener("resize", () => map && map.relayout());
     $(".mapnote").remove();
-    getJSON("data/rentals.json").then(d => { rentals = d.items || []; drawMap(); }).catch(() => {});
-    getJSON("data/map.json").then(d => { mapData = d; mapReadyRes(); kakao.maps.event.addListener(map, "idle", drawMap); kakao.maps.event.addListener(map, "dragend", () => setTimeout(followMap, 50)); drawMap(); if (pendingFocus) focusMap(...pendingFocus); else if (pendingApply) focusApply(pendingApply); else if (pendingPan) { panTo(...pendingPan); pendingPan = null; } else if (here().startsWith("#/map/r/")) route(); }).catch(() => {});
+    getJSON("data/map.json").then(d => { mapData = { ...d, cx: [], rx: [] }; mapReadyRes(); kakao.maps.event.addListener(map, "idle", drawMap); kakao.maps.event.addListener(map, "dragend", () => setTimeout(followMap, 50)); drawMap(); if (pendingFocus) focusMap(...pendingFocus); else if (pendingApply) focusApply(pendingApply); else if (pendingPan) { panTo(...pendingPan); pendingPan = null; } else if (here().startsWith("#/map/r/")) route(); }).catch(() => {});
   } } catch (e) { mapFail(); } }, mapFail);
 }
 function mapFail() {
@@ -1398,6 +1397,20 @@ function heatOf(kind, p) {
     heat[pk] = { rg: q(Object.values(mapData.rg).map(x => x[3 + j])), dg: q(mapData.dg.map(x => x[5 + j])) }; }
   if (!p) return 0; const t = heat[pk][kind]; let i = 0; while (i < 4 && p > t[i]) i++; return i;  // 0·1단계는 밝아서 글자를 먹색으로
 }
+/* 단지 자료는 가까이 볼 때, 화면에 걸치는 시·군·구 것만 받는다 (data/mc/시군구.json: cx 실거래 단지 · rt 거래 없는 단지 · ap 입주 전 분양) */
+const mcGot = {}, mcWait = {};  // 시·군·구 → 받은 자료 / 받는 중인 약속
+const mcIn = (s, w, n, e) => Object.entries(mapData.bb).filter(([, b]) => b[0] <= n && b[2] >= s && b[1] <= e && b[3] >= w).map(([k]) => k);
+const mcLoad = c => mcWait[c] ||= getJSON(`data/mc/${c}.json`).then(d => { mcGot[c] = d; addAp(d.ap);
+  // 받은 순서와 상관없이 늘 같은 차례로 (겹칠 때 어느 단지를 먼저 보일지가 달라지지 않게)
+  const G = regions.map(r => mcGot[r.code]).filter(Boolean);
+  mapData.cx = G.flatMap(x => x.cx); if (!rentFull) rentals = G.flatMap(x => x.rt);
+}).catch(() => {}).finally(() => { delete mcWait[c]; });
+async function needMc(codes) {  // 다 받을 때까지 기다린다(이미 받는 중인 것도). 새로 받은 게 있으면 true
+  const L = codes.filter(c => mapData.bb[c] && !mcGot[c]); if (!L.length) return false;
+  await Promise.all(L.map(mcLoad)); return L.some(c => mcGot[c]);
+}
+let rentFull = null;  // 임대 탭·임대 단지 화면은 전국 임대 목록이 필요하다
+const fullRentals = () => rentFull || (rentFull = getJSON("data/rentals.json").then(d => { rentals = d.items || []; if (mapData) mapData.rx = d.cx || []; else mapReady.then(() => { mapData.rx = d.cx || []; }); }).catch(() => { rentFull = null; }));
 function drawMap() {
   if (!map || !mapData) return;
   mapOv.forEach(o => o.setMap(null)); mapOv = [];
@@ -1407,7 +1420,9 @@ function drawMap() {
   const bun = mode === "bun", rentM = mode === "rent", tradeOff = bun || rentM;  // 분양·임대 탭에선 매매 표시 없음
   const heatTag = (name, p, n, la, lo, kind, go, extra) => { const i = heatOf(kind, p);
     const el = mapTag(`<b>${esc(name)}</b><span>${p ? (pk === "p" ? ppaS(p) : short(p)) : n + "곳"}</span>`, la, lo, go, `${kind} ${i <= 1 ? "lt" : ""} ${extra || ""}`); el.style.background = HEAT[i]; el.style.setProperty("--tip", HEAT[i]); };
-  if (bun && !apTodo) setTimeout(locateApply, 0);
+  if (bun && !apFull) setTimeout(locateApply, 0);
+  if (rentM && !rentFull) fullRentals().then(() => { if (rentFull) drawMap(); });
+  if (!tradeOff && (lv < 7 || (scope && scope.dong))) needMc([...new Set([...(lv < 7 ? mcIn(sw.getLat() - .02, sw.getLng() - .025, ne.getLat() + .02, ne.getLng() + .025) : []), ...(scope && scope.dong ? [scope.code] : [])])]).then(ok => { if (ok) drawMap(); });
   // 넓게 볼 때(레벨 11 이상)는 시·도 하나씩 → 10 이하로 확대해야 시·군·구 (전국 같은 기준)
   const sdWide = () => lv >= 11;
   if (lv >= 11 && !tradeOff && mapData.sd) {
@@ -1417,7 +1432,7 @@ function drawMap() {
   if (lv >= 12 && !tradeOff && mapData.sd) {
   } else if (lv >= 9) {
     const cnt = {}; if (bun && applyData) applyData.forEach(x => { if (apSub(x) && !x.rent && isLead(x)) cnt[x.g] = (cnt[x.g] || 0) + 1; });
-    if (rentM) { rentals.forEach(k => { if (isRentK(k)) cnt[k[2]] = (cnt[k[2]] || 0) + 1; }); mapData.cx.forEach(c => { if (c[12]) cnt[c[3]] = (cnt[c[3]] || 0) + 1; }); }
+    if (rentM) { rentals.forEach(k => { if (isRentK(k)) cnt[k[2]] = (cnt[k[2]] || 0) + 1; }); mapData.rx.forEach(c => { if (c[12]) cnt[c[3]] = (cnt[c[3]] || 0) + 1; }); }
     const roomR = roomer(lv);  // 겹치면 단지 많은 곳만 남긴다 (지방 군·광역시 구가 촘촘히 겹치지 않게)
     Object.entries(mapData.rg).sort((a, b) => b[1][2] - a[1][2]).forEach(([code, [la, lo, n, p0, j0, q0]]) => { const r = byCode[code], p = pk === "j" ? j0 : pk === "p" ? q0 : p0; if (!r || !inB(la, lo)) return;
       if (!tradeOff && sdWide(r.sido)) return;
@@ -1455,7 +1470,7 @@ function drawMap() {
     if (!isRentK(k)) return;  // 거래 없는 분양 단지는 아래 실거래 표시에서
     mapTag(`<span class="sd">${k[12] === "혼합" ? "임대·분양" : "임대"}</span><b>${esc(k[1])}</b><span class="sp">${k[5] ? k[5].toLocaleString() + "세대" : ""}${y ? ` · ${y}년` : ""}</span>`, k[3], k[4],
       () => { nav(`#/k/${k[0]}`); }, `sub rentk ${k[0] === rentFocus ? "on" : ""}`); });
-  if (rentM && lv <= 8) mapData.cx.forEach(c => {  // 실거래도 있는 임대·혼합 단지(분양분 매매 + 임대분)
+  if (rentM && lv <= 8) mapData.rx.forEach(c => {  // 실거래도 있는 임대·혼합 단지(분양분 매매 + 임대분)
     if (!c[12] || !inB(c[0], c[1]) || (scope && scope.dong && (c[3] !== scope.code || c[9] !== scope.dong)) || !mfOk(c[6], c[8], c[10])) return;
     mapTag(`<span class="sd">${c[12] === "혼합" ? "임대·분양" : "임대"}</span><b>${esc(c[2])}</b><span class="sp">${c[8] ? c[8].toLocaleString() + "세대" : ""}${c[10] ? ` · ${c[10]}년` : ""}</span>`, c[0], c[1],
       () => { keepRent = true; nav(`#/c/${c[3]}/${encodeURIComponent(c[4])}`); }, `sub rentk ${c[4] === focusSeq ? "on" : ""}`); });
@@ -1505,12 +1520,12 @@ function drawPill(lv) {
   const c = map.getCenter(), la = c.getLat(), lo = c.getLng();
   let txt = "", go = "";
   if (scope && scope.dong) { const n = mapData.cx.filter(x => x[3] === scope.code && x[9] === scope.dong && cxOk(x)).length;
-    txt = `${esc(scope.dong)} · 단지 ${n}곳<small>목록 보기 ›</small>`; go = "list"; }
+    txt = `${esc(scope.dong)}${mcGot[scope.code] ? ` · 단지 ${n}곳` : ""}<small>목록 보기 ›</small>`; go = "list"; }
   else if (lv >= 7) { let best = null, bd = 1e9; Object.entries(mapData.rg).forEach(([k, v]) => { const d = km(la, lo, v[0], v[1]); if (d < bd) { bd = d; best = k; } });
     if (best && byCode[best]) { txt = `${esc(byCode[best].name)} · 단지 ${mapData.rg[best][2].toLocaleString()}곳<small>비교 ›</small>`; go = `#/map/r/${best}`; } }
   else { let best = null, bd = 1e9; mapData.dg.forEach(v => { const d = km(la, lo, v[2], v[3]); if (d < bd) { bd = d; best = v; } });
     if (best && bd < 3) { const n = mapData.cx.filter(x => x[3] === best[0] && x[9] === best[1] && cxOk(x)).length;
-      txt = `${esc(best[1])} · 단지 ${n}곳<small>비교 ›</small>`; go = `#/map/r/${best[0]}/${encodeURIComponent(best[1])}`; } }
+      txt = `${esc(best[1])}${mcGot[best[0]] ? ` · 단지 ${n}곳` : ""}<small>비교 ›</small>`; go = `#/map/r/${best[0]}/${encodeURIComponent(best[1])}`; } }
   if (!txt) { el.style.display = "none"; return; }
   el.innerHTML = txt; el.style.display = "block";
   el.onclick = () => { if (go === "list") { if (mobile()) setSnap("full"); else panel.scrollTo({ top: 0, behavior: "smooth" }); } else nav(go); };
@@ -1518,7 +1533,10 @@ function drawPill(lv) {
 /* 분양 단지 위치: 아직 도로명주소·실거래가 없어서 저장된 좌표가 없다.
    화면을 열 때마다 카카오 지도 검색으로 위치를 찾아 표시만 한다(좌표를 저장하지 않음).
    1) 공고 주소에 번지가 있으면 그 지번 주소로 2) 없으면 단지명으로 검색, 해당 시·군·구 중심에서 8km 안의 결과만 인정 */
-let apMarks = [], apTodo = null, apBusy = false, apFocus = "", placePin = null;
+/* 지도에 쓸 분양 공고: 진행 중인 것(apply-now)은 전국, 입주 전인 것은 본 시·군·구만(data/mc). 청약 탭·임대 탭은 전체 목록 */
+let apPool = [], apNow = false, apFull = false; const apSeen = new Set();
+function addAp(L) { L.forEach(x => { if (apSeen.has(x.no)) return; apSeen.add(x.no); apPool.push(x); if (apLive(x)) apTodo.push(x); }); }
+let apMarks = [], apTodo = [], apBusy = false, apFocus = "", placePin = null;
 const apSub = x => x.st === "청약 예정" || x.st === "청약 중";  // 지도에 띄우는 분양: 청약을 앞두었거나 접수 중
 const subTag = x => { const t0 = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), d = x.sp || x.rb;
   const R = x.rent ? "임대 " : x.rm ? "무순위 " : "";
@@ -1554,8 +1572,9 @@ async function apLocate(x) {  // 1) 공고 주소의 지번  2) 단지명 검색
 }
 async function locateApply() {  // 지도에 보이는 시·군·구의 분양 단지만, 필요할 때 위치를 찾는다
   if (!(window.kakao && kakao.maps.services && mapData) || apBusy) return;
-  if (!apTodo) { const ap = await loadApply();
-    apTodo = ap.filter(apLive); if (mode === "bun") drawMap(); }
+  if (mode !== "deal" ? !apFull : !apNow) {
+    if (mode !== "deal") { addAp(await loadApply()); apFull = apNow = true; drawMap(); } else { apNow = true; addAp(await loadApplyNow()); }
+  }
   if (map.getLevel() > 8) return;
   const b = map.getBounds(), sw = b.getSouthWest(), ne = b.getNorthEast(), pad = 0.08;
   const want = apTodo.filter(x => { const c = mapData.rg[x.g]; return c && c[0] > sw.getLat() - pad && c[0] < ne.getLat() + pad && c[1] > sw.getLng() - pad && c[1] < ne.getLng() + pad; });
@@ -1590,7 +1609,7 @@ function focusMap(lat, lng, seq) {
 /* 임대 단지(매매 거래 없음): K-apt 기본정보 */
 async function viewRental(code) {
   show(`${SKEL}`);
-  if (!rentals.length) { try { rentals = (await getJSON("data/rentals.json")).items || []; } catch (e) {} }
+  await fullRentals();
   const k = rentals.find(r => r[0] === code);
   if (!k) { show(`<div class="msg">단지 정보를 찾을 수 없어요. <a href="/map">지도로</a></div>`); return; }
   const reg = byCode[k[2]], ym = k[8], rk = isRentK(k), soon = ym && +ym > +String(meta.asof).slice(0, 6);
@@ -1616,6 +1635,7 @@ async function viewPlace(la, lo, name) {
   await mapReady; await loadApply();
   placePin = [la, lo, name]; apFocus = ""; focusSeq = "";
   map.setLevel(5); map.setCenter(new kakao.maps.LatLng(la, lo)); drawMap();
+  await needMc(mcIn(la - .01, lo - .013, la + .01, lo + .013));  // 반경 1km에 걸치는 시·군·구
   const cx = mapData.cx.map(c => [km(la, lo, c[0], c[1]), c]).filter(([d]) => d <= 1).sort((a, b) => a[0] - b[0]);
   // 분양: 가까운 시·군·구의 단지만 위치를 찾아 2km 안을 보여준다
   const cand = applyData.filter(x => apLive(x) && mapData.rg[x.g] && km(la, lo, ...mapData.rg[x.g].slice(0, 2)) < 15);
@@ -1690,7 +1710,7 @@ document.querySelectorAll(".mzoom button").forEach(b => b.onclick = () => { if (
 $("#pfold").onclick = () => { const f = document.body.classList.toggle("folded"); $("#pfold").textContent = f ? "›" : "‹"; $("#pfold").title = f ? "목록 펼치기" : "목록 접기";
   setTimeout(() => { if (map) { const c = map.getCenter(); map.relayout(); map.setCenter(c); } }, 260); };
 $("#mtool").querySelector("button[data-b]").onclick = e => { bndOn = !bndOn; e.currentTarget.classList.toggle("on", bndOn); shapes.forEach(g => g.setMap(bndOn ? map : null)); };
-/* 지도(카카오 지도·map.json 약 750KB)는 지도 화면을 처음 열 때 불러온다 — 홈·분양 목록은 지도 없이 가볍게 */
+/* 지도(카카오 지도·지역 요약 map.json 약 60KB)는 지도 화면을 처음 열 때 불러온다 — 홈·분양 목록은 지도 없이 가볍게 */
 let mapStarted = false;
 const startMap = () => { if (!mapStarted) { mapStarted = true; initMap(); } };
 function setLayout(tab, wide) {
@@ -1851,7 +1871,7 @@ const priceRange = m => { const ps = m.map(x => x.p).filter(Boolean); if (!ps.le
 const crText = (c, lo = "1순위 미달") => c == null ? "" : c < 1 ? lo : `${c >= 100 ? Math.round(c) : c.toFixed(c >= 10 ? 1 : 2)} : 1`;
 const rateTxt = r => !r || r === "-" ? "-" : /△/.test(r) ? `미달 ${r.replace(/[^\d]/g, "")}` : `${(+r) >= 100 ? Math.round(+r) : (+r).toFixed(2)} : 1`;
 /* 한 단지를 공급 방식별로 나눠 낸 공고(공공분양+지분적립형, 국민+민영 등)는 grp로 묶여 온다 → 목록·지도에선 한 줄·한 표시로 */
-const apGroup = x => x.grp && applyData ? applyData.filter(y => y.grp === x.grp).sort((a, b) => (b.no === b.grp) - (a.no === a.grp) || b.pb.localeCompare(a.pb)) : [x];
+const apGroup = x => x.grp ? (applyData || apPool).filter(y => y.grp === x.grp).sort((a, b) => (b.no === b.grp) - (a.no === a.grp) || b.pb.localeCompare(a.pb)) : [x];
 const apSame = x => { const g = apGroup(x), b = g.find(isLead) || x; return g.filter(y => y.pb === b.pb); };  // 같은 날 낸 공고만(세대·분양가 합산용 — 사전청약·추가모집은 같은 집이라 더하면 안 됨)
 const isLead = x => !x.grp || x.grp === x.no;
 function groupRows(L) {

@@ -158,6 +158,7 @@ def main():
             if polys:
                 bnd[os.path.basename(p)[:5]] = prep(unary_union(polys).buffer(0.011))  # 약 1km 여유
         m = jload(os.path.join(OUT, "map.json"))
+        m["cx"] = [c for p in sorted(glob.glob(os.path.join(OUT, "mc", "*.json"))) for c in jload(p)["cx"]]
         ci = {c: i for i, c in enumerate(m["cols"])}
         out, checked = [], 0
         twice = [s for s, n in Counter(c[ci["seq"]] for c in m["cx"]).items() if n > 1]
