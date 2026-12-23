@@ -670,6 +670,23 @@ def add_hh(items, hh_by):
     return items
 
 
+def fav_news(items, keep_days=30):
+    """관심 단지 '새 거래'용: 최근 keep_days일(달력 기준) 새로 신고된 정상 거래를 시·군·구 → 단지로 묶는다.
+    한 줄 = [신고일, 계약일, 전용면적, 층, 금액, 신고가, 이전 최고가, 직거래] (늦게 신고된 것부터)"""
+    if not items:
+        return {}
+    last = dt.date.fromisoformat(max(x["k"] for x in items))
+    cut = (last - dt.timedelta(days=keep_days)).isoformat()
+    out = defaultdict(lambda: defaultdict(list))
+    for x in items:
+        if x["k"] > cut and not x["x"]:
+            out[x["g"]][x["s"]].append([x["k"], x["dt"], x["a"], x["f"], x["v"], x["h"], x.get("pv", 0), x.get("d", 0)])
+    for by in out.values():
+        for L in by.values():
+            L.sort(key=lambda r: (r[0], r[1]), reverse=True)
+    return out
+
+
 def asof_today():
     return (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9)).date()
 
@@ -1434,6 +1451,9 @@ def main():
                     sd[k][1] += x["h"]
             idx[d] = {"n": len(ok), "h": sum(x["h"] for x in ok), "s": dict(sd)}
         dump(os.path.join(OUT, "days.json"), idx)
+        news = fav_news(allday)
+        for reg in region_out:  # 새 거래가 없는 지역도 빈 파일을 만들어 '없음'과 '못 받음'을 구분
+            dump(os.path.join(OUT, "n", f"{reg['code']}.json"), news.get(reg["code"], {}))
     # 상승·보합·하락 거래: 같은 단지·같은 평형의 직전 정상 거래보다 1% 넘게 비싸면 상승, 1% 넘게 싸면 하락, 그 사이 보합
     # (취소·시세 제외·직거래는 비교에서 뺀다) — 시·군·구·월별 [상승, 보합, 하락] 건수. 묶음(시·도, 권역)은 화면에서 더한다
     ud = defaultdict(lambda: [[0, 0, 0] for _ in months])
