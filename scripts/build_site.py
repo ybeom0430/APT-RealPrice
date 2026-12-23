@@ -687,6 +687,62 @@ def fav_news(items, keep_days=30):
     return out
 
 
+SHARD_BYTES = 90_000  # 조각 하나의 목표 크기(압축 전). 압축하면 20KB 안팎
+
+
+def shard_complexes(tr, rents):
+    """단지 → [매매, 전월세] 를 (단지 번호 % 조각 수) 로 나눈다. 큰 지역일수록 조각이 많다."""
+    one = {q: [tr[q], rents.get(q, [])] for q in tr}
+    size = sum(len(json.dumps(v, ensure_ascii=False, separators=(",", ":"))) for v in one.values())
+    n = max(1, round(size / SHARD_BYTES))
+    out = [{} for _ in range(n)]
+    for q, v in one.items():
+        out[int(q.split("-")[1]) % n][q] = v
+    return n, out
+
+
+def js_shift(n, k):
+    """화면의 shiftM 과 같은 달 이동: 없는 날짜(2월 30일)는 다음 달로 넘긴다."""
+    y, m = divmod((n // 10000) * 12 + n // 100 % 100 - 1 + k, 12)
+    return int((dt.date(y, m + 1, 1) + dt.timedelta(days=n % 100 - 1)).strftime("%Y%m%d"))
+
+
+def ppa_band(a):
+    return 0 if a <= 60 else 1 if a <= 85 else 2 if a <= 135 else 3  # 화면의 band 와 같음
+
+
+def region_ppa(tr, dong_of, asof_n):
+    """평당가 지역 비교: 시·군·구("s")와 동("d")마다 면적대·월별 [평당가 합, 건수] (최근 3년, 취소·시세 제외 거래 빼고).
+    "ps"·"pd" 는 '최근 1년'의 첫 달이 월 중간부터라, 그 달의 1년 안쪽 거래만 따로 더한 값."""
+    c36, c12 = js_shift(asof_n, -36), js_shift(asof_n, -12)
+    out = {"s": {}, "d": {}, "ps": {}, "pd": {}}
+
+    def add(box, key, v):
+        o = box.setdefault(key, [0, 0])
+        o[0] += v
+        o[1] += 1
+    for q, rows in tr.items():
+        d = dong_of.get(q, "")
+        for r in rows:
+            if r[4] or r[0] < c36:
+                continue
+            b, ym, v = str(ppa_band(r[1])), str(r[0] // 100), r[3] / (r[1] / 3.3058)
+            add(out["s"].setdefault(b, {}), ym, v)
+            add(out["d"].setdefault(d, {}).setdefault(b, {}), ym, v)
+            if r[0] >= c12 and r[0] // 100 == c12 // 100:
+                add(out["ps"], b, v)
+                add(out["pd"].setdefault(d, {}), b, v)
+
+    def rnd(o):
+        for k, v in o.items():
+            if isinstance(v, dict):
+                rnd(v)
+            else:
+                v[0] = round(v[0], 4)
+    rnd(out)
+    return {**out, "c12": c12}
+
+
 def asof_today():
     return (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9)).date()
 
@@ -1223,6 +1279,7 @@ def main():
     sido_p84 = defaultdict(lambda: [[] for _ in range(36)])  # 시·도별 월 84㎡ 거래가(취소·시세 제외 거래 빼고)
 
     region_out = []
+    reg_nx = {}  # 시·군·구 → 단지 화면용 파일 조각 수
     hh_by = {}  # 단지 → 세대수 (신고가 목록에서 믿을 만한 것을 고를 때)
     us_months, us_by, us_sido = load_unsold(regions)
     silv_by = {}  # 지역별 분양권 묶음 — 분양 공고와 맞춰 웃돈 보기
@@ -1264,7 +1321,11 @@ def main():
                                int(y) if y.isdigit() else None, it.get("h", 0), it.get("sl", ""), it.get("dj", 0),
                                it["jv"]["v"] if it.get("jv") and it["jv"]["dt"] >= cut1y else None, it.get("jr")])
         dump(os.path.join(OUT, "t", f"{code}.json"), {seq: tr[seq] for seq in tr})
-        dump(os.path.join(OUT, "r", f"{code}.json"), {seq: rents[seq] for seq in rents if seq in tr})
+        # 단지 화면용: 매매+전월세를 단지 번호로 나눈 작은 파일 (지역 전체를 받지 않게). 화면의 loadCx 와 같은 규칙
+        reg_nx[code], shards = shard_complexes(tr, rents)
+        for k, part in enumerate(shards):
+            dump(os.path.join(OUT, "x", f"{code}-{k}.json"), part)
+        dump(os.path.join(OUT, "ra", f"{code}.json"), region_ppa(tr, {it["s"]: it.get("d") or "" for it in items}, asof_n))
         n_rent += sum(len(v) for v in rents.values())
         silv = load_silv(code)
         silv_by[code] = silv
@@ -1323,7 +1384,7 @@ def main():
         j84 = [s["jv"]["v"] for s in items if "jv" in s and "p" in s and 84 <= s["p"]["a"] <= 85 and s["jv"]["dt"] >= cut3m]
         region_out.append({**reg, "jr": median(jrs) if len(jrs) >= 5 else None, "nj": len(jrs),
                            "j84": median(j84), "nj84": len(j84), "jm": jm6, "s12": s12, "ns": len(s_list), "nc": len(items), "m84": median(p84), "n84": len(p84),
-                           "vol": vol, "med": [median(x) for x in p84m], "g": g, "ng": len(gs),
+                           "vol": vol, "med": [median(x) for x in p84m], "g": g, "ng": len(gs), "nx": reg_nx[reg["code"]],
                            "v3": sum(vol[33:36]), **({"us": us_by[reg["code"]]} if reg["code"] in us_by else {})})
 
     REG_SIDO.update({r["code"]: r["sido"] for r in regions})
@@ -1495,6 +1556,7 @@ def main():
                                           "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                                           "trades": sum(len(v) for k, v in all_trades.items() if codes[k] not in local),
                                           "complexes": sum(1 for k in all_trades if codes[k] not in local), "rents": n_rent,
+                                          "mxp": sorted({q.split("-")[0] for q, c in codes.items() if q.split("-")[0] != c}),
                                           **({"usm": us_months, "uss": us_sido} if us_months else {})})
     print(f"기준일 {asof}, 단지 {len(all_trades)}, 최근목록 {len(recent)} ({mode})")
     write_sitemap(search, regions, asof_n, apply)

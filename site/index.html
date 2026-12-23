@@ -766,6 +766,12 @@ async function loadJSON(path) {
   }
   throw err;
 }
+/* 단지 하나의 [매매, 전월세]: 지역 전체가 아니라 그 단지가 든 작은 조각만 받는다 (build_site.shard_complexes 와 같은 규칙) */
+async function loadCx(g, s) {
+  const n = byCode[g]?.nx || 1, k = +String(s).split("-")[1] % n;
+  if (!Number.isInteger(k)) return null;
+  return (await getJSON(`data/x/${g}-${k}.json`))[s] || null;
+}
 /* 칸 제목 아이콘: 모든 화면의 카드 제목 앞에 같은 모양의 선 아이콘을 붙인다(제목 낱말로 고름, 이모지 대신) */
 const HICO = [
   [/관심/, '<path d="m12 4.3 2.3 4.7 5.2.7-3.7 3.6.9 5.1-4.7-2.4-4.7 2.4.9-5.1-3.7-3.6 5.2-.7z"/>'],
@@ -1326,6 +1332,7 @@ const chg = g => g == null ? "" : `<span class="chg ${g > 0.05 ? "u" : g < -0.05
 const ymI = n => { const s = String(n); return +s.slice(0, 4) * 12 + (+s.slice(4, 6) - 1) + ((+s.slice(6) || 15) - 1) / 31; };
 const shiftM = (n, k) => { const s = String(n); const d = new Date(+s.slice(0, 4), +s.slice(4, 6) - 1 + k, +s.slice(6)); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 const niceStep = raw => { const p = Math.pow(10, Math.floor(Math.log10(raw || 1))); const n = raw / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
+const snap0 = v => Math.abs(v) < 0.001 ? 0 : v;  // 자기 단지뿐인 지역: 소수점 오차로 "+0%"가 되지 않게
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const mdI = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : Math.floor((s[m - 1] + s[m]) / 2)) : null; };  // 자료 만들 때(파이썬)와 똑같은 정수 중간값 — 목록·지도와 숫자를 맞춘다
 const md = a => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
@@ -3229,7 +3236,7 @@ const cmpFig = (el, L, lab, rows, o) => smoothFig(el, Object.fromEntries(L.map(x
 async function mountCmp(base) {
   const box = $("#cmpc"); if (!box) return;
   if (cmpBase !== base.s) { cmpSel = []; cmpBase = base.s; }
-  const load = async x => { const [L, T] = await Promise.all([getJSON(`data/c/${x.g}.json`), getJSON(`data/t/${x.g}.json`)]); return { ...x, c: L.find(y => y.s === x.s), rows: T[x.s] || [] }; };
+  const load = async x => { const [L, T] = await Promise.all([getJSON(`data/c/${x.g}.json`), loadCx(x.g, x.s)]); return { ...x, c: L.find(y => y.s === x.s), rows: T ? T[0] : [] }; };
   let others = []; try { others = await Promise.all(cmpSel.map(load)); } catch (e) {}
   if (!$("#cmpc") || cmpBase !== base.s) return;
   const all = [{ ...base, c: base.c, rows: base.rows, me: 1 }, ...others].map((x, i) => { const t = x.me ? base.type : cmpPick(x.rows, base.type); return { ...x, t, col: CMPC[i], ok: t != null ? x.rows.filter(r => !r[4] && typeOf(r[1]) === t) : [] }; });
@@ -3264,10 +3271,12 @@ let vsSel = [], vsSt = { m: "won", p: 36 };
 const vsPath = () => `/vs${vsSel.length ? "/" + vsSel.map(x => `${x.s}.${x.t || ""}`).join(",") : ""}`;
 async function viewVs(arg) {
   document.title = "단지 비교 · 집도장";
-  let codeOf = {}; try { (await loadSearch()).forEach(it => { codeOf[it[0]] = it[3]; }); } catch (e) {}  // 단지 번호 앞자리와 지역이 다른 곳(구가 새로 생긴 화성 등)이 있어 검색 목록에서 지역을 찾는다
+  // 단지 번호 앞자리와 지역이 다를 수 있는 곳(화성 등)이 섞였을 때만 검색 목록(큼)을 받는다
+  const odd = arg !== undefined && String(arg || "").split(",").some(x => { const p = decodeURIComponent(x).split("-")[0]; return x && (!byCode[p] || (meta.mxp || []).includes(p)); });
+  let codeOf = {}; if (odd) try { (await loadSearch()).forEach(it => { codeOf[it[0]] = it[3]; }); } catch (e) {}  // 단지 번호 앞자리와 지역이 다른 곳(구가 새로 생긴 화성 등)이 있어 검색 목록에서 지역을 찾는다
   if (arg !== undefined) vsSel = String(arg || "").split(",").filter(Boolean).slice(0, VS_MAX).map(x => { const [s, t] = decodeURIComponent(x).split("."); return { s, g: codeOf[s] || s.split("-")[0], t: +t || 0 }; }).filter(x => byCode[x.g]);
-  const load = async x => { const [L, T, Rn] = await Promise.all([getJSON(`data/c/${x.g}.json`), getJSON(`data/t/${x.g}.json`), getJSON(`data/r/${x.g}.json`).catch(() => ({}))]);
-    const c = L.find(y => y.s === x.s), rows = T[x.s] || [], rents = Rn[x.s] || []; if (!c) return null;
+  const load = async x => { const [L, T] = await Promise.all([getJSON(`data/c/${x.g}.json`), loadCx(x.g, x.s)]);
+    const c = L.find(y => y.s === x.s), [rows, rents] = T || [[], []]; if (!c) return null;
     const t = x.t && cmpTypes(rows).includes(x.t) ? x.t : cmpPick(rows, x.t || (c.p ? c.p.a : 84)); return { ...x, c, rows, rents, t, types: cmpTypes(rows).sort((a, b) => a - b) }; };
   let all = []; try { all = (await Promise.all(vsSel.map(load))).filter(Boolean); } catch (e) { return fail(); }
   if (!location.pathname.startsWith("/vs")) return;
@@ -3398,16 +3407,14 @@ function mountJeonse(el, sales, jeon, type) {
 async function viewComplex(code, seq, wantType, kind) {
   const reg = byCode[code], isS = kind === "s";
   show(`${SKEL}`);
-  let list, trades, sdata, rentAll;
-  try { [list, trades, sdata, rentAll] = await Promise.all([getJSON(`data/c/${code}.json`), getJSON(`data/t/${code}.json`), isS ? getJSON(`data/s/${code}.json`) : null,
-    isS ? {} : getJSON(`data/r/${code}.json`).catch(() => ({}))]); } catch (e) { return fail(); }
-  const rents = (rentAll || {})[seq] || [];
+  let list, one, sdata, ra;
+  try { [list, one, sdata, ra] = await Promise.all([getJSON(`data/c/${code}.json`), isS ? null : loadCx(code, seq), isS ? getJSON(`data/s/${code}.json`) : null, getJSON(`data/ra/${code}.json`)]); } catch (e) { return fail(); }
+  const rents = (one && one[1]) || [];
   const c = isS ? sdata.list.find(x => x.s === seq) : list.find(x => x.s === seq);
-  const rows = isS ? sdata.rows[seq] : trades[seq];
+  const rows = isS ? sdata.rows[seq] : one && one[0];
   if (!c || !rows) return show(`<div class="msg">단지를 찾지 못했습니다. <a href="/" style="color:var(--teal-dk);font-weight:700">처음으로</a></div>`);
   document.title = `${c.n} 실거래가 · ${reg.name} · 집도장`;
   if (!isS) rcxAdd({ g: code, s: seq, n: cleanN(c.n), d: c.d || "", v: c.p ? c.p.v : 0, a: c.p ? c.p.a : 0 });
-  const dongOf = {}; list.forEach(x => (dongOf[x.s] = x.d));
   const types = c.t.length ? c.t : [...new Set(rows.map(r => typeOf(r[1])))].sort((a, b) => a - b);
   let type = +wantType; if (!types.includes(type)) type = c.p ? c.p.a : types[0];
   let sub = null;  // 같은 평형 안의 타입(전용면적 소수점까지). null = 전체
@@ -3445,13 +3452,11 @@ async function viewComplex(code, seq, wantType, kind) {
     </div>${!isS ? `<div data-tab="i">${infoCard(c)}${c.ar ? areaCard(c, rows, code, base) : ""}</div>` : ""}
     </div>
     <details class="foot"><summary>계산 기준</summary>면적은 실거래 신고서의 <b>전용면적</b> 기준입니다. 평형은 전용면적으로 어림한 관례 표기(84㎡ ≒ 34평형)라 분양 공고의 공급면적 평수와 1평 안팎 다를 수 있습니다. 같은 평형 안에 전용면적이 다른 타입이 있으면 '타입'에서 따로 볼 수 있습니다.<br>시세 제외: 같은 평형의 앞뒤 3개월 거래 중간값보다 30% 넘게 싸거나 45% 넘게 비싼 거래, 또는 15% 넘게 싼 직거래는 가족 간 거래 등일 수 있어 평균·최고가·그래프 계산에서 뺍니다. 거래 목록에는 그대로 보입니다.<br>가격 단위 만원. 평당가 = 거래금액 ÷ 전용면적(평). 지역 평균은 같은 면적대(${BAND.join(" / ")})의 아파트 거래끼리 비교합니다. 최고가·최저가에 손을 올리면 계약일이 보입니다.${rents.length ? " 전월세 칸에서 전세를 <b>전체·신규·갱신</b> 중 골라 볼 수 있어요(최근 전세·중간값·1년 변동·전세가율·그래프·거래 내역이 같이 바뀜). 갱신 계약은 계약갱신청구권으로 5% 안에서 올린 경우가 많아 신규보다 낮게 나와요. 구분이 안 적힌 계약은 신규로 봐요. 전세가율 = 같은 면적 전세 중간값 ÷ 매매 중간값(최근 6개월, 거래가 적으면 1년). 갱신 인상률은 신고서의 종전 보증금과 비교한 값입니다." : ""}</details>${srcFoot(["rt", "bd", "ka", "ad"])}`);
-  const regionPPA = (b, from) => {
-    const by = {};
-    for (const s in trades) {
-      if (cmpBy === "dong" && dongOf[s] !== c.d) continue;
-      for (const r of trades[s]) { if (r[4] || r[0] < from || band(r[1]) !== b) continue; const k = Math.floor(r[0] / 100); (by[k] = by[k] || []).push(ppa(r)); }
-    }
-    return by;
+  // 지역 평균 평당가: 미리 더해 둔 월별 [합, 건수]에서 고른다 (build_site.region_ppa)
+  const regionPPA = b => {
+    const dg = cmpBy === "dong", src = (dg ? ra.d[c.d || ""] : ra.s) || {}, all = src[b] || {}; if (period !== 12) return all;
+    const cut = Math.floor(ra.c12 / 100), part = ((dg ? ra.pd[c.d || ""] : ra.ps) || {})[b];
+    return Object.fromEntries([...Object.entries(all).filter(([m]) => +m > cut), ...(part ? [[cut, part]] : [])]);
   };
   const draw = () => {
     clearObs();
@@ -3469,8 +3474,8 @@ async function viewComplex(code, seq, wantType, kind) {
     const rtAll = rents.filter(inT), rt = rtAll.filter(jOk), jsAll = rt.filter(r => !r[4]), jsRen = rtAll.filter(r => !r[4] && r[5] === 2), jsP = jsAll.filter(r => r[0] >= from), wsP = rt.filter(r => r[4] && r[0] >= from), JL = JMODE[jMode];
     let jr = null;
     for (const k of [6, 12]) { const f = shiftM(meta.asof, -k), a = ok.filter(r => r[0] >= f).map(r => r[3]), b = jsAll.filter(r => r[0] >= f).map(r => r[3]); if (a.length >= 2 && b.length >= 2) { jr = Math.round(mdI(b) / mdI(a) * 100); break; } }
-    const rp = regionPPA(band(type), from), regPPA = avg(Object.values(rp).flat()), myPPA = avg(okP.map(ppa));
-    const vsReg = myPPA && regPPA ? (myPPA / regPPA - 1) * 100 : null;
+    const rp = regionPPA(band(type)), rpS = Object.values(rp).reduce((o, v) => [o[0] + v[0], o[1] + v[1]], [0, 0]), regPPA = rpS[1] ? rpS[0] / rpS[1] : null, myPPA = avg(okP.map(ppa));
+    const vsReg = myPPA && regPPA ? snap0((myPPA / regPPA - 1) * 100) : null;
     const cmpName = cmpBy === "dong" ? c.d : `${reg.name} 전체`;
     pv.querySelectorAll("#pd button").forEach(b => b.classList.toggle("on", +b.dataset.p === period));
     pv.querySelectorAll("#cb button").forEach(b => b.classList.toggle("on", b.dataset.c === cmpBy));
@@ -3535,7 +3540,7 @@ async function viewComplex(code, seq, wantType, kind) {
     const months = meta.months.slice(-period);
     const mine = {}; okP.forEach(r => { const k = Math.floor(r[0] / 100); (mine[k] = mine[k] || []).push(ppa(r)); });
     $("#cmpdesc").textContent = `${pl} · 만원/평 · 지역 = ${cmpName} 아파트 ${BAND[band(type)]}`;
-    lineFig($("#pf"), months, [months.map(m => mine[m] ? avg(mine[m]) : null), months.map(m => rp[m] ? avg(rp[m]) : null)], ["#E8590C", "#8B919A"], ["이 단지", "지역 평균"]);
+    lineFig($("#pf"), months, [months.map(m => mine[m] ? avg(mine[m]) : null), months.map(m => rp[m] ? rp[m][0] / rp[m][1] : null)], ["#E8590C", "#8B919A"], ["이 단지", "지역 평균"]);
     $("#adesc").textContent = `${pl} · 취소 제외 · 줄을 누르면 그 면적으로 바뀝니다`;
     $("#at").innerHTML = types.map(t => {
       const a = rows.filter(r => typeOf(r[1]) === t && !r[4] && r[0] >= from);
@@ -3547,7 +3552,7 @@ async function viewComplex(code, seq, wantType, kind) {
     $("#at").querySelectorAll("tr[data-t]").forEach(x => x.onclick = () => { type = +x.dataset.t; draw(); });
     $("#mdesc").textContent = `${type}㎡ · ${pl} · 지역 = ${cmpName} ${BAND[band(type)]} 평당가`;
     $("#mt").innerHTML = [...months].reverse().map(m => {
-      const a = okP.filter(r => Math.floor(r[0] / 100) === m), myp = a.length ? avg(a.map(ppa)) : null, rg = rp[m] ? avg(rp[m]) : null, vs = myp && rg ? (myp / rg - 1) * 100 : null;
+      const a = okP.filter(r => Math.floor(r[0] / 100) === m), myp = a.length ? avg(a.map(ppa)) : null, rg = rp[m] ? rp[m][0] / rp[m][1] : null, vs = myp && rg ? snap0((myp / rg - 1) * 100) : null;
       return `<tr><td class="num">${String(Math.floor(m / 100)).slice(2)}.${String(m % 100).padStart(2, "0")}</td><td class="r num">${a.length || "-"}</td>
         <td class="r num">${a.length ? wonS(Math.round(avg(a.map(r => r[3])))) : "-"}</td><td class="r num">${a.length ? wonS(Math.max(...a.map(r => r[3]))) : "-"}</td><td class="r num">${a.length ? wonS(Math.min(...a.map(r => r[3]))) : "-"}</td>
         <td class="r num">${myp ? Math.round(myp).toLocaleString() : "-"}</td><td class="r num">${rg ? Math.round(rg).toLocaleString() : "-"}</td><td class="r num">${vs == null ? "-" : `<span class="${vs > 0.05 ? "up" : vs < -0.05 ? "dn" : ""}">${vs > 0 ? "+" : ""}${vs.toFixed(0)}%</span>`}</td></tr>`;
