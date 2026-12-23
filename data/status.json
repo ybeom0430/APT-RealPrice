@@ -1,32 +1,32 @@
 {
- "checked_at": "2026-12-22 16:41",
+ "checked_at": "2026-12-23 11:09",
  "ok": true,
  "problems": [],
  "warnings": [
-  "매매: 오류 3건 — 다음 수집 때 다시 받습니다",
-  "분양권·입주권: 오류 5건 — 다음 수집 때 다시 받습니다",
-  "건축물대장: 오류 63건 — 다음 수집 때 다시 받습니다"
+  "매매: 오류 1건 — 다음 수집 때 다시 받습니다",
+  "분양권·입주권: 오류 4건 — 다음 수집 때 다시 받습니다",
+  "건축물대장: 오류 39건 — 다음 수집 때 다시 받습니다"
  ],
  "summary": {
   "trade": {
    "name": "trade",
-   "at": "2026-12-22 12:39",
-   "done": 509,
+   "at": "2026-12-23 10:51",
+   "done": 511,
    "skipped": 8704,
    "calls": 512,
-   "errors": 3,
+   "errors": 1,
    "limit_hit": false,
-   "new": 2267,
+   "new": 1582,
    "months": 36,
    "regions": 256
   },
   "silv": {
    "name": "silv",
-   "at": "2026-12-22 12:48",
-   "done": 507,
+   "at": "2026-12-23 11:03",
+   "done": 508,
    "skipped": 8704,
    "calls": 512,
-   "errors": 5,
+   "errors": 4,
    "limit_hit": false,
    "new": 0,
    "months": 36,
@@ -34,7 +34,7 @@
   },
   "rent": {
    "name": "rent",
-   "at": "2026-12-22 12:54",
+   "at": "2026-12-23 11:09",
    "done": 512,
    "skipped": 8704,
    "calls": 525,
@@ -46,37 +46,37 @@
   },
   "bld": {
    "name": "bld",
-   "at": "2026-12-22 14:24",
-   "done": 2114,
-   "found": 1959,
-   "missing": 155,
-   "errors": 63,
-   "calls": 3326,
+   "at": "2026-12-23 08:24",
+   "done": 2019,
+   "found": 2002,
+   "missing": 17,
+   "errors": 39,
+   "calls": 3107,
    "limit_hit": false,
-   "remaining": 5424,
-   "total": 33531
+   "remaining": 3405,
+   "total": 35550
   },
   "kapt": {
    "name": "kapt",
-   "at": "2026-12-22 16:41",
-   "listed": 22437,
-   "done": 2688,
+   "at": "2026-12-23 08:38",
+   "listed": 22440,
+   "done": 3,
    "errors": 0,
-   "calls": 2944,
+   "calls": 259,
    "limit_hit": false,
    "remaining": 0,
-   "total": 22437
+   "total": 22440
   },
   "applyhome": {
    "name": "applyhome",
-   "at": "2026-12-21 09:55",
-   "done": 2991,
-   "pblanc": 2991,
-   "models": 15245,
+   "at": "2026-12-23 10:53",
+   "done": 2992,
+   "pblanc": 2992,
+   "models": 15253,
    "stat_rows": 1213,
    "errors": 0
   },
-  "latest_trade": 20261221,
+  "latest_trade": 20261222,
   "trade_missing_months": 0,
   "silv_missing_months": 0,
   "rent_missing_months": 0
