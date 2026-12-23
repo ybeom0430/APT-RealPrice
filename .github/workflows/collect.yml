@@ -1,4 +1,4 @@
-name: 실거래가 수집 (수도권 전체)
+name: 실거래가 수집 (전국)
 
 on:
   workflow_dispatch:
