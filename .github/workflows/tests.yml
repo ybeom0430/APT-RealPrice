@@ -7,6 +7,7 @@ on:
       - "tests/**"
       - "functions/**"
       - "functions-lib/**"
+      - "web/**"
   workflow_dispatch:
 
 jobs:
@@ -18,23 +19,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 수집 도구 시험
-        run: |
-          python tests/test_collect.py
-          python tests/test_collect_all.py
-          python tests/test_bld_kapt.py
-      - name: 점검표 시험
-        run: python tests/test_check.py
-      - name: 단지 연결 정답지 시험
-        run: python tests/test_match.py
-      - name: 주소 변동 연계 시험
+      - name: 자동 시험 전부 (tests/test_*.py — 새 시험을 넣으면 저절로 돈다)
         run: |
           pip install -q pyshp shapely pyproj
-          python tests/test_juso.py
-          python tests/test_rank.py
-          python tests/test_applyhome_check.py
-          python tests/test_lh_link.py
-          python tests/test_silv_link.py
+          bad=0; for t in tests/test_*.py; do echo "── $t"; python "$t" || bad=1; done; exit $bad
       - name: 검색엔진용 화면 시험
         run: node tests/test_seo.mjs
       - name: 사이트 자료 만들기 시험

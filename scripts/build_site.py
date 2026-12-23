@@ -22,6 +22,8 @@ import math
 import os
 from collections import defaultdict
 
+import make_page
+
 ROOT = os.environ.get("APT_ROOT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DATA = os.path.join(ROOT, "data")
 OUT = os.path.join(ROOT, "site", "data")
@@ -1236,6 +1238,7 @@ def build_apply(regions, dongs, asof):
 
 def main():
     global BLD
+    make_page.write()  # web/ 의 화면 코드를 합쳐 site/index.html 로
     for cp in (os.path.join(DATA, "coords.csv"), os.path.join(DATA, "centers.csv")):  # 정문 좌표 → 있으면 단지 가운데로 덮어씀
         if os.path.exists(cp):
             with open(cp, encoding="utf-8") as f:

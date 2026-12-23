@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 site/data/
+site/index.html
 site/sitemap*.xml
 site/.wrangler/
 # 눈으로 확인만 하는 파일 — 저장소에 쌓지 않는다(평면도 작업은 Actions 결과물로 받는다)

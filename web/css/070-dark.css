@@ -1,0 +1,28 @@
+/* 다크 모드: 색 변수만 바꾼다. 지도(카카오 밝은 지도) 안은 밝은 색 그대로 */
+:root{--amb:#A35D00;--amb-wk:#FFF4E0;--grn:#137A3E;--grn-wk:#E7F5EC;--pur:#7B4FB5;--pur-wk:#F1E9FB;--ora:#F06A00;--card:#fff;--grid:#EEF0F2;--line2:#C9CDD3;--flat:#D5D8DC;--solid:#22252A;--on-solid:#fff;--glass:rgba(255,255,255,.96)}
+html[data-theme=dark]{color-scheme:dark;--bg:#111316;--card:#181B1F;--soft:#202429;--line:#2B2F35;--line2:#454B53;--grid:#262A30;--flat:#4A5058;
+  --ink:#E9ECEF;--ink2:#AEB4BC;--ink3:#959CA5;--teal:#3FB6C0;--teal-dk:#5CC8D1;--teal-wk:#123539;--up:#FF5F62;--up-wk:#3B1F21;--down:#6B9BFF;--down-wk:#1A2742;
+  --amb:#F2B657;--amb-wk:#3A2C10;--grn:#6FD69A;--grn-wk:#173525;--pur:#C9B2F2;--pur-wk:#2A2140;--ora:#F06A00;--solid:#E9ECEF;--on-solid:#111316;--glass:rgba(24,27,31,.94);--sh:none}
+html[data-theme=dark] #map{--amb:#A35D00;--amb-wk:#FFF4E0;--grn:#137A3E;--grn-wk:#E7F5EC;--pur:#7B4FB5;--pur-wk:#F1E9FB;--ora:#F06A00;--teal:#0E7C86;--teal-dk:#0A6A73;--teal-wk:#E6F4F5;--up-wk:#FDECEC;--down-wk:#EAF1FD;--bg:#F5F6F8;--card:#fff;--soft:#F6F7F9;--line:#ECEEF1;--line2:#C9CDD3;--grid:#EEF0F2;--ink:#22252A;--ink2:#5B616B;--ink3:#666D76;--up:#E5383B;--down:#2B6BE6;--solid:#22252A;--on-solid:#fff;color:var(--ink)}
+html[data-theme=dark] body,html[data-theme=dark] #panel,html[data-theme=dark] .top{background:var(--bg)}
+html[data-theme=dark] .top{border-bottom-color:var(--line)} html[data-theme=dark] .sch input{background:var(--soft);color:var(--ink)}
+html[data-theme=dark] .prov{background:#3A2C10;color:#F2B657} html[data-theme=dark] .dvr .mv i.nw{color:#F2B657}
+/* 다크: 밝은 색으로 박아둔 작은 표시(배지·버튼·선)를 어두운 바탕용으로 */
+html[data-theme=dark] :is(.c-rent,.c-pub,.sug .ic.rt){background:#2A2140;color:#C9B2F2}
+html[data-theme=dark] :is(.c-lh,.sug .ic.sc){background:#16301F;color:#86D6A0}
+html[data-theme=dark] .c-ah{background:var(--grid);color:var(--ink2)}
+html[data-theme=dark] :is(.c-rm,.sug .ic.ap){background:#3A2414;color:#F5A462}
+html[data-theme=dark] :is(.few,.djb,.bdg.djb,.b-ren,.b-dr,.prov){background:#3A2C10;color:#F2B657}
+html[data-theme=dark] :is(.b-new,.sug .ic.st){background:var(--down-wk);color:var(--down)}
+html[data-theme=dark] .gcnt{background:var(--teal-wk);color:var(--teal-dk)}
+html[data-theme=dark] .b-was{color:#FF8A8C;box-shadow:inset 0 0 0 1px #6A3034}
+html[data-theme=dark] .fav-new{background:var(--grid)}
+html[data-theme=dark] .favbtn.on{background:#3A2C10;border-color:#6B5218}
+html[data-theme=dark] :is(.hk-sd,.hm-rail .fav-row,.fav-row){border-top-color:var(--line)}
+html[data-theme=dark] .grab i{background:var(--line2)}
+html[data-theme=dark] :is(.mixnote,.planbox){background:var(--soft)}
+html[data-theme=dark] .dpk-g>button:hover{background:var(--teal-wk)}
+html[data-theme=dark] .skel i{background:linear-gradient(90deg,var(--soft) 0%,var(--grid) 40%,var(--soft) 80%);background-size:300% 100%}
+.thm{flex:none;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--ink2);cursor:pointer} .thm svg{width:19px;height:19px;stroke:currentColor}
+.thm .sun{display:none} html[data-theme=dark] .thm .sun{display:block} html[data-theme=dark] .thm .moon{display:none}
+.sub.m0{margin:0} .sub.fn{margin:8px 0 0;font-size:12px} .sub.fn.f6{margin-top:6px}

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<base href="/">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>집도장 · 전국 아파트 실거래가 · 신고가·청약</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="robots" content="noai, noimageai">
+<meta name="description" content="집도장 — 계약서에 도장 찍힌 진짜 거래값. 전국 아파트 매매·전세·분양권 실거래가와 신고가, 청약 일정을 단지별로 매일 아침 갱신해요. 로그인 없이 무료.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="집도장">
+<meta property="og:title" content="집도장 · 아파트 실거래가">
+<meta property="og:description" content="전국 아파트 실거래가, 신고가, 청약 일정을 매일 아침 갱신. 로그인 없이 무료.">
+<meta property="og:url" content="https://jipdojang.pages.dev/">
+<meta property="og:image" content="https://jipdojang.pages.dev/og.png">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<!-- 검색엔진 소유확인: 네이버(태그) · 구글은 google9ab0ffc4fdba1e32.html 파일 -->
+<meta name="naver-site-verification" content="079cc0d94ed73cc6bbb469d42c61b954b0cd1d06" />
+<meta name="theme-color" content="#22252A">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script>try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<style>
+/*@css*/
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/" aria-label="집도장 처음으로"><span class="mark" aria-hidden="true">집</span><span class="txt">집도장</span><span class="tag" id="tagline">아파트 실거래가</span></a>
+  <nav class="ttabs" id="ttabs" aria-label="보기 선택"><a href="/" data-t="home" class="on">홈</a><a href="/map" data-t="map">지도</a><a href="/bunyang" data-t="bun" class="bun">청약</a><a href="/ipju" data-t="ipju">입주</a><a href="/rank" data-t="rank">순위</a><a href="/vs" data-t="vs">비교</a></nav>
+  <div class="sch" id="tsch"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="단지·지하철역·학교·주소 (예: 서울역)" autocomplete="off" aria-label="검색"><div class="sug"></div></div>
+  <button class="thm" id="thm" type="button" aria-label="화면 밝기 바꾸기"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg></button>
+  <span class="asof num" id="asof"></span>
+</header>
+<nav class="bnav" id="bnav" aria-label="메뉴"><a href="/" data-t="home"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>홈</span></a><a href="/map" data-t="map"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></svg><span>지도</span></a><a href="/bunyang" data-t="bun"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M8.5 14h3"/></svg><span>청약</span></a><a href="/ipju" data-t="ipju"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V9l6-4v16M10 21h10V11l-6-3M14 13h2M14 17h2M6 12h1M6 16h1"/></svg><span>입주</span></a><a href="/rank" data-t="rank"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9"/></svg><span>순위</span></a><a href="/fav" data-t="fav"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.8 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/></svg><span>관심</span></a></nav>
+<div class="shell">
+  <aside id="panel" aria-label="정보 패널">
+    <div class="grab" id="grab" aria-label="패널 크기 바꾸기" role="button" tabindex="0"><i></i></div>
+    <div id="pv"><div class="pv"><div class="skel" role="status" aria-label="불러오는 중"><i style="width:34%;height:14px"></i><i style="width:72%;height:30px"></i><i class="b"></i><i class="b"></i><i style="width:58%"></i></div></div></div>
+  </aside>
+  <main id="map">
+    <div class="mapbg"></div>
+    <div id="mapc"></div>
+    <div class="mfil" id="mfil" aria-label="지도 조건">
+      <div class="mpk" id="mpk" role="group" aria-label="가격 종류"><button data-k="s">매매</button><button data-k="j">전세</button><button data-k="p">평당가</button></div>
+      <select data-k="a" aria-label="면적"><option value="">면적 전체</option><option value="s">60㎡ 이하</option><option value="m">60~85㎡</option><option value="l">85㎡ 초과</option></select>
+      <select data-k="h" aria-label="세대수"><option value="0">세대수 전체</option><option value="300">300세대+</option><option value="1000">1,000세대+</option></select>
+      <select data-k="y" aria-label="준공"><option value="0">준공 전체</option><option value="5">5년 이내</option><option value="10">10년 이내</option><option value="-20">20년 넘음</option></select>
+      <select data-k="p" aria-label="가격대"><option value="">가격 전체</option><option value="a">6억 이하</option><option value="b">6~12억</option><option value="c">12억 초과</option></select>
+    </div>
+    <div class="mzoom"><button data-z="-1" aria-label="확대">+</button><button data-z="1" aria-label="축소">−</button></div>
+    <button class="pfold" id="pfold" aria-label="목록 접기" title="목록 접기">‹</button>
+    <div class="mtool" id="mtool"><button data-m="deal" class="on" title="실거래 단지를 앞에">실거래</button><button data-m="bun" title="분양·입주 예정 단지를 앞에">분양</button><button data-m="rent" title="임대 단지·민간임대 공고만">임대</button><hr><button data-b="1" class="on" title="동 경계 보기">경계</button></div>
+    <div class="mpill" id="mpill"></div>
+    <div class="mapnote"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+      <span><b>지도를 불러오는 중</b>잠시만 기다려 주세요.</span></div>
+  </main>
+</div>
+<script>
+{
+"use strict";
+/*@js*/
+}
+</script>
+</body>
+</html>

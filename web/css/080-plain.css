@@ -1,0 +1,13 @@
+/* 담백하게: 칸은 상자 대신 선으로 나누고, 색 띠·알약 모양·회색 타일은 쓰지 않는다. 둥근 정도는 8px 하나 */
+.brief,.sup,.planbox,.hm-res,.rk-hero{background:none;border:0;border-radius:0;box-shadow:none;padding-left:0;padding-right:0}
+.brief{border-top:1px solid var(--line);padding:14px 0 0;margin-top:16px} .brief h3{font-size:14px;margin-bottom:8px}
+.sup{padding:4px 0 14px;border-bottom:1px solid var(--line);margin-bottom:12px} .hm-res{padding:2px 0 10px;border-bottom:1px solid var(--line);margin:0} .planbox{border-top:1px solid var(--line);padding-top:14px;margin-top:16px} .rk-hero{padding:6px 0 14px;margin-bottom:6px}
+.hero .tl{display:block;margin-top:14px;border-top:1px solid var(--line)} .hero .tl div{display:flex;justify-content:space-between;gap:12px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0} .hero .tl span{font-size:14px;color:var(--ink2)}
+.kpis,.hero2 .kpis,.hm-k{gap:0!important;border-top:1px solid var(--line)} .kpi,.hero2 .kpi{background:none;box-shadow:none;border-radius:0;border-bottom:1px solid var(--line);padding:12px 0} .hero2 .kpis{grid-template-columns:repeat(3,minmax(0,1fr))} .kpi small{margin-left:4px}
+.hm-k>div{background:none;box-shadow:none;border-radius:0;border-bottom:1px solid var(--line);padding:14px 16px 12px} .hm-k>div+div{border-left:1px solid var(--line)} .hm-k>div:first-child{padding-left:0!important}
+.hm-go a{background:none;box-shadow:none;border:1px solid var(--line);border-radius:8px} .hm-top .dt{color:var(--ink3);font-weight:500}
+.chip,.sharebtn,.tomap,.cmpc,.cmpadd,.fav-ok,.tshare,.stc.end button,.seg,.stc,.tcard,.sido3 a{border-radius:8px} .seg button{border-radius:6px} .stc{box-shadow:none} .sido3 a{background:none;border:1px solid var(--line)}
+.fav-nw{background:none!important;padding:2px 0 4px} .hm-rail>.card{background:none;border:1px solid var(--line);border-radius:8px}
+.pill{padding:5px 14px 5px 0;border-radius:0;background:none} .st{padding:12px 14px 12px 0;box-shadow:none;border-radius:0;background:none} .hero .tl div:last-child{border-bottom:0} .hero2 .kpis{border-top:0} .hero2 .kpi:nth-last-child(-n+3){border-bottom:0}
+.hpk{border-radius:8px} .hpk button{border-radius:6px} .scope input{border-radius:8px}
+@media (max-width:760px){.hero2 .kpi:nth-last-child(3){border-bottom:1px solid var(--line)} .hero2 .kpis{grid-template-columns:repeat(2,minmax(0,1fr))} .hm-k>div{padding:12px 0 10px 12px!important}}
