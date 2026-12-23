@@ -35,7 +35,7 @@ LAYOUT : PC 패널 고정폭 + 지도, 모바일 지도 + 3단 시트
 */
 :root{
   --char:#22252A; --teal:#0E7C86; --teal-dk:#0A6A73; --teal-wk:#E6F4F5; --teal-2:#2BB3BE;
-  --bg:#F5F6F8; --card:#fff; --line:#E6E8EB; --ink:#22252A; --ink2:#5B616B; --ink3:#8B919A;
+  --bg:#F5F6F8; --card:#fff; --line:#E6E8EB; --ink:#22252A; --ink2:#5B616B; --ink3:#666D76;
   --up:#E5383B; --up-wk:#FDECEC; --down:#2B6BE6; --down-wk:#EAF1FD;
   --sh:0 1px 2px rgba(34,37,42,.06),0 4px 12px rgba(34,37,42,.08); --sh-sheet:0 -8px 24px rgba(34,37,42,.12);
   --panel:clamp(380px,31vw,460px); --top:56px;
@@ -336,7 +336,7 @@ details.foot summary{cursor:pointer;font-weight:700;color:var(--ink2);list-style
 .hm-reg{height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 30px 0 12px;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235B616B' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;max-width:140px}
 .hm-reg[hidden]{display:none} .lnk-b{border:0;background:none;color:var(--teal-dk);font-weight:700;font-size:14px;cursor:pointer;margin-top:6px}
 /* 오늘의 도장 카드 */
-.stp-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:18px 0 8px} .stp-h b{font-size:15px} .stp-h span{font-size:12.5px;color:var(--ink3)}
+.stp-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:18px 0 8px} .stp-h b{font-size:15px;white-space:nowrap} .stp-h span{font-size:12.5px;color:var(--ink3)}
 .stp{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:6px 2px 8px;margin:0 -2px 6px} .stp::-webkit-scrollbar{display:none}
 .stp-w{position:relative}
 .stp-a{position:absolute;top:50%;transform:translateY(-60%);width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:24px;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.12);cursor:pointer;z-index:2;display:flex;align-items:center;justify-content:center;padding-bottom:3px}
@@ -348,7 +348,7 @@ details.foot summary{cursor:pointer;font-weight:700;color:var(--ink2);list-style
 .stc-p{font-size:24px;font-weight:800;color:var(--up);line-height:1.1}
 .stc>b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px} .stc small{font-size:12px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stc-v{font-size:12.5px;color:var(--ink3);margin-top:4px} .stc-v b{color:var(--ink);font-size:13px}
-.stc-r{position:absolute;top:12px;right:14px;font-style:normal;font-weight:800;font-size:13px;color:var(--line2)}
+.stc-r{position:absolute;top:12px;right:14px;font-style:normal;font-weight:800;font-size:13px;color:var(--ink3)}
 .stc.end{justify-content:center;align-items:center;text-align:center;gap:10px;background:var(--soft);box-shadow:none;width:150px} .stc.end b{font-size:14px;line-height:1.5}
 .stc.end button{border:0;background:var(--card);color:var(--ink2);border-radius:999px;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer} .chip.sm-tg{margin-left:auto;font-size:12.5px} .chip.sm-tg:not(.on){color:var(--ink3);background:none;border-style:dashed}
 .rpk-bg{position:fixed;inset:0;z-index:90;background:transparent}
@@ -659,9 +659,9 @@ body.wide .pv:has(.home-wrap){max-width:1400px}
 /* 다크 모드: 색 변수만 바꾼다. 지도(카카오 밝은 지도) 안은 밝은 색 그대로 */
 :root{--card:#fff;--grid:#EEF0F2;--line2:#C9CDD3;--flat:#D5D8DC;--solid:#22252A;--on-solid:#fff;--glass:rgba(255,255,255,.96)}
 html[data-theme=dark]{color-scheme:dark;--bg:#111316;--card:#181B1F;--soft:#202429;--line:#2B2F35;--line2:#454B53;--grid:#262A30;--flat:#4A5058;
-  --ink:#E9ECEF;--ink2:#AEB4BC;--ink3:#7F868F;--teal:#3FB6C0;--teal-dk:#5CC8D1;--teal-wk:#123539;--up:#FF5F62;--up-wk:#3B1F21;--down:#6B9BFF;--down-wk:#1A2742;
+  --ink:#E9ECEF;--ink2:#AEB4BC;--ink3:#959CA5;--teal:#3FB6C0;--teal-dk:#5CC8D1;--teal-wk:#123539;--up:#FF5F62;--up-wk:#3B1F21;--down:#6B9BFF;--down-wk:#1A2742;
   --solid:#E9ECEF;--on-solid:#111316;--glass:rgba(24,27,31,.94);--sh:none}
-html[data-theme=dark] #map{--bg:#F5F6F8;--card:#fff;--soft:#F6F7F9;--line:#ECEEF1;--line2:#C9CDD3;--grid:#EEF0F2;--ink:#22252A;--ink2:#5B616B;--ink3:#8B919A;--up:#E5383B;--down:#2B6BE6;--solid:#22252A;--on-solid:#fff;color:var(--ink)}
+html[data-theme=dark] #map{--bg:#F5F6F8;--card:#fff;--soft:#F6F7F9;--line:#ECEEF1;--line2:#C9CDD3;--grid:#EEF0F2;--ink:#22252A;--ink2:#5B616B;--ink3:#666D76;--up:#E5383B;--down:#2B6BE6;--solid:#22252A;--on-solid:#fff;color:var(--ink)}
 html[data-theme=dark] body,html[data-theme=dark] #panel,html[data-theme=dark] .top{background:var(--bg)}
 html[data-theme=dark] .top{border-bottom-color:var(--line)} html[data-theme=dark] .sch input{background:var(--soft);color:var(--ink)}
 html[data-theme=dark] .prov{background:#3A2C10;color:#F2B657} html[data-theme=dark] .dvr .mv i.nw{color:#F2B657}
@@ -837,7 +837,7 @@ async function makeCard(st, pick) {
   // 머리: 로고
   let y = 104;
   cardLogo(x, P, y, font);
-  font(600, 26); x.fillStyle = "#8B919A"; x.textAlign = "right"; x.fillText("아파트 실거래가 리포트", W - P, y); x.textAlign = "left";
+  font(600, 26); x.fillStyle = "#666D76"; x.textAlign = "right"; x.fillText("아파트 실거래가 리포트", W - P, y); x.textAlign = "left";
   // 단지명
   y += 92; font(800, 60); x.fillStyle = "#22252A";
   const nameL = wrapText(x, st.c.n, IN).slice(0, 2); nameL.forEach((l, i) => x.fillText(l, P, y + i * 72)); y += (nameL.length - 1) * 72;
@@ -848,19 +848,19 @@ async function makeCard(st, pick) {
   y += 76; font(700, 30);
   const chipT = `전용 ${st.sub ? st.sub.toFixed(2) : st.type}㎡ · ${pyeong(st.type)}평형`; const cw = x.measureText(chipT).width + 40;
   x.fillStyle = "#22252A"; rr(x, P, y - 36, cw, 52, 26); x.fill(); x.fillStyle = "#fff"; x.fillText(chipT, P + 20, y);
-  font(600, 30); x.fillStyle = "#8B919A"; x.fillText(pick ? "실거래" : "최근 실거래", P + cw + 18, y);
+  font(600, 30); x.fillStyle = "#666D76"; x.fillText(pick ? "실거래" : "최근 실거래", P + cw + 18, y);
   y += 120; font(800, 116); x.fillStyle = "#22252A"; x.fillText(won(L[3]), P - 4, y);
   if (isHigh) cardStamp(x, P + x.measureText(won(L[3])).width + 26, y - 50, "신고가", font);
-  y += 54; font(500, 30); x.fillStyle = "#8B919A"; const dl = `${ymd(L[0])} 계약 · ${L[2]}층 · ${L[5] ? "직거래" : "중개거래"}`; x.fillText(dl, P, y);
+  y += 54; font(500, 30); x.fillStyle = "#666D76"; const dl = `${ymd(L[0])} 계약 · ${L[2]}층 · ${L[5] ? "직거래" : "중개거래"}`; x.fillText(dl, P, y);
   if (st.vsSale != null && !pick) { const dw = x.measureText(dl + "    ").width; font(700, 30); x.fillStyle = st.vsSale > 0 ? "#E5383B" : "#2B6BE6";
     x.fillText(`분양가 ${wonS(st.ahE[2])} 대비 ${st.vsSale > 0 ? "▲" : "▼"}${Math.abs(st.vsSale).toFixed(1)}%`, P + dw, y); }
   if (isHigh) { y += 50; font(800, 32); x.fillStyle = "#E5383B"; const up = `이전 최고보다 ▲${won(L[3] - pvR[3])}`; x.fillText(up, P, y);
-    const uw = x.measureText(up).width; font(500, 28); x.fillStyle = "#8B919A"; x.fillText(`이전 ${won(pvR[3])} · ${String(pvR[0]).slice(2, 4)}.${String(pvR[0]).slice(4, 6)} 계약`, P + uw + 22, y);
-    if (L[5]) { y += 40; font(500, 24); x.fillStyle = "#8B919A"; x.fillText("직거래는 가족 간 거래 등일 수 있어 시세로 보기 전에 확인이 필요해요", P, y); } }
+    const uw = x.measureText(up).width; font(500, 28); x.fillStyle = "#666D76"; x.fillText(`이전 ${won(pvR[3])} · ${String(pvR[0]).slice(2, 4)}.${String(pvR[0]).slice(4, 6)} 계약`, P + uw + 22, y);
+    if (L[5]) { y += 40; font(500, 24); x.fillStyle = "#666D76"; x.fillText("직거래는 가족 간 거래 등일 수 있어 시세로 보기 전에 확인이 필요해요", P, y); } }
   // 지표 3칸
   y += 44; const bw = (IN - 32) / 3, bh = 124;
   const box = (i, lbl, val, col) => { const bx = P + i * (bw + 16); x.fillStyle = "#F5F6F8"; rr(x, bx, y, bw, bh, 22); x.fill();
-    font(600, 26); x.fillStyle = "#8B919A"; x.fillText(lbl, bx + 24, y + 46); font(800, 42); x.fillStyle = col; x.fillText(val, bx + 24, y + 100); };
+    font(600, 26); x.fillStyle = "#666D76"; x.fillText(lbl, bx + 24, y + 46); font(800, 42); x.fillStyle = col; x.fillText(val, bx + 24, y + 100); };
   const sg = v => v == null ? "-" : `${v > 0.05 ? "▲" : v < -0.05 ? "▼" : ""}${Math.abs(v).toFixed(1)}%`, cg = v => v == null || Math.abs(v) < 0.05 ? "#22252A" : v > 0 ? "#E5383B" : "#2B6BE6";
   box(0, "1년 전보다", sg(st.g), cg(st.g));
   const isTop = st.offHigh != null && st.offHigh > -0.05;
@@ -876,9 +876,9 @@ async function makeCard(st, pick) {
     const vmin = Math.min(...vals), vmax = Math.max(...vals), stp = niceStep((vmax - vmin) / 3 || 1000), lo = Math.max(0, Math.floor(vmin / stp) * stp - stp), hi = Math.floor(vmax / stp) * stp + stp;
     const toY = v => gy0 + (1 - (v - lo) / (hi - lo)) * (gy1 - gy0);
     font(500, 22); x.textAlign = "right";
-    for (let v = lo; v <= hi + 1; v += stp) { x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(gx0, toY(v)); x.lineTo(gx1, toY(v)); x.stroke(); x.fillStyle = "#8B919A"; x.fillText(wonS(v), gx0 - 12, toY(v) + 8); }
+    for (let v = lo; v <= hi + 1; v += stp) { x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(gx0, toY(v)); x.lineTo(gx1, toY(v)); x.stroke(); x.fillStyle = "#666D76"; x.fillText(wonS(v), gx0 - 12, toY(v) + 8); }
     x.textAlign = "center";
-    for (let yy = Math.floor(start / 10000) + 1; yy <= Math.floor(meta.asof / 10000); yy++) { const xx = toX(yy * 10000 + 101); x.fillStyle = "#8B919A"; x.fillText(String(yy), xx, gy1 + 34); }
+    for (let yy = Math.floor(start / 10000) + 1; yy <= Math.floor(meta.asof / 10000); yy++) { const xx = toX(yy * 10000 + 101); x.fillStyle = "#666D76"; x.fillText(String(yy), xx, gy1 + 34); }
     x.textAlign = "left";
     // 매매와 전세 사이(갭)를 옅게 칠하고 오른쪽 끝에 갭 금액
     if (sl.length >= 6 && jl.length >= 6) { const a0 = Math.max(sl[0][0], jl[0][0]), a1 = Math.min(sl[sl.length - 1][0], jl[jl.length - 1][0]);
@@ -902,7 +902,7 @@ async function makeCard(st, pick) {
     x.fillStyle = "#3A3F47"; wl.forEach((l, i) => x.fillText(l, P + 28, ly + i * 44)); ly += wl.length * 44 + 14; }
   // 바닥
   x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(P, H - 124); x.lineTo(W - P, H - 124); x.stroke();
-  font(500, 24); x.fillStyle = "#8B919A"; x.fillText(`국토교통부 실거래가 · ${cardDay()}${ymd(meta.asof)} 계약분까지`, P, H - 76);
+  font(500, 24); x.fillStyle = "#666D76"; x.fillText(`국토교통부 실거래가 · ${cardDay()}${ymd(meta.asof)} 계약분까지`, P, H - 76);
   font(700, 26); x.fillStyle = "#22252A"; x.textAlign = "right"; x.fillText("jipdojang.pages.dev", W - P, H - 76); x.textAlign = "left";
   return new Promise(res => cv.toBlob(res, "image/png"));
 }
@@ -1012,14 +1012,19 @@ const getDay = async d => { if (!dayCache[d]) { try { dayCache[d] = (await getJS
 /* 오늘 새로 신고된 거래: 날짜 고르기, 요약, 가장 비싼 거래·가장 크게 뛴 신고가 TOP 3, 신고가 많이 나온 곳, 공유 이미지 */
 let todayDay = "";
 const cleanN = n => n.replace(/\s*\([^)]*\)\s*$/, "").trim() || n;
+/* 첫 화면·공유 카드에 내세울 신고가: 100세대 이상 단지이고 직전 최고가가 1년 안에 나온 것만.
+   작은 단지나 몇 년 만의 거래는 오름폭이 크게 튀기 때문. 고른 지역에 하나도 없으면 전체에서 보여준다(ok=false). 전체는 신고가 목록에서. */
+const isSolid = x => x.h && x.pv && (x.hh || 0) >= 100 && x.pd >= shiftM(x.dt, -12);
+const pickSolid = L => { const S = L.filter(isSolid); return S.length ? [S, true] : [L, false]; };
 function daySummary(items, day) {
   const T = items.filter(x => x.k === day), ok = T.filter(x => !x.x), H = ok.filter(x => x.h);
   const top = ok.slice().sort((a, b) => b.v - a.v).slice(0, 3);
-  const jump = H.filter(x => x.pv && !(x.a < 40)).sort((a, b) => b.v / b.pv - a.v / a.pv).slice(0, 3);  // 홈과 같게: 원룸·소형(40㎡ 미만)은 오름폭이 튀어 뺀다
+  const [P, solid] = pickSolid(H.filter(x => x.pv && !(x.a < 40)));
+  const jump = P.slice().sort((a, b) => b.v / b.pv - a.v / a.pv).slice(0, 3);  // 홈과 같게: 원룸·소형(40㎡ 미만)은 오름폭이 튀어 뺀다
   const by = {}; H.forEach(x => (by[x.g] = (by[x.g] || 0) + 1));
   const hot = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const sd = {}; ok.forEach(x => { const k = byCode[x.g]?.sido; if (k) sd[k] = (sd[k] || 0) + 1; });
-  return { day, T, ok, H, top, jump, hot, sd, cx: T.length - ok.length };
+  return { day, T, ok, H, top, jump, solid: solid && P.length > 0, hot, sd, cx: T.length - ok.length };
 }
 async function mountToday(items, scopeName) {
   const box = $("#today"); if (!box) return;
@@ -1253,7 +1258,7 @@ async function makeDayCard(S, scopeName) {
   x.fillStyle = "#F5F6F8"; x.fillRect(0, 0, W, H); x.fillStyle = "#fff"; rr(x, 32, 32, W - 64, H - 64, 40); x.fill();
   let y = 104;
   cardLogo(x, P, y, font);
-  font(500, 24); x.fillStyle = "#8B919A"; x.textAlign = "right"; x.fillText(`${+S.day.slice(5, 7)}월 ${+S.day.slice(8)}일 업데이트`, W - P, y); x.textAlign = "left";
+  font(500, 24); x.fillStyle = "#666D76"; x.textAlign = "right"; x.fillText(`${+S.day.slice(5, 7)}월 ${+S.day.slice(8)}일 업데이트`, W - P, y); x.textAlign = "left";
   y = 200; font(700, 30); x.fillStyle = "#0A6A73"; x.fillText(`${scopeName} 아파트 · 새로 신고된 거래`, P, y);
   y = 290; font(800, 80); x.fillStyle = "#22252A"; const a1 = `${S.ok.length.toLocaleString()}건`; x.fillText(a1, P, y);
   let ax = P + x.measureText(a1).width + 36; font(600, 34); x.fillStyle = "#5B616B"; x.fillText("신고가", ax, y - 6); ax += x.measureText("신고가 ").width + 6;
@@ -1262,19 +1267,19 @@ async function makeDayCard(S, scopeName) {
   const line = (i, name, sub, right, rsub, yy, col) => {
     font(800, 28); x.fillStyle = "#B9BFC7"; x.fillText(String(i + 1), P, yy);
     font(700, 32); x.fillStyle = "#22252A"; x.fillText(fit(name, 520), P + 44, yy);
-    font(500, 24); x.fillStyle = "#8B919A"; x.fillText(fit(sub, 520), P + 44, yy + 36);
+    font(500, 24); x.fillStyle = "#666D76"; x.fillText(fit(sub, 520), P + 44, yy + 36);
     x.textAlign = "right"; font(800, 36); x.fillStyle = col || "#22252A"; x.fillText(right, W - P, yy + 2);
-    font(500, 24); x.fillStyle = "#8B919A"; x.fillText(rsub, W - P, yy + 36); x.textAlign = "left"; };
+    font(500, 24); x.fillStyle = "#666D76"; x.fillText(rsub, W - P, yy + 36); x.textAlign = "left"; };
   const where = t => `${regLabel(t.g) || byCode[t.g]?.name || ""} · ${sqp(typeOf(t.a))} · ${t.f}층`;
-  y = 400; sec("가장 크게 뛴 신고가", y); y += 80;
+  y = 400; sec(`많이 오른 신고가${S.solid ? " · 100세대 이상 단지" : ""}`, y); y += 80;
   if (S.jump.length) S.jump.forEach((t, i) => { line(i, cleanN(t.n), where(t), `+${((t.v / t.pv - 1) * 100).toFixed(1)}%`, `${won(t.pv)} → ${won(t.v)}`, y, "#E5383B"); y += 96; });
-  else { font(500, 26); x.fillStyle = "#8B919A"; x.fillText("신고가가 없어요", P, y); y += 96; }
+  else { font(500, 26); x.fillStyle = "#666D76"; x.fillText("신고가가 없어요", P, y); y += 96; }
   y += 30; sec("가장 비싼 거래", y); y += 80;
   S.top.forEach((t, i) => { line(i, cleanN(t.n), where(t), won(t.v), t.h ? "신고가" : "", y); y += 96; });
   if (S.hot.length && y < H - 260) { y += 30; font(700, 26); x.fillStyle = "#5B616B";
     x.fillText(fit("신고가 많은 곳  " + S.hot.slice(0, 4).map(([g, n]) => `${byCode[g]?.name || g} ${n}`).join(" · "), W - P * 2), P, y); }
   x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(P, H - 124); x.lineTo(W - P, H - 124); x.stroke();
-  font(500, 24); x.fillStyle = "#8B919A"; x.fillText("국토교통부 실거래가 · 신고가 % = 같은 평형 이전 최고가 대비", P, H - 76);
+  font(500, 24); x.fillStyle = "#666D76"; x.fillText("국토교통부 실거래가 · 신고가 % = 같은 평형 이전 최고가 대비", P, H - 76);
   font(700, 26); x.fillStyle = "#22252A"; x.textAlign = "right"; x.fillText("jipdojang.pages.dev", W - P, H - 76); x.textAlign = "left";
   return new Promise(res => cv.toBlob(res, "image/png"));
 }
@@ -1289,27 +1294,27 @@ async function makeHighCard(L, title, day, showReg) {
   const plain = t => String(t).replace(/\u2060/g, "");
   x.fillStyle = "#F5F6F8"; x.fillRect(0, 0, W, H); x.fillStyle = "#fff"; rr(x, 32, 32, W - 64, H - 64, 40); x.fill();
   let y = 104; cardLogo(x, P, y, font);
-  font(500, 24); x.fillStyle = "#8B919A"; x.textAlign = "right"; x.fillText(`${+day.slice(5, 7)}월 ${+day.slice(8)}일 새로 신고된 거래`, W - P, y); x.textAlign = "left";
+  font(500, 24); x.fillStyle = "#666D76"; x.textAlign = "right"; x.fillText(`${+day.slice(5, 7)}월 ${+day.slice(8)}일 새로 신고된 거래`, W - P, y); x.textAlign = "left";
   y = 236; font(800, 64); x.fillStyle = "#22252A"; const t1 = fit(title, 560); x.fillText(t1, P, y);
   const sx = P + x.measureText(t1).width + 24; cardStamp(x, sx, y - 22, "신고가", font);
   font(800, 64); x.fillStyle = "#E5383B"; x.textAlign = "right"; x.fillText(`${L.length}건`, W - P, y); x.textAlign = "left";
-  font(500, 26); x.fillStyle = "#8B919A"; x.fillText("같은 평형의 이전 최고가(최근 3년)를 넘은 거래", P, y + 50);
+  font(500, 26); x.fillStyle = "#666D76"; x.fillText("같은 평형의 이전 최고가(최근 3년)를 넘은 거래", P, y + 50);
   y += 92; x.strokeStyle = "#22252A"; x.lineWidth = 3; x.beginPath(); x.moveTo(P, y); x.lineTo(W - P, y); x.stroke();
   y += 62;
   rows.forEach((t, i) => {
     const d = String(t.dt), p = t.pv ? (t.v / t.pv - 1) * 100 : null;
     font(700, 32); x.fillStyle = "#22252A"; x.fillText(fit(cleanN(t.n), 560), P, y);
-    font(500, 23); x.fillStyle = "#8B919A";
+    font(500, 23); x.fillStyle = "#666D76";
     x.fillText(fit(`${showReg ? (byCode[t.g]?.name || "") + " · " : ""}${plain(sqp(typeOf(t.a)))} · ${t.f}층 · ${+d.slice(4, 6)}월 ${+d.slice(6)}일 계약`, 600), P, y + 36);
     x.textAlign = "right"; font(800, 34); x.fillStyle = "#22252A"; x.fillText(won(t.v), W - P, y + 2);
-    if (p != null) { font(500, 23); x.fillStyle = "#8B919A"; const rs = ` · 이전 ${won(t.pv)}`; x.fillText(rs, W - P, y + 36);
+    if (p != null) { font(500, 23); x.fillStyle = "#666D76"; const rs = ` · 이전 ${won(t.pv)}`; x.fillText(rs, W - P, y + 36);
       font(800, 25); x.fillStyle = "#E5383B"; x.fillText(`+${p.toFixed(1)}%`, W - P - (font(500, 23), x.measureText(rs).width), y + 36); }
     x.textAlign = "left";
     if (i < rows.length - 1) { x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(P, y + 62); x.lineTo(W - P, y + 62); x.stroke(); }
     y += RH; });
   if (L.length > N) { font(700, 26); x.fillStyle = "#5B616B"; x.fillText(`외 ${L.length - N}건 · 전체는 집도장에서`, P, y + 4); }
   x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(P, H - 124); x.lineTo(W - P, H - 124); x.stroke();
-  font(500, 24); x.fillStyle = "#8B919A"; x.fillText("국토교통부 실거래가 · % = 같은 평형 이전 최고가 대비", P, H - 76);
+  font(500, 24); x.fillStyle = "#666D76"; x.fillText("국토교통부 실거래가 · % = 같은 평형 이전 최고가 대비", P, H - 76);
   font(700, 26); x.fillStyle = "#22252A"; x.textAlign = "right"; x.fillText("jipdojang.pages.dev", W - P, H - 76); x.textAlign = "left";
   return new Promise(res => cv.toBlob(res, "image/png"));
 }
@@ -2092,7 +2097,7 @@ async function makeTownCard(o) {
   const line = yy => { x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(P, yy); x.lineTo(W - P, yy); x.stroke(); };
   x.fillStyle = "#F5F6F8"; x.fillRect(0, 0, W, H); x.fillStyle = "#fff"; rr(x, 32, 32, W - 64, H - 64, 40); x.fill();
   let y = 104; cardLogo(x, P, y, font);
-  font(500, 24); x.fillStyle = "#8B919A"; x.textAlign = "right"; x.fillText(`${ymd(meta.asof)} 계약분까지`, W - P, y); x.textAlign = "left";
+  font(500, 24); x.fillStyle = "#666D76"; x.textAlign = "right"; x.fillText(`${ymd(meta.asof)} 계약분까지`, W - P, y); x.textAlign = "left";
   y = 226; font(800, 60); x.fillStyle = "#22252A"; x.fillText(fit(`${o.name} 동네 리포트`, IN_W(x)), P, y);
   y += 54; font(500, 30); x.fillStyle = "#5B616B"; x.fillText("최근 30일, ", P, y); let w0 = x.measureText("최근 30일, ").width;
   font(800, 30); x.fillStyle = "#0A6A73"; x.fillText(`${o.n30.toLocaleString()}건`, P + w0, y); w0 += x.measureText(`${o.n30.toLocaleString()}건`).width;
@@ -2101,21 +2106,21 @@ async function makeTownCard(o) {
   // 지표 3칸
   y += 40; const bw = (W - P * 2 - 32) / 3, bh = 124;
   const box = (i, lab, val, col) => { const bx = P + i * (bw + 16); x.fillStyle = "#F5F6F8"; rr(x, bx, y, bw, bh, 22); x.fill();
-    font(600, 24); x.fillStyle = "#8B919A"; x.fillText(lab, bx + 24, y + 44); font(800, 40); x.fillStyle = col || "#22252A"; x.fillText(val, bx + 24, y + 98); };
+    font(600, 24); x.fillStyle = "#666D76"; x.fillText(lab, bx + 24, y + 44); font(800, 40); x.fillStyle = col || "#22252A"; x.fillText(val, bx + 24, y + 98); };
   box(0, "84㎡ 중간값", o.m84 ? wonS(o.m84) : "-");
   box(1, "1년 변동", o.g == null ? "-" : `${o.g > 0 ? "▲" : o.g < 0 ? "▼" : ""}${Math.abs(o.g).toFixed(1)}%`, o.g > 0 ? "#E5383B" : o.g < 0 ? "#2B6BE6" : null);
   box(2, "전세가율", o.jr ? `${o.jr}%` : "-"); y += bh;
   // 목록 두 개
   const list = (title, L, sub, right, rsub) => { y += 76; font(800, 30); x.fillStyle = "#22252A"; x.fillText(title, P, y); y += 18;
-    if (!L.length) { y += 52; font(500, 26); x.fillStyle = "#8B919A"; x.fillText("최근 30일엔 없어요", P, y); y += 10; return; }
+    if (!L.length) { y += 52; font(500, 26); x.fillStyle = "#666D76"; x.fillText("최근 30일엔 없어요", P, y); y += 10; return; }
     L.slice(0, 3).forEach((it, i) => { y += i ? 92 : 60; font(800, 26); x.fillStyle = "#B4B9C0"; x.fillText(String(i + 1), P, y);
-      font(700, 30); x.fillStyle = "#22252A"; x.fillText(fit(cleanN(it[0].n), 520), P + 40, y - 6); font(500, 22); x.fillStyle = "#8B919A"; x.fillText(fit(sub(it), 560), P + 40, y + 26);
+      font(700, 30); x.fillStyle = "#22252A"; x.fillText(fit(cleanN(it[0].n), 520), P + 40, y - 6); font(500, 22); x.fillStyle = "#666D76"; x.fillText(fit(sub(it), 560), P + 40, y + 26);
       x.textAlign = "right"; font(800, 32); x.fillStyle = "#22252A"; x.fillText(right(it), W - P, y - 4); const rs = rsub(it); if (rs) { font(700, 22); x.fillStyle = rs[1]; x.fillText(rs[0], W - P, y + 26); } x.textAlign = "left";
       if (i < Math.min(3, L.length) - 1) line(y + 48); }); y += 10; };
   const sub = ([c, r]) => `${c.d || ""} · ${plainT(sqp(typeOf(r[1])))} · ${r[2]}층 · ${+String(r[0]).slice(4, 6)}.${+String(r[0]).slice(6)} 계약`;
   list("가장 크게 뛴 신고가", o.hi, sub, ([, r]) => won(r[3]), ([, r, p]) => [`이전 최고보다 ▲${((r[3] / p[3] - 1) * 100).toFixed(1)}%`, "#E5383B"]);
   list("가장 비싼 거래", o.top, sub, ([, r]) => won(r[3]), () => null);
-  line(H - 124); font(500, 22); x.fillStyle = "#8B919A"; x.fillText(`국토교통부 실거래가 · 계약일 기준${o.apN ? ` · 분양·입주 예정 ${o.apN}곳` : ""}`, P, H - 76);
+  line(H - 124); font(500, 22); x.fillStyle = "#666D76"; x.fillText(`국토교통부 실거래가 · 계약일 기준${o.apN ? ` · 분양·입주 예정 ${o.apN}곳` : ""}`, P, H - 76);
   font(700, 26); x.fillStyle = "#22252A"; x.textAlign = "right"; x.fillText("jipdojang.pages.dev", W - P, H - 76); x.textAlign = "left";
   return new Promise(res => cv.toBlob(res, "image/png"));
 }
@@ -2158,16 +2163,16 @@ async function makeResultCard(L, title, per, k) {
   const TC = { 1: ["#E7F5EC", "#137a3e"], R: ["#EEF6F7", "#0A6A73"], P: ["#FFF4E0", "#A35D00"], U: ["#FDECEC", "#E5383B"] };
   x.fillStyle = "#F5F6F8"; x.fillRect(0, 0, W, H); x.fillStyle = "#fff"; rr(x, 32, 32, W - 64, H - 64, 40); x.fill();
   let y = 104; cardLogo(x, P, y, font);
-  font(500, 24); x.fillStyle = "#8B919A"; x.textAlign = "right"; x.fillText(`최근 ${per === 12 ? "1년" : per + "개월"} · ${md2(TODAY)} 기준`, W - P, y); x.textAlign = "left";
+  font(500, 24); x.fillStyle = "#666D76"; x.textAlign = "right"; x.fillText(`최근 ${per === 12 ? "1년" : per + "개월"} · ${md2(TODAY)} 기준`, W - P, y); x.textAlign = "left";
   y = 236; font(800, 64); x.fillStyle = "#22252A"; x.fillText(fit(`${title} 청약 결과`, 700), P, y);
   font(800, 64); x.fillStyle = "#0A6A73"; x.textAlign = "right"; x.fillText(`${L.length}곳`, W - P, y); x.textAlign = "left";
-  font(500, 26); x.fillStyle = "#8B919A"; x.fillText(k ? `${RES[k][0]}만` : "1순위 경쟁률 = 1순위 접수 ÷ 일반공급 세대", P, y + 50);
+  font(500, 26); x.fillStyle = "#666D76"; x.fillText(k ? `${RES[k][0]}만` : "1순위 경쟁률 = 1순위 접수 ÷ 일반공급 세대", P, y + 50);
   y += 92; x.strokeStyle = "#22252A"; x.lineWidth = 3; x.beginPath(); x.moveTo(P, y); x.lineTo(W - P, y); x.stroke(); y += 64;
-  if (!rows.length) { font(600, 30); x.fillStyle = "#8B919A"; x.fillText("해당하는 청약 결과가 없어요", P, y + 10); }
+  if (!rows.length) { font(600, 30); x.fillStyle = "#666D76"; x.fillText("해당하는 청약 결과가 없어요", P, y + 10); }
   rows.forEach(({ x: a, r }, i) => {
     const [bg, fg] = TC[r.k], tag = RES[r.k][0]; font(800, 22); const tw = x.measureText(tag).width + 24;
     x.fillStyle = bg; rr(x, P, y - 34, tw, 36, 9); x.fill(); x.fillStyle = fg; x.fillText(tag, P + 12, y - 9);
-    font(500, 22); x.fillStyle = "#8B919A"; const reg = byCode[a.g]; x.fillText(fit(`${reg ? reg.name : a.sido || ""} · 접수 ${md2(a.re || a.rb)} · 일반 ${r.g.toLocaleString()}세대`, 520), P + tw + 14, y - 9);
+    font(500, 22); x.fillStyle = "#666D76"; const reg = byCode[a.g]; x.fillText(fit(`${reg ? reg.name : a.sido || ""} · 접수 ${md2(a.re || a.rb)} · 일반 ${r.g.toLocaleString()}세대`, 520), P + tw + 14, y - 9);
     font(700, 30); x.fillStyle = "#22252A"; x.fillText(fit(a.n.replace(/행정중심복합도시\s*/, "").replace(/생활권\s*/, ""), 680), P, y + 32);
     x.textAlign = "right"; font(800, 44); x.fillStyle = r.cr < 1 ? "#E5383B" : r.cr >= 10 ? "#137a3e" : "#0A6A73";
     x.fillText(`${r.cr >= 100 ? Math.round(r.cr) : r.cr.toFixed(r.cr >= 10 ? 1 : 2)} : 1`, W - P, y + 20); x.textAlign = "left";
@@ -2175,7 +2180,7 @@ async function makeResultCard(L, title, per, k) {
     y += RH; });
   if (L.length > N) { font(700, 26); x.fillStyle = "#5B616B"; x.fillText(`외 ${L.length - N}곳 · 전체는 집도장 청약 결과에서`, P, y - 10); }
   x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(P, H - 124); x.lineTo(W - P, H - 124); x.stroke();
-  font(500, 22); x.fillStyle = "#8B919A"; x.fillText("한국부동산원 청약홈 접수 결과 · 계약률과는 달라요", P, H - 76);
+  font(500, 22); x.fillStyle = "#666D76"; x.fillText("한국부동산원 청약홈 접수 결과 · 계약률과는 달라요", P, H - 76);
   font(700, 26); x.fillStyle = "#22252A"; x.textAlign = "right"; x.fillText("jipdojang.pages.dev", W - P, H - 76); x.textAlign = "left";
   return new Promise(res => cv.toBlob(res, "image/png"));
 }
@@ -2192,21 +2197,21 @@ async function makeApplyCard(sub, title) {
   const dw = d => "일월화수목금토"[new Date(d + "T00:00:00Z").getUTCDay()];
   x.fillStyle = "#F5F6F8"; x.fillRect(0, 0, W, H); x.fillStyle = "#fff"; rr(x, 32, 32, W - 64, H - 64, 40); x.fill();
   let y = 104; cardLogo(x, P, y, font);
-  font(500, 24); x.fillStyle = "#8B919A"; x.textAlign = "right"; x.fillText(`${md2(TODAY)}(${dw(TODAY)}) ~ ${md2(end)}(${dw(end)})`, W - P, y); x.textAlign = "left";
+  font(500, 24); x.fillStyle = "#666D76"; x.textAlign = "right"; x.fillText(`${md2(TODAY)}(${dw(TODAY)}) ~ ${md2(end)}(${dw(end)})`, W - P, y); x.textAlign = "left";
   y = 236; font(800, 64); x.fillStyle = "#22252A"; const t1 = fit(`${title} 청약 일정`, 700); x.fillText(t1, P, y);
   font(800, 64); x.fillStyle = "#0A6A73"; x.textAlign = "right"; x.fillText(`${L.length}곳`, W - P, y); x.textAlign = "left";
-  font(500, 26); x.fillStyle = "#8B919A"; x.fillText("앞으로 2주 안에 접수하는 곳 · 접수 시작 순", P, y + 50);
+  font(500, 26); x.fillStyle = "#666D76"; x.fillText("앞으로 2주 안에 접수하는 곳 · 접수 시작 순", P, y + 50);
   y += 92; x.strokeStyle = "#22252A"; x.lineWidth = 3; x.beginPath(); x.moveTo(P, y); x.lineTo(W - P, y); x.stroke(); y += 64;
-  if (!rows.length) { font(600, 30); x.fillStyle = "#8B919A"; x.fillText("앞으로 2주 안에 접수하는 곳이 없어요", P, y + 10); }
+  if (!rows.length) { font(600, 30); x.fillStyle = "#666D76"; x.fillText("앞으로 2주 안에 접수하는 곳이 없어요", P, y + 10); }
   rows.forEach((t, i) => {
     const a = st(t), b = t.re || a, on = a <= TODAY;
     // 왼쪽: 접수 날짜 상자
     x.fillStyle = on ? "#FDF1F0" : "#EEF6F7"; rr(x, P, y - 40, 124, 84, 14); x.fill();
     x.textAlign = "center"; font(800, on ? 30 : 27); x.fillStyle = on ? SEAL : "#0A6A73"; x.fillText(on ? "접수 중" : `${md2(a)}(${dw(a)})`, P + 62, y + 2);
-    font(600, 20); x.fillStyle = "#8B919A"; x.fillText(on ? `~${md2(b)}(${dw(b)})` : a !== b ? `~${md2(b)}(${dw(b)})` : "하루만", P + 62, y + 30); x.textAlign = "left";
+    font(600, 20); x.fillStyle = "#666D76"; x.fillText(on ? `~${md2(b)}(${dw(b)})` : a !== b ? `~${md2(b)}(${dw(b)})` : "하루만", P + 62, y + 30); x.textAlign = "left";
     const L0 = P + 148, reg = byCode[t.g];
     font(700, 30); x.fillStyle = "#22252A"; x.fillText(fit(t.n, 500), L0, y - 2);
-    font(500, 23); x.fillStyle = "#8B919A";
+    font(500, 23); x.fillStyle = "#666D76";
     x.fillText(fit(`${reg ? reg.name : t.sido || ""} · ${t.ch === "민간참여" ? "공공" : t.ch}${t.hh ? ` · ${(+t.hh).toLocaleString()}세대` : ""}`, 520), L0, y + 32);
     x.textAlign = "right"; const pr = priceRange(t.m || []); font(800, 31); x.fillStyle = "#22252A"; x.fillText(pr || "분양가 공고 확인", W - P, y - 2);
     const d = t.nv && t.st !== "분양 완료" ? nvPct(t) : null;
@@ -2217,7 +2222,7 @@ async function makeApplyCard(sub, title) {
     y += RH; });
   if (L.length > N) { font(700, 26); x.fillStyle = "#5B616B"; x.fillText(`외 ${L.length - N}곳 · 전체 달력은 집도장에서`, P, y - 10); }
   x.strokeStyle = "#EEF0F2"; x.lineWidth = 2; x.beginPath(); x.moveTo(P, H - 124); x.lineTo(W - P, H - 124); x.stroke();
-  font(500, 22); x.fillStyle = "#8B919A"; x.fillText("청약홈·LH 공고 · 분양가는 주택형별 최고가 · 자격·일정은 공고문 확인", P, H - 76);
+  font(500, 22); x.fillStyle = "#666D76"; x.fillText("청약홈·LH 공고 · 분양가는 주택형별 최고가 · 자격·일정은 공고문 확인", P, H - 76);
   font(700, 26); x.fillStyle = "#22252A"; x.textAlign = "right"; x.fillText("jipdojang.pages.dev", W - P, H - 76); x.textAlign = "left";
   return new Promise(res => cv.toBlob(res, "image/png"));
 }
@@ -2688,9 +2693,10 @@ async function viewHome() {
   const drawStamps = () => {
     const el = $("#stp"); if (!el) return;
     const g = new Map();
-    S.ok.filter(x => x.h && x.pv && !(x.a < 40) && regHas(homeReg, x.g)).forEach(x => { const k = x.s + "|" + typeOf(x.a), o = g.get(k); if (!o || x.v / x.pv > o.v / o.pv) g.set(k, x); });
+    const [P, solid] = pickSolid(S.ok.filter(x => x.h && x.pv && !(x.a < 40) && regHas(homeReg, x.g)));
+    P.forEach(x => { const k = x.s + "|" + typeOf(x.a), o = g.get(k); if (!o || x.v / x.pv > o.v / o.pv) g.set(k, x); });
     const L = [...g.values()].sort((a, b) => b.v / b.pv - a.v / a.pv), rn = regLabel(homeReg);
-    $("#stpn").textContent = `${rn || SCOPE} · 많이 오른 순`;
+    $("#stpn").textContent = `${rn || SCOPE} · ${solid && P.length ? "100세대 이상 단지" : "많이 오른 순"}`;
     const nH = S.ok.filter(x => x.h && regHas(homeReg, x.g)).length;
     el.innerHTML = L.slice(0, 10).map((x, i) => `<a class="stc" href="${lnk(x)}"><span class="stamp-l">신고가</span><span class="stc-p num">+${((x.v / x.pv - 1) * 100).toFixed(1)}%</span>
       <b>${esc(cleanN(x.n))}</b><small>${esc(regLabel(x.g) || byCode[x.g]?.name || "")} · ${typeOf(x.a)}㎡(${pyeong(typeOf(x.a))}평)</small><span class="stc-v num">${won(x.pv)} → <b>${won(x.v)}</b></span><i class="stc-r">${i + 1}</i></a>`).join("")
@@ -2717,11 +2723,12 @@ async function viewHome() {
     let html = "";
     if (homeTop === "jump") {  // 같은 단지·같은 평형은 한 줄로(가장 많이 오른 거래 + 건수)
       const g = new Map();
-      L.filter(x => x.h && x.pv).forEach(x => { const k = x.s + "|" + typeOf(x.a), o = g.get(k);
+      const [P, solid] = pickSolid(L.filter(x => x.h && x.pv));
+      P.forEach(x => { const k = x.s + "|" + typeOf(x.a), o = g.get(k);
         if (!o) g.set(k, { x, n: 1 }); else { o.n++; if (x.v / x.pv > o.x.v / o.x.pv) o.x = x; } });
       html = [...g.values()].sort((a, b) => b.x.v / b.x.pv - a.x.v / a.x.pv).slice(0, 5).map(({ x, n }, i) =>
         `<a class="trow" href="${lnk(x)}"><span class="rk">${i + 1}</span><span class="nm"><b title="${esc(x.n)}">${esc(cleanN(x.n))}${n > 1 ? ` <i class="gcnt">${n}건</i>` : ""}</b><small>${where(x)}</small></span>
-        <span class="rt num"><b style="color:var(--up)">+${((x.v / x.pv - 1) * 100).toFixed(1)}%</b><small>${won(x.pv)}<span class="pdt" style="color:var(--ink3)">(${yymm(x.pd)})</span> → ${won(x.v)}</small></span></a>`).join("");
+        <span class="rt num"><b style="color:var(--up)">+${((x.v / x.pv - 1) * 100).toFixed(1)}%</b><small>${won(x.pv)}<span class="pdt" style="color:var(--ink3)">(${yymm(x.pd)})</span> → ${won(x.v)}</small></span></a>`).join("") + (P.length ? `<p class="sub fn">${solid ? "100세대 이상이고 이전 최고가가 1년 안에 나온 신고가예요. 나머지는 아래 전체 목록에 있어요." : "조건에 맞는 큰 단지가 없어 전체 신고가에서 보여요. 작은 단지는 오름폭이 크게 튈 수 있어요."}</p>` : "");
     } else {  // 그날 신고가 많이 몰린 단지
       const g = new Map();
       L.forEach(x => { const o = g.get(x.s) || { x, n: 0, h: 0, lo: x.v, hi: x.v, dt: {} }; o.n++; o.h += x.h ? 1 : 0; o.lo = Math.min(o.lo, x.v); o.hi = Math.max(o.hi, x.v); o.dt[x.dt] = (o.dt[x.dt] || 0) + 1; g.set(x.s, o); });

@@ -662,6 +662,14 @@ def load_daily(names_by_seq, code_by_seq, trades_by_seq, days=RECENT_DAYS):
     return items
 
 
+def add_hh(items, hh_by):
+    """신고가 거래에 단지 세대수(hh)를 붙인다. 홈은 100세대 이상 단지를 먼저 보여준다."""
+    for x in items:
+        if x.get("h") and hh_by.get(x["s"]):
+            x["hh"] = hh_by[x["s"]]
+    return items
+
+
 def asof_today():
     return (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9)).date()
 
@@ -1198,6 +1206,7 @@ def main():
     sido_p84 = defaultdict(lambda: [[] for _ in range(36)])  # 시·도별 월 84㎡ 거래가(취소·시세 제외 거래 빼고)
 
     region_out = []
+    hh_by = {}  # 단지 → 세대수 (신고가 목록에서 믿을 만한 것을 고를 때)
     us_months, us_by, us_sido = load_unsold(regions)
     silv_by = {}  # 지역별 분양권 묶음 — 분양 공고와 맞춰 웃돈 보기
     new84 = {}  # 지역별 최근 7년 안 준공 단지의 84㎡ 최근 거래가 — 분양가와 비교용
@@ -1221,6 +1230,7 @@ def main():
             p_ = s.get("p") or {}  # 검색 결과에 바로 보여줄 최근 거래가(대표 평형)·세대수
             search.append([seq, s["n"], s["d"], code, p_.get("v", 0), round(p_.get("a", 0)), s.get("hh") or 0])
         for it in items:
+            hh_by[it["s"]] = it.get("hh") or 0
             fe = find_entry(code, it, tr[it["s"]], rents.get(it["s"]), cut1y)
             if fe:
                 find_by[reg["sido"]].append(fe)
@@ -1300,7 +1310,7 @@ def main():
                            "v3": sum(vol[33:36]), **({"us": us_by[reg["code"]]} if reg["code"] in us_by else {})})
 
     REG_SIDO.update({r["code"]: r["sido"] for r in regions})
-    recent = [x for x in load_daily(names, codes, all_trades) if x["g"] not in local]
+    recent = add_hh([x for x in load_daily(names, codes, all_trades) if x["g"] not in local], hh_by)
     mode = "new"
     if not recent:
         # 아직 '새로 신고된 거래' 기록이 없을 때: 가장 최근 계약일 기준 거래로 대신한다.
@@ -1408,7 +1418,7 @@ def main():
     dump(os.path.join(OUT, "recent.json"), {"mode": mode, "items": keep})
     # 날짜별 기록은 지우지 않고 계속 쌓는다: data/day/날짜.json(그날 신고분 전체) + days.json(날짜별 건수)
     if mode == "new":
-        allday = [x for x in load_daily(names, codes, all_trades, days=None) if x["g"] not in local]
+        allday = add_hh([x for x in load_daily(names, codes, all_trades, days=None) if x["g"] not in local], hh_by)
         byday = defaultdict(list)
         for x in allday:
             byday[x["k"]].append(x)
