@@ -122,7 +122,7 @@ export function sidoPage(sd, regions) {
 export function regionLinks(regions) {
   const by = new Map();
   regions.forEach(r => { if (!by.has(r.sido)) by.set(r.sido, []); by.get(r.sido).push(r); });
-  return [...by].map(([sd, rs]) => `<p><a href="/m/s/${encodeURIComponent(sd)}"><b>${esc(sd)}</b></a> ${rs.map(r => `<a href="/m/${r.code}">${esc(fullName(r, regions).replace(sd + " ", ""))}</a>`).join(" ")}</p>`).join("");
+  return `<div class="seo-l">` + [...by].map(([sd, rs]) => `<p><a href="/m/s/${encodeURIComponent(sd)}"><b>${esc(sd)}</b></a> ${rs.map(r => `<a href="/m/${r.code}">${esc(fullName(r, regions).replace(sd + " ", ""))}</a>`).join(" ")}</p>`).join("") + `</div>`;
 }
 /* 홈: 제목·설명은 원래 것 그대로, 대표 주소와 지역 링크만 */
 export function homePage(regions) {
