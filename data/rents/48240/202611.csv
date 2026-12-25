@@ -1,5 +1,6 @@
 aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,deposit,monthlyRent,contractType,contractTerm,preDeposit,preMonthlyRent,useRRRight
 48240-370,2026,11,7,84,3,21000,0,,,,,
+48240-540,2026,11,12,84.9123,27,28000,0,신규,26.12~28.12,,,
 48240-102,2026,11,19,48.99,1,500,45,신규,26.12~28.12,,,
 48240-357,2026,11,9,84.98,9,2000,90,신규,26.12~28.12,,,
 48240-363,2026,11,2,59.5311,11,15700,0,신규,26.12~28.12,,,
