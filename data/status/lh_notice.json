@@ -1,18 +1,18 @@
 {
- "at": "2026-12-25T01:55:09.409738Z",
- "n": 299,
+ "at": "2026-12-26T01:52:46.390836Z",
+ "n": 298,
  "range": [
-  "2025.07.03",
-  "2026.12.25"
+  "2025.07.04",
+  "2026.12.26"
  ],
  "log": [
   {
    "kind": "05",
-   "shape": "[{\"dsSch\": [{\"PAN_ED_DT\": \"20261225\", \"PG_SZ\": \"100\", \"PAN_ST_DT\": \"20250703\", \"PAGE\": \"1\", \"UPP_AIS_TP_CD\": \"05\"}]}, {\"dsList\": [{\"PAN_NT_ST_DT\": \"2026.12.22\", \"PAN_ID\": \"0000061239\", \"AIS_TP_CD_NM\": \"분양주택\", \"CNP_CD_NM\": \"경기도\", \"ALL_CNT\": \"182\", \"SPL_INF_TP_CD\": \"050\", \"AIS_TP_CD\": \"05\", \"PAN_DT\": \"20261218\", \"RNUM\": \"1\", \"CCR_CNNT_SYS_DS_CD\": \"02\", \"DTL_URL\": \"https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=0000061239&ccrCnntSysDsCd=02&uppAisTpCd=05&aisTpCd=05&mi=1027\", \"CLSG_DT\": \"2026.12.30\", \"UPP_AIS_TP_CD\": \"05\", \"PAN_NM\": \"[정정공고]수원당수 B-3블록 공공분양주택 입주자모집공고\", \"UPP_"
+   "shape": "[{\"dsSch\": [{\"PAN_ED_DT\": \"20261226\", \"PG_SZ\": \"100\", \"PAN_ST_DT\": \"20250704\", \"PAGE\": \"1\", \"UPP_AIS_TP_CD\": \"05\"}]}, {\"dsList\": [{\"PAN_NT_ST_DT\": \"2026.12.22\", \"PAN_ID\": \"0000061239\", \"AIS_TP_CD_NM\": \"분양주택\", \"CNP_CD_NM\": \"경기도\", \"ALL_CNT\": \"181\", \"SPL_INF_TP_CD\": \"050\", \"AIS_TP_CD\": \"05\", \"PAN_DT\": \"20261218\", \"RNUM\": \"1\", \"CCR_CNNT_SYS_DS_CD\": \"02\", \"DTL_URL\": \"https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=0000061239&ccrCnntSysDsCd=02&uppAisTpCd=05&aisTpCd=05&mi=1027\", \"CLSG_DT\": \"2026.12.30\", \"UPP_AIS_TP_CD\": \"05\", \"PAN_NM\": \"[정정공고]수원당수 B-3블록 공공분양주택 입주자모집공고\", \"UPP_"
   },
   {
    "kind": "39",
-   "shape": "[{\"dsSch\": [{\"PAN_ED_DT\": \"20261225\", \"PG_SZ\": \"100\", \"PAN_ST_DT\": \"20250703\", \"PAGE\": \"1\", \"UPP_AIS_TP_CD\": \"39\"}]}, {\"dsList\": [{\"PAN_NT_ST_DT\": \"2026.12.23\", \"PAN_ID\": \"2015122300021238\", \"AIS_TP_CD_NM\": \"행복주택(신혼희망)\", \"CNP_CD_NM\": \"경기도\", \"ALL_CNT\": \"117\", \"SPL_INF_TP_CD\": \"063\", \"AIS_TP_CD\": \"42\", \"PAN_DT\": \"20261223\", \"RNUM\": \"1\", \"CCR_CNNT_SYS_DS_CD\": \"03\", \"DTL_URL\": \"https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=2015122300021238&ccrCnntSysDsCd=03&uppAisTpCd=39&aisTpCd=42&mi=1026\", \"CLSG_DT\": \"2027.01.07\", \"UPP_AIS_TP_CD\": \"39\", \"PAN_NM\": \"수원당수 A-5블록 신혼희망타운 행복주"
+   "shape": "[{\"dsSch\": [{\"PAN_ED_DT\": \"20261226\", \"PG_SZ\": \"100\", \"PAN_ST_DT\": \"20250704\", \"PAGE\": \"1\", \"UPP_AIS_TP_CD\": \"39\"}]}, {\"dsList\": [{\"PAN_NT_ST_DT\": \"2026.12.23\", \"PAN_ID\": \"2015122300021238\", \"AIS_TP_CD_NM\": \"행복주택(신혼희망)\", \"CNP_CD_NM\": \"경기도\", \"ALL_CNT\": \"117\", \"SPL_INF_TP_CD\": \"063\", \"AIS_TP_CD\": \"42\", \"PAN_DT\": \"20261223\", \"RNUM\": \"1\", \"CCR_CNNT_SYS_DS_CD\": \"03\", \"DTL_URL\": \"https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=2015122300021238&ccrCnntSysDsCd=03&uppAisTpCd=39&aisTpCd=42&mi=1026\", \"CLSG_DT\": \"2027.01.07\", \"UPP_AIS_TP_CD\": \"39\", \"PAN_NM\": \"수원당수 A-5블록 신혼희망타운 행복주"
   }
  ]
 }
