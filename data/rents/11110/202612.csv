@@ -1,4 +1,5 @@
 aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,deposit,monthlyRent,contractType,contractTerm,preDeposit,preMonthlyRent,useRRRight
+11110-25,2026,12,5,84,7,50000,140,,,,,
 11110-29,2026,12,24,59.28,4,30000,0,신규,27.04~29.04,,,
 11110-2445,2026,12,23,101.9914,19,144900,0,갱신,27.02~29.02,138000,,사용
 11110-2203,2026,12,24,158.99,10,147000,0,갱신,27.01~29.01,140000,,사용
