@@ -1,4 +1,7 @@
 aptSeq,dealYear,dealMonth,dealDay,excluUseAr,floor,deposit,monthlyRent,contractType,contractTerm,preDeposit,preMonthlyRent,useRRRight
+30170-4,2026,12,23,48,1,11500,0,,,,,
+30170-111,2026,12,23,49,4,10000,0,,,,,
+30170-121,2026,12,19,59,9,19000,0,,,,,
 30170-41,2026,12,21,52,5,24000,0,,,,,
 30170-113,2026,12,21,59,10,16000,0,,,,,
 30170-121,2026,12,21,59,4,20000,0,,,,,
