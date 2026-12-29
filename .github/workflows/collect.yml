@@ -110,6 +110,15 @@ jobs:
           COLLECT_MINUTES: "25"  # 국토부가 느려도 이 시간 안에 받은 만큼은 저장
           PYTHONUNBUFFERED: "1"
         run: python scripts/collect_all.py --kind rent --months ${{ github.event.inputs.months || '36' }} --budget 9000
+      - name: 실거래가 받기 (연립주택 = 4층 이하 단지)
+        timeout-minutes: 20
+        continue-on-error: true  # 여기서 막혀도 아파트 수집은 실패로 치지 않는다
+        if: always() && steps.guard.outputs.skip != 'true'
+        env:
+          MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+          COLLECT_MINUTES: "10"
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/collect_all.py --kind rh --months ${{ github.event.inputs.months || '36' }} --budget 9000
       # 건축물대장·K-apt·주소 변동(오래 걸림)은 collect-extra.yml 에서 밤에 따로 받는다 — 아침 수집이 몇 시간씩 늘어지지 않게
       - name: 수집 점검 (문제가 있으면 이 작업이 실패로 표시됩니다)
         id: check

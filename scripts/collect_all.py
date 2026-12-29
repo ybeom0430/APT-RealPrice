@@ -24,6 +24,7 @@ import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import collect_trades as ct  # noqa: E402
+import rh as rhm  # noqa: E402
 
 ROOT = os.environ.get("APT_ROOT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 RECENT_MONTHS = 2  # 신고 기한(계약 후 30일) 안의 두 달. 국토부가 연속 요청을 막아 3→2로 줄임
@@ -79,6 +80,10 @@ KINDS = {
     "rent": ("RTMSDataSvcAptRent", "rents",
              ["aptSeq", "dealYear", "dealMonth", "dealDay", "excluUseAr", "floor", "deposit", "monthlyRent",
               "contractType", "contractTerm", "preDeposit", "preMonthlyRent", "useRRRight"]),
+    # 연립다세대: 옛 주소(끝에 2가 없는 것)는 403이 난다. 4층 이하 단지가 있는 시·군·구만 받는다 (rh.py)
+    "rh": ("RTMSDataSvcRHTrade2", "rh",
+           ["mhouseNm", "umdNm", "jibun", "houseType", "buildYear", "dealYear", "dealMonth", "dealDay", "excluUseAr", "floor",
+            "dealAmount", "cdealType", "cdealDay", "dealingGbn"]),
 }
 MONEY_COLS = {"dealAmount", "deposit", "monthlyRent", "preDeposit", "preMonthlyRent"}
 
@@ -204,12 +209,15 @@ def main():
     ap.add_argument("--months", type=int, default=36)
     ap.add_argument("--budget", type=int, default=9000)
     ap.add_argument("--codes", nargs="*", help="일부 지역만 (기본: 전체)")
-    ap.add_argument("--kind", choices=list(KINDS), default="trade", help="trade=아파트 매매, silv=분양권·입주권, rent=아파트 전월세")
+    ap.add_argument("--kind", choices=list(KINDS), default="trade", help="trade=아파트 매매, silv=분양권·입주권, rent=아파트 전월세, rh=연립(4층 이하 단지) 매매")
     args = ap.parse_args()
 
     with open(os.path.join(ROOT, "data", "regions.json"), encoding="utf-8") as f:
         regions = json.load(f)
     codes = args.codes or [r["code"] for r in regions]  # 수도권·광역시 모두 매매·분양권·전월세
+    low = rhm.low_rise(os.path.join(ROOT, "data", "kapt.csv")) if args.kind == "rh" else {}
+    if args.kind == "rh" and not args.codes:
+        codes = [c for c in codes if c in low]
     months = month_list(args.months)
     recent = set(months[:RECENT_MONTHS])
     key = ct.load_key()
@@ -271,6 +279,8 @@ def main():
             if rows is None:
                 stopped = True
                 break
+            if args.kind == "rh":
+                rows = [r for r in rows if rhm.keep(r, [k["kaptName"] for k in low.get(lawd, [])])]
             if cols:  # 분양권·입주권·전월세: 단지 정보 파일·새 신고 기록 없이 그대로 저장
                 write_plain(path, rows, cols)
                 done += 1
