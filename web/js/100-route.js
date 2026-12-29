@@ -107,7 +107,7 @@ function route() {
   if (h[0] === "a" && h[1]) { viewApply(h[1]); if (mobile()) setSnap("full"); return; }
   if (h[0] === "bunyang") { viewBunyang(); if (mobile()) setSnap("half"); return; }
   if (h[0] === "ipju") { viewIpju(); if (mobile()) setSnap("half"); return; }
-  if (h[0] === "k" && h[1]) { viewRental(h[1]); if (mobile()) setSnap("half"); return; }
+  if (h[0] === "k" && h[1]) { viewRental(h[1], h[2]); if (mobile()) setSnap("half"); return; }
   if ((h[0] === "c" || h[0] === "s") && byCode[h[1]]) { viewComplex(h[1], decodeURIComponent(h[2] || ""), h[3], h[0]); if (mobile()) setSnap("full"); return; }
   if (H === "") { viewHome(); if (mobile()) setSnap("half"); return; }
   setLayout("", true); viewNotFound();

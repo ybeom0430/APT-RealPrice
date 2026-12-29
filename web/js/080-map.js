@@ -130,6 +130,7 @@ function drawMap() {
       if (!inB(k[3], k[4]) || (scope && scope.dong && k[2] !== scope.code)) return;  // 임대 단지도 '임대'로 함께 보인다
       const y = +k[8].slice(0, 4) || null, rk = isRentK(k); if (!mfOk(84, k[5], y) && k[0] !== rentFocus) return;
       if (k[0] !== rentFocus && !room(k[3], k[4], lv <= 3 ? 96 : 66, lv <= 3 ? 48 : 36)) return;
+      if (k[14]) return mapTag(`<b>${pk === "p" ? ppaS(ppaOf(k[14], k[15])) : short(k[14])}</b><span class="ar">연립 · ${k[15]}㎡</span>${lv <= 3 ? `<span class="n">${esc(k[1])}</span>` : ""}`, k[3], k[4], () => { nav(`#/k/${k[0]}`); }, `cpx ${k[0] === rentFocus ? "on" : ""}`);
       mapTag(`<b class="nt${rk ? " rt" : ""}">${rk ? (k[12] === "혼합" ? "임대·분양" : "임대") : "거래 없음"}</b><span class="ar">${k[5] ? k[5].toLocaleString() + "세대" : "&nbsp;"}</span>${lv <= 3 ? `<span class="n">${esc(k[1])}</span>` : ""}`, k[3], k[4],
         () => { nav(`#/k/${k[0]}`); }, `cpx ntk ${k[0] === rentFocus ? "on" : ""}`); });
   }

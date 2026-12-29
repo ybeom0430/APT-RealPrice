@@ -1,23 +1,24 @@
+/* kind: 없음 = 아파트, "s" = 분양권·입주권, "h" = 연립주택(4층 이하 단지, 주소는 /k/번호) */
 async function viewComplex(code, seq, wantType, kind) {
-  const reg = byCode[code], isS = kind === "s";
+  const reg = byCode[code], isS = kind === "s", isH = kind === "h", noRent = isS || isH;
   show(`${SKEL}`);
   let list, one, sdata, ra;
-  try { [list, one, sdata, ra] = await Promise.all([getJSON(`data/c/${code}.json`), isS ? null : loadCx(code, seq), isS ? getJSON(`data/s/${code}.json`) : null, getJSON(`data/ra/${code}.json`)]); } catch (e) { return fail(); }
+  try { [list, one, sdata, ra] = await Promise.all([getJSON(`data/c/${code}.json`), noRent ? null : loadCx(code, seq), noRent ? getJSON(`data/${kind}/${code}.json`) : null, getJSON(`data/ra/${code}.json`)]); } catch (e) { return fail(); }
   const rents = (one && one[1]) || [];
-  const c = isS ? sdata.list.find(x => x.s === seq) : list.find(x => x.s === seq);
-  const rows = isS ? sdata.rows[seq] : one && one[0];
+  const c = noRent ? sdata.list.find(x => x.s === seq) : list.find(x => x.s === seq);
+  const rows = noRent ? sdata.rows[seq] : one && one[0];
   if (!c || !rows) return noIndex(), show(`<div class="msg">단지를 찾지 못했습니다. <a href="/" style="color:var(--teal-dk);font-weight:700">처음으로</a></div>`);
   document.title = `${c.n} 실거래가 · ${reg.name} · 집도장`;
-  if (!isS) rcxAdd({ g: code, s: seq, n: cleanN(c.n), d: c.d || "", v: c.p ? c.p.v : 0, a: c.p ? c.p.a : 0 });
+  if (!noRent) rcxAdd({ g: code, s: seq, n: cleanN(c.n), d: c.d || "", v: c.p ? c.p.v : 0, a: c.p ? c.p.a : 0 });
   const types = c.t.length ? c.t : [...new Set(rows.map(r => typeOf(r[1])))].sort((a, b) => a - b);
   let type = +wantType; if (!types.includes(type)) type = c.p ? c.p.a : types[0];
   let sub = null;  // 같은 평형 안의 타입(전용면적 소수점까지). null = 전체
   let focused = false;
-  const base = isS ? "s" : "c";
+  const base = isS ? "s" : "c", typeURL = t => isH ? `/k/${seq}/${t}` : `/${base}/${code}/${encodeURIComponent(seq)}/${t}`;
   show(`
     <div class="crumb">${backBtn(`#/map/r/${code}/${encodeURIComponent(c.d)}`)}<a href="/map">지도</a><span>›</span><a href="/map/r/${code}">${esc(reg.name)}</a><span>›</span><a href="/map/r/${code}/${encodeURIComponent(c.d)}">${esc(c.d)}</a></div>
-    <div class="h1row"><h1>${c.dj ? CROWN : ""}${esc(c.n)}</h1>${isS ? "" : `<span class="h1btns"><button class="sharebtn favbtn ${isFav(code, seq) ? "on" : ""}" id="favBtn" aria-pressed="${isFav(code, seq)}">${STAR}<span>${isFav(code, seq) ? "관심 단지" : "관심"}</span></button><button class="sharebtn" id="shareBtn" aria-label="공유 카드 만들기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/></svg>공유</button></span>`}</div>
-    <p class="sub">${esc(c.d)} ${/^\d/.test(c.j) ? esc(c.j) : ""}${c.r ? ` · ${esc(c.r)}` : ""}${isS ? ` <span class="bdg b-own">분양권·입주권</span>` : ""}${c.dj ? ` <span class="bdg djb" title="최근 1년 전용 84㎡ 거래가 중간값이 이 동에서 가장 높은 단지 (84㎡ 거래 3건 이상·100세대 이상)">${CROWN}${esc(c.d)} 대장</span>` : ""}</p>
+    <div class="h1row"><h1>${c.dj ? CROWN : ""}${esc(c.n)}</h1>${noRent ? "" : `<span class="h1btns"><button class="sharebtn favbtn ${isFav(code, seq) ? "on" : ""}" id="favBtn" aria-pressed="${isFav(code, seq)}">${STAR}<span>${isFav(code, seq) ? "관심 단지" : "관심"}</span></button><button class="sharebtn" id="shareBtn" aria-label="공유 카드 만들기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/></svg>공유</button></span>`}</div>
+    <p class="sub">${esc(c.d)} ${/^\d/.test(c.j) ? esc(c.j) : ""}${c.r ? ` · ${esc(c.r)}` : ""}${isS ? ` <span class="bdg b-own">분양권·입주권</span>` : isH ? ` <span class="bdg b-own">연립주택</span>` : ""}${c.dj ? ` <span class="bdg djb" title="최근 1년 전용 84㎡ 거래가 중간값이 이 동에서 가장 높은 단지 (84㎡ 거래 3건 이상·100세대 이상)">${CROWN}${esc(c.d)} 대장</span>` : ""}</p>
     ${c.sl ? `<details class="mixnote"><summary><span class="bdg c-rent">${c.sl === "혼합" ? "분양·임대 혼합 단지" : "임대 단지"}</span><span class="mxs">무슨 뜻인가요?</span></summary><p>${c.sl === "혼합" ? "한 단지 안에 분양 세대와 임대 세대(행복주택 등)가 함께 있어요. 아래 가격은 국토부에 신고된 매매·전월세 거래예요. 임대 세대 수·임대 조건은 아직 따로 나눠 보여드리지 못해요." : "공동주택관리정보시스템에는 임대 단지로 등록돼 있지만 국토부 실거래 신고가 있어 함께 보여드려요."}${c.hh ? "" : " 세대수는 관리정보시스템에 0으로 올라 있어 표시하지 않았어요."}</p></details>` : ""}
     ${c.hh || c.y ? `<p class="facts">${[c.hh ? `<b class="num">${c.hh.toLocaleString()}</b>세대` : "", c.dn ? `<b class="num">${c.dn}</b>개동` : "", c.fl ? `최고 <b class="num">${c.fl}</b>층` : "", c.y ? `<b class="num">${c.y}</b>년 준공` : "", (() => { const n = rows.filter(r => !r[4] && r[0] >= shiftM(meta.asof, -12)).length; return n ? `1년 거래 <b class="num">${n}</b>건` : ""; })()].filter(Boolean).map(x => `<span>${x}</span>`).join('<i></i>')}</p>` : ""}
     ${isS && (c.bc || c.ht || c.hl || c.ah) ? `<p class="facts sm">${[c.ah ? `<a href="${esc(c.ah.url)}" target="_blank" rel="noopener">${String(c.ah.de).slice(0, 4)}.${String(c.ah.de).slice(4, 6)} 분양 공고 ↗</a>` : "", c.bc ? `시공 ${esc(c.bc)}` : "", c.ht ? esc(c.ht) : "", c.hl ? esc(c.hl) : ""].filter(Boolean).map(x => `<span>${x}</span>`).join('<i></i>')}</p>` : ""}
@@ -45,6 +46,7 @@ async function viewComplex(code, seq, wantType, kind) {
       <div class="scroll"><table><thead><tr><th>월</th><th class="r">건수</th><th class="r">평균가</th><th class="r">최고</th><th class="r">최저</th><th class="r">평당가</th><th class="r">지역</th><th class="r">대비</th></tr></thead><tbody id="mt"></tbody></table></div></div></details>
     </div>${!isS ? `<div data-tab="i">${infoCard(c)}${c.ar ? areaCard(c, rows, code, base) : ""}</div>` : ""}
     </div>
+    ${isH ? `<p class="sub">4층 이하라 법적으로 연립주택이에요. 거래가 드물어 아파트 신고가·순위에는 넣지 않았고, 지역 비교는 아파트 평당가 기준이에요.</p>` : ""}
     <details class="foot"><summary>계산 기준</summary>면적은 실거래 신고서의 <b>전용면적</b> 기준입니다. 평형은 전용면적으로 어림한 관례 표기(84㎡ ≒ 34평형)라 분양 공고의 공급면적 평수와 1평 안팎 다를 수 있습니다. 같은 평형 안에 전용면적이 다른 타입이 있으면 '타입'에서 따로 볼 수 있습니다.<br>시세 제외: 같은 평형의 앞뒤 3개월 거래 중간값보다 30% 넘게 싸거나 45% 넘게 비싼 거래, 또는 15% 넘게 싼 직거래는 가족 간 거래 등일 수 있어 평균·최고가·그래프 계산에서 뺍니다. 거래 목록에는 그대로 보입니다.<br>가격 단위 만원. 평당가 = 거래금액 ÷ 전용면적(평). 지역 평균은 같은 면적대(${BAND.join(" / ")})의 아파트 거래끼리 비교합니다. 최고가·최저가에 손을 올리면 계약일이 보입니다.${rents.length ? " 전월세 칸에서 전세를 <b>전체·신규·갱신</b> 중 골라 볼 수 있어요(최근 전세·중간값·1년 변동·전세가율·그래프·거래 내역이 같이 바뀜). 갱신 계약은 계약갱신청구권으로 5% 안에서 올린 경우가 많아 신규보다 낮게 나와요. 구분이 안 적힌 계약은 신규로 봐요. 전세가율 = 같은 면적 전세 중간값 ÷ 매매 중간값(최근 6개월, 거래가 적으면 1년). 갱신 인상률은 신고서의 종전 보증금과 비교한 값입니다." : ""}</details>${srcFoot(["rt", "bd", "ka", "ad"])}`);
   // 지역 평균 평당가: 미리 더해 둔 월별 [합, 건수]에서 고른다 (build_site.region_ppa)
   const regionPPA = b => {
@@ -73,16 +75,16 @@ async function viewComplex(code, seq, wantType, kind) {
     const cmpName = cmpBy === "dong" ? c.d : `${reg.name} 전체`;
     pv.querySelectorAll("#pd button").forEach(b => b.classList.toggle("on", +b.dataset.p === period));
     pv.querySelectorAll("#cb button").forEach(b => b.classList.toggle("on", b.dataset.c === cmpBy));
-    $("#tp").innerHTML = types.map(t => `<button class="chip ${t === type ? "on" : ""}" data-t="${t}">${t}㎡ · ${pyeong(t)}평형</button>`).join("");
-    $("#tp").querySelectorAll("[data-t]").forEach(b => b.onclick = () => { type = +b.dataset.t; sub = null; history.replaceState(null, "", `/${base}/${code}/${encodeURIComponent(seq)}/${type}`); draw(); });
+    $("#tp").innerHTML = types.map(t => `<button class="chip ${t === type ? "on" : ""}" data-t="${t}">${t}㎡ · ${isH ? `전용 ${Math.round(t / 3.3058)}평` : `${pyeong(t)}평형`}</button>`).join("");
+    $("#tp").querySelectorAll("[data-t]").forEach(b => b.onclick = () => { type = +b.dataset.t; sub = null; history.replaceState(null, "", typeURL(type)); draw(); });
     const subs = {}; rows.forEach(r => { if (typeOf(r[1]) === type && !r[4]) subs[r[1]] = (subs[r[1]] || 0) + 1; });
     const subK = Object.keys(subs).map(Number).sort((a, b) => a - b);
     $("#sp").innerHTML = subK.length > 1 ? `<span class="lbl">타입</span><button class="chip ${!sub ? "on" : ""}" data-s="">전체</button>` + subK.map(a => `<button class="chip ${a === sub ? "on" : ""}" data-s="${a}">${a.toFixed(2)}㎡ <small>${subs[a]}건</small></button>`).join("") : "";
     $("#sp").querySelectorAll("[data-s]").forEach(b => b.onclick = () => { sub = b.dataset.s ? +b.dataset.s : null; draw(); });
     const ahList = (c.ah && c.ah.m) || [], near = a => ahList.filter(e => Math.abs(e[0] - a) < 0.05).sort((p, q) => Math.abs(p[0] - a) - Math.abs(q[0] - a))[0];
     const ahE = last && !(isS && last[6] === "입") ? near(sub || last[1]) : null, vsSale = ahE && ahE[2] ? (last[3] / ahE[2] - 1) * 100 : null;
-    const lastJ0 = jsAll[jsAll.length - 1], jView = pk === "j" && !isS;  // 지도에서 '전세'를 고른 상태면 전세를 크게
-    const pkSeg = isS ? "" : `<div class="hpk" role="group" aria-label="가격 종류"><button data-pk="s" class="${jView ? "" : "on"}">매매</button><button data-pk="j" class="${jView ? "on" : ""}">전세</button></div>`;
+    const lastJ0 = jsAll[jsAll.length - 1], jView = pk === "j" && !noRent;  // 지도에서 '전세'를 고른 상태면 전세를 크게
+    const pkSeg = noRent ? "" : `<div class="hpk" role="group" aria-label="가격 종류"><button data-pk="s" class="${jView ? "" : "on"}">매매</button><button data-pk="j" class="${jView ? "on" : ""}">전세</button></div>`;
     if (jView) $("#hero").innerHTML = pkSeg + (lastJ0 && lastJ0[0] >= jCut() ? `<span class="lbl">전용 ${sub ? sub.toFixed(2) : type}㎡ 최근 ${JL}</span>
       <div class="price num">${won(lastJ0[3])}</div><div class="meta">${ymd(lastJ0[0])} 계약 · ${lastJ0[2]}층${lastJ0[5] === 2 ? " · 갱신" : lastJ0[5] === 1 ? " · 신규" : ""}</div>`
       : `<span class="lbl">전용 ${sub ? sub.toFixed(2) : type}㎡ · 최근 1년 ${JL} 거래가 없어요${lastJ0 ? ` (마지막 ${ymd(lastJ0[0])} ${won(lastJ0[3])})` : ""}</span>`)
@@ -94,8 +96,8 @@ async function viewComplex(code, seq, wantType, kind) {
       : `<span class="lbl">이 면적은 최근 3년간 정상 거래가 없습니다.</span>`);
     $("#hero").querySelectorAll("[data-pk]").forEach(b => b.onclick = () => { if (b.dataset.pk !== pk) { setPk(b.dataset.pk); listKind = pk === "j" ? "rent" : "sale"; draw(); } });  // 위에서 고르면 거래 내역도 같이
     const fpx = { seq, a: type, s: last ? last[3] : null, g, h: last && last === hiSet.top && last[0] >= shiftM(meta.asof, -3) ? 1 : 0, j: lastJ0 && lastJ0[0] >= jCut() ? lastJ0[3] : null, jr };
-    if (!focusPx || JSON.stringify(focusPx) !== JSON.stringify(fpx)) { focusPx = fpx; if (focused && map && mapData) drawMap(); }
-    if (c.la && !focused) { focused = true; focusMap(c.la, c.lo, seq); }
+    if (isH) focusPx = null; else if (!focusPx || JSON.stringify(focusPx) !== JSON.stringify(fpx)) { focusPx = fpx; if (focused && map && mapData) drawMap(); }
+    if (c.la && !focused) { focused = true; if (isH) rentFocus = seq; focusMap(c.la, c.lo, isH ? "" : seq); }
     shareState = last ? { c, reg, type, sub, last, ahE, vsSale, g, offHigh, jr, ok, js: jsAll, myPPA } : null;
     const shq = new URLSearchParams(location.search).get("share");  // 신고가 목록에서 '공유'로 들어오면 그 거래로 카드를 바로 띄움
     if (shq && shareState) { const [d, v, f] = shq.split("-").map(Number); history.replaceState(null, "", location.pathname);
@@ -160,7 +162,7 @@ async function viewComplex(code, seq, wantType, kind) {
     const renderT = () => {
       $("#tb").innerHTML = desc.slice(0, shown).map((r, ri) => isRent ? rentLi(r) : (() => { const d = String(r[0]); return `<div class="li"><span class="dt num"><b>${+d.slice(6)}</b>${d.slice(2, 4)}.${+d.slice(4, 6)}월</span>
         <span class="nm"><b class="num" style="font-weight:600">${r[2]}층${isS ? "" : r[6] ? ` · ${esc(r[6])}${/동$/.test(r[6]) ? "" : "동"}` : ""}</b><span class="num">${r[1]}㎡${isS ? ` · ${r[6] === "입" ? "입주권" : "분양권"}` : r[5] ? " · 직거래" : ""}</span></span>
-        <span class="pr num"><b class="${r[4] ? "cx" : ""}">${won(r[3])}</b>${r[4] ? `<span class="bdg b-cx" ${r[4] === 2 ? 'title="같은 평형 앞뒤 3개월 시세에서 크게 벗어나 시세 계산에서 뺀 거래"' : ""}>${r[4] === 2 ? "시세 제외" : "취소"}</span>` : r === hiSet.top ? `<button type="button" class="bdg b-hi stamp shr" data-i="${ri}" title="이 신고가 거래로 공유 이미지 만들기">신고가 ↗</button>` : hiSet.has(r) ? '<span class="bdg b-was" title="당시에는 최고가였지만 이후 더 높은 거래가 나옴">당시 최고</span>' : ""}${r[5] ? '<span class="bdg b-dr">직거래</span>' : ""}</span></div>`; })()).join("") || `<div class="msg">거래가 없습니다.</div>`;
+        <span class="pr num"><b class="${r[4] ? "cx" : ""}">${won(r[3])}</b>${r[4] ? `<span class="bdg b-cx" ${r[4] === 2 ? 'title="같은 평형 앞뒤 3개월 시세에서 크게 벗어나 시세 계산에서 뺀 거래"' : ""}>${r[4] === 2 ? "시세 제외" : "취소"}</span>` : r === hiSet.top && isH ? `<span class="bdg b-hi">3년 최고</span>` : r === hiSet.top ? `<button type="button" class="bdg b-hi stamp shr" data-i="${ri}" title="이 신고가 거래로 공유 이미지 만들기">신고가 ↗</button>` : hiSet.has(r) ? '<span class="bdg b-was" title="당시에는 최고가였지만 이후 더 높은 거래가 나옴">당시 최고</span>' : ""}${r[5] ? '<span class="bdg b-dr">직거래</span>' : ""}</span></div>`; })()).join("") || `<div class="msg">거래가 없습니다.</div>`;
       $("#tm").style.display = shown < desc.length ? "block" : "none";
       $("#tb").querySelectorAll(".shr").forEach(b => b.onclick = () => openShare(desc[+b.dataset.i]));
     };

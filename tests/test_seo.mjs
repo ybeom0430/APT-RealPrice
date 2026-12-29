@@ -53,3 +53,6 @@ const descOf = (flr, sale) => {
   rentalPage("A1", [["A1", "낮은단지", "41463", 37, 127, 136, 9, flr, "200903", "", "", "", sale, "주소"]], R).rules[1][1](el); return d;
 };
 assert.ok(!descOf(4, "분양").includes("거래는 없") && !descOf(20, "임대").includes("거래는 없") && descOf(20, "분양").includes("아파트 매매 거래는 없"));
+// 거래가 있는 연립주택은 가격까지
+const h = rentalPage("A1", [["A1", "낮은단지", "41463", 37, 127, 136, 9, 4, "200903", "", "", "", "분양", "주소", 46500, 119, 20260606, null]], R).body;
+assert.ok(h.includes("4억 6,500만원 · 전용 119㎡ · 2026.06.06 계약") && h.includes("연립주택"));

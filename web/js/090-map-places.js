@@ -1,5 +1,5 @@
 /* 임대 단지(매매 거래 없음): K-apt 기본정보 */
-async function viewRental(code) {
+async function viewRental(code, type) {
   show(`${SKEL}`);
   await fullRentals();
   const k = rentals.find(r => r[0] === code);
@@ -7,6 +7,7 @@ async function viewRental(code) {
   const low = k[7] > 0 && k[7] <= 4;  // 4층 이하는 법적으로 연립주택이라 아파트 실거래 자료에 나오지 않는다
   const reg = byCode[k[2]], ym = k[8], rk = isRentK(k), soon = ym && +ym > +String(meta.asof).slice(0, 6);
   if (mode === "bun" || (!rk && mode === "rent")) setMode("deal");  // 보던 탭(실거래/임대)은 그대로
+  if (k[14]) return viewComplex(k[2], code, type, "h");  // 연립주택인데 거래가 있는 단지는 아파트와 같은 화면으로
   document.title = `${k[1]} · ${rk ? "임대 단지" : "단지 정보"} · 집도장`;
   rentFocus = code; focusSeq = "";
   mapReady.then(() => { map.setLevel(4); map.panTo(new kakao.maps.LatLng(k[3], k[4])); drawMap(); });
@@ -16,7 +17,7 @@ async function viewRental(code) {
     <p class="facts">${rk ? `<span class="bdg c-rent">${k[12] === "혼합" ? "임대·분양 혼합" : "임대"}</span>` : `<span class="bdg" style="background:var(--grid);color:var(--ink2)">${low ? "연립주택(4층 이하)" : "최근 3년 매매 거래 없음"}</span>`}${k[5] ? ` <b>${k[5].toLocaleString()}</b>세대` : ""}${ym ? ` · ${ym.slice(0, 4)}.${+ym.slice(4, 6)} ${soon ? "준공 예정" : "준공"}` : ""}</p>
     <section class="card"><div class="card-h"><h2>단지 정보</h2><span class="sub m0">공동주택관리정보시스템(K-apt)</span></div>
       <table style="width:100%">${row("세대수", k[5] ? k[5].toLocaleString() + "세대" : "")}${row("동수", k[6] ? k[6] + "개 동" : "")}${row("최고층", k[7] ? k[7] + "층" : "")}${row("사용승인", ym ? `${ym.slice(0, 4)}년 ${+ym.slice(4, 6)}월` : "")}${row("시공사", esc(k[9]))}${row("난방", esc(k[10]))}${row("복도", esc(k[11]))}${row("분양·임대 구분", k[12])}</table></section>
-    <section class="card"><p class="sub m0">${rk ? "매매 실거래가 없는 임대 단지라 가격 대신 단지 정보만 보여드려요. 임대 조건(보증금·월세·자격)은 단지 임대관리센터나 공고문에서 확인하세요. K-apt는 공공임대와 민간임대를 따로 구분하지 않아요." : low ? `4층 이하라 법적으로 연립주택이에요. 집도장은 아직 아파트 거래만 모으고 있어 가격이 나오지 않아요. 거래는 <a href="https://rt.molit.go.kr" target="_blank" rel="noopener">국토부 실거래가</a>의 연립/다세대에서 볼 수 있어요.` : "최근 3년 동안 국토부에 신고된 매매 거래가 없어 가격 대신 단지 정보만 보여드려요. 새로 입주한 단지라면 분양권 거래는 따로 있을 수 있어요."}</p>
+    <section class="card"><p class="sub m0">${rk ? "매매 실거래가 없는 임대 단지라 가격 대신 단지 정보만 보여드려요. 임대 조건(보증금·월세·자격)은 단지 임대관리센터나 공고문에서 확인하세요. K-apt는 공공임대와 민간임대를 따로 구분하지 않아요." : low ? `4층 이하라 법적으로 연립주택이에요. 최근 3년 안에 이 단지로 확인된 거래를 찾지 못했어요. 이름이 다르게 신고됐을 수 있으니 <a href="https://rt.molit.go.kr" target="_blank" rel="noopener">국토부 실거래가</a>의 연립/다세대도 확인해 보세요.` : "최근 3년 동안 국토부에 신고된 매매 거래가 없어 가격 대신 단지 정보만 보여드려요. 새로 입주한 단지라면 분양권 거래는 따로 있을 수 있어요."}</p>
       <p style="margin:10px 0 0"><a href="/map/r/${k[2]}" style="color:var(--teal-dk);font-weight:700">${reg ? esc(reg.name) : "이 지역"} 실거래 단지 비교 ›</a></p></section>${srcFoot(["ka", "bd", "ad"])}`);
 }
 

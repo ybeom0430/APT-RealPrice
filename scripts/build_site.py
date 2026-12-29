@@ -23,6 +23,7 @@ import os
 from collections import defaultdict
 
 import make_page
+import rh as rhm
 
 ROOT = os.environ.get("APT_ROOT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DATA = os.path.join(ROOT, "data")
@@ -538,6 +539,48 @@ def load_silv(code):
         g["rows"].sort()
         flag_outliers(g["rows"])
     return groups
+
+
+def load_rh(code):
+    """연립주택 매매: (동, 지번, 이름, 준공연도) → 거래 줄(아파트와 같은 모양)"""
+    groups = defaultdict(list)
+    for f in sorted(glob.glob(os.path.join(DATA, "rh", code, "*.csv"))):
+        with open(f, encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                groups[(r["umdNm"], r["jibun"], r["mhouseNm"], r["buildYear"])].append([
+                    int(f"{r['dealYear']}{int(r['dealMonth']):02d}{int(r['dealDay']):02d}"), area2(r["excluUseAr"]),
+                    int(r["floor"]) if r["floor"].lstrip("-").isdigit() else 0, int(r["dealAmount"]),
+                    1 if r["cdealType"].strip() else 0, 1 if r["dealingGbn"] == "직거래" else 0, ""])
+    return groups
+
+
+def build_rh(regions, per_region, rentals, cut3m, asof_n):
+    """4층 이하 단지(연립주택)의 거래를 단지 화면용으로 만든다: data/h/{지역}.json.
+    거래가 드물어 튀기 쉬우므로 아파트 신고가·순위·지역 시세에는 넣지 않는다. rentals 줄 끝에 [가격, 면적, 계약일, 1년 변동]을 붙인다."""
+    low, by = rhm.low_rise(os.path.join(DATA, "kapt.csv")), {r[0]: r for r in rentals}
+    n = deals = 0
+    for reg in regions:
+        code = reg["code"]
+        ks = [k for k in low.get(code, []) if k["kaptCode"] in by]
+        groups = load_rh(code) if ks else {}
+        dong = {c["umdCd"]: c["umdNm"] for c in per_region[code][0].values() if c.get("umdCd")}
+        out = {"list": [], "rows": {}}
+        for kc, keys in sorted(rhm.match(ks, groups, dong).items()):
+            rows = sorted(r for g in keys for r in groups[g])
+            flag_outliers(rows)
+            k = by[kc]
+            road = re.search(r"(\S+(?:로|길)\s+\d+(?:-\d+)?)", k[13])
+            s = summarize(kc, {"aptNm": k[1], "umdNm": keys[0][0], "jibun": keys[0][1], "buildYear": k[8][:4]}, rows, cut3m, asof_n)
+            s.pop("ah", None)  # 이름만으로 맞추는 분양 공고는 붙이지 않는다
+            s.update({key: v for key, v in {"hh": k[5], "dn": k[6], "fl": k[7], "bc": k[9], "ht": k[10], "hl": k[11], "la": k[3], "lo": k[4], "r": road and road.group(1)}.items() if v})
+            out["list"].append(s)
+            out["rows"][kc] = rows
+            n, deals = n + 1, deals + len(rows)
+            if s.get("p"):
+                k += [s["p"]["v"], s["p"]["a"], s["p"]["dt"], s.get("g")]
+        if out["list"]:
+            dump(os.path.join(OUT, "h", f"{code}.json"), out)
+    print(f"연립주택 단지 {n}곳 거래 {deals}건 (4층 이하 단지 {sum(len(v) for v in low.values())}곳 가운데)")
 
 
 AREA = {}  # aptSeq → [[전용, 공급|None, 세대수], ...] (collect_area.py, 건축물대장 전유공용면적)
@@ -1492,6 +1535,7 @@ def main():
             with open(os.path.join(bsrc, fn), "rb") as fi, open(os.path.join(bdst, fn), "wb") as fo:
                 fo.write(fi.read())
     rentals = build_rentals(regions, map_cx)
+    build_rh(regions, per_region, rentals, cut3m, asof_n)
     dump(os.path.join(OUT, "map.json"), {
         "cols": ["lat", "lng", "name", "region", "seq", "price", "area", "chg1y", "hh", "dong", "year", "newhigh", "sale", "leader", "jeonse", "jratio"],
         "bb": map_boxes(map_cx, rentals),  # 시·군·구 → 단지가 있는 범위 (화면에 걸치는 곳만 data/mc 를 받음)
@@ -1509,9 +1553,9 @@ def main():
     for reg in regions:
         c = reg["code"]
         dump(os.path.join(OUT, "mc", f"{c}.json"), {"cx": by_r.get(c, []), "rt": rt_by[c], "ap": ap_by[c]})
-    dump(os.path.join(OUT, "rentals.json"), {"cols": ["kaptCode", "name", "region", "lat", "lng", "hh", "dong", "topFlr", "useYm", "bcompany", "heat", "hall", "sale", "road"], "items": rentals,
+    dump(os.path.join(OUT, "rentals.json"), {"cols": ["kaptCode", "name", "region", "lat", "lng", "hh", "dong", "topFlr", "useYm", "bcompany", "heat", "hall", "sale", "road", "price", "area", "dt", "chg1y"], "items": rentals,
                                                  "cx": [c for c in map_cx if c[12]]})  # cx: 실거래도 있는 임대·혼합 단지 (임대 탭)
-    search += [[f"k{r[0]}", r[1], r[12], r[2]] for r in rentals]  # 검색에서도 찾게 (k로 시작 = 거래 없는 단지, 3번째 = 임대/혼합/분양)
+    search += [[f"k{r[0]}", r[1], r[12], r[2]] + ([r[14], round(r[15]), r[5]] if len(r) > 14 else []) for r in rentals]  # 검색에서도 찾게 (k로 시작 = 거래 없는 단지, 3번째 = 임대/혼합/분양)
     print(f"지도용 거래 없는 단지 {len(rentals)}곳 (임대·혼합 {sum(1 for r in rentals if r[12] in ("임대", "혼합"))})")
     dump(os.path.join(OUT, "search.json"), search)
     # 날짜별 화면이 그날 신고분 전체로 계산되도록, 날짜 단위로 통째로 담는다(최근 신고일 3일 전부 + 그 이전은 신고가만)
