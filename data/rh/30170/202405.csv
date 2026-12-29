@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+"장미1,2,3동",용문동,592-12,연립,1983,2024,5,16,61.78,1,21300,,,직거래
+한양빌라,내동,38-11,연립,1982,2024,5,29,63.484,2,9000,,,직거래
+한양B동(40-2),내동,40-2,연립,1983,2024,5,24,61.44,1,12100,,,중개거래
+우진빌라,괴정동,48-9,연립,1980,2024,5,17,53.4,2,8500,,,직거래

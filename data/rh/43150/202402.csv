@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+수정타운,장락동,852,연립,1991,2024,2,16,49.95,4,5100,,,중개거래
+수정타운,장락동,852,연립,1991,2024,2,27,49.95,4,5000,,,중개거래
+현대빌라,서부동,909,연립,1985,2024,2,24,40.74,1,4500,,,직거래
+대흥,봉양읍 주포리,100-8,연립,1996,2024,2,1,59.15,2,4000,,,중개거래

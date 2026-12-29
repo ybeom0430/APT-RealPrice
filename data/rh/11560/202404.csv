@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+청기와빌라,대림동,778-11,연립,1994,2024,4,29,42.28,1,21300,,,중개거래
+"현대그린빌라A,B동",대림동,993-4,연립,1986,2024,4,20,68.94,1,43000,,,중개거래
+수산빌라(232-11),도림동,232-11,연립,1989,2024,4,15,49.1,1,20000,,,직거래
+(9-101),신길동,9-101,연립,1967,2024,4,10,24.2,2,19782,,,중개거래

@@ -1,0 +1,4 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+연립주택,현암동,193-2,연립,1991,2024,2,13,36.856,2,5000,,,중개거래
+현암강변빌라,현암동,155-4,연립,1991,2024,2,23,48.81,3,5400,,,직거래
+연립주택,현암동,193-2,연립,1991,2024,2,14,36.856,2,5000,O,24.02.26,중개거래

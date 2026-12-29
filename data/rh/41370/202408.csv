@@ -1,0 +1,4 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+오산빌리지,고현동,37,연립,1990,2024,8,13,41.885,3,10000,,,직거래
+금성주택,원동,759-10,연립,1983,2024,8,13,57.96,2,12500,,,중개거래
+화성국민주택,수청동,370,연립,1984,2024,8,12,50.04,3,12400,O,24.09.26,중개거래

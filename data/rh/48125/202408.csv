@@ -1,0 +1,4 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+교방주택,교방동,184-10,연립,1984,2024,8,31,45.6,2,8000,,,중개거래
+서성,서성동,83-62,연립,1983,2024,8,23,49.35,3,6500,,,중개거래
+교방주택,교방동,184-10,연립,1984,2024,8,26,45,2,4000,,,직거래

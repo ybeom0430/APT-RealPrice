@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+안전주택,대화동,254-30,연립,1984,2024,7,19,63.55,2,9400,,,중개거래
+신진연립,신탄진동,122-17,연립,1978,2024,7,10,39.67,2,5400,,,중개거래
+신탄빌라(14-1),덕암동,14-1,연립,1983,2024,7,7,49.41,3,3700,,,중개거래
+가양파크,비래동,130-13,연립,1983,2024,7,15,56,1,9400,O,24.07.15,중개거래

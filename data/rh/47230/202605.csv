@@ -1,0 +1,4 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+"문화1,2동",야사동,186-1,연립,1980,2026,5,28,45.28,2,3400,,,직거래
+"문화1,2동",야사동,186-1,연립,1980,2026,5,28,54.28,1,4500,,,중개거래
+신우연립,문외동,49-1,연립,1991,2026,5,1,47.61,1,4400,,,중개거래

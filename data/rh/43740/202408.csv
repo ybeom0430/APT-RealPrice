@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+호탄빌라,양산면 호탄리,347,연립,1997,2024,8,12,77.26,3,5200,,,직거래
+"A,B,C,D,E",영동읍 설계리,740-1,연립,1995,2024,8,9,37.15,3,1000,,,중개거래
+홍우연립A동,영동읍 계산리,212-1,연립,1991,2024,8,6,53.28,4,3900,,,중개거래
+"A,B,C,D,E",영동읍 설계리,740-1,연립,1995,2024,8,9,37.15,3,1000,O,24.08.12,중개거래
