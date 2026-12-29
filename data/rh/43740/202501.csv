@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+행복연립주택,영동읍 계산리,228-2,연립,1996,2025,1,22,70.59,1,11000,,,직거래
+양지주택,황간면 남성리,537-1,연립,1986,2025,1,23,64.8,2,3300,,,중개거래
+정상,영동읍 동정리,54-5,연립,1986,2025,1,20,47.52,2,7800,,,직거래
+"A,B,C,D,E",영동읍 설계리,740-1,연립,1995,2025,1,9,37.15,2,1950,,,직거래

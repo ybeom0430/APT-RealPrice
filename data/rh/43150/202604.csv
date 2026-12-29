@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+"신라주택(나,다)",청전동,142-2,연립,1984,2026,4,12,58.5,2,6750,,,중개거래
+A동현하이츠빌라,동현동,29-4,연립,1999,2026,4,10,82.31,4,7500,O,26.05.04,중개거래
+호원빌라,화산동,645,연립,1993,2026,4,7,84.73,4,5400,,,중개거래
+부강타운,장락동,851,연립,1991,2026,4,1,59.36,1,7000,,,중개거래

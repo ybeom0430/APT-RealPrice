@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+동성(25),내동,25,연립,1982,2025,10,23,36.645,2,8300,,,직거래
+"서림(C,D동)",원종동,270-5,연립,1983,2025,10,13,41.26,3,18000,,,중개거래
+삼욱빌라,원종동,180-1,연립,1987,2025,10,9,33.99,3,11500,,,직거래
+(9-21),내동,9-21,연립,1982,2025,10,2,56.17,2,12000,,,중개거래

@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+석산주택,양평읍 양근리,166-3,연립,1985,2025,6,13,78.3,3,12000,,,직거래
+금탑리버빌라,강하면 전수리,564-4,연립,1997,2025,6,20,124.275,3,22000,,,중개거래
+삼익빌라,양서면 양수리,615,연립,1996,2025,6,16,82.62,2,17100,,,중개거래
+삼익빌라,양서면 양수리,615,연립,1996,2025,6,10,82.62,2,17100,O,25.06.16,중개거래

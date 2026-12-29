@@ -1,0 +1,4 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+동남주택,가양동,84-3,연립,1979,2026,11,25,72,1,12500,,,중개거래
+프로방스빌리지,가오동,134,연립,2016,2026,11,4,72.999,3,16000,,,중개거래
+광명(C동),가양동,391-4,연립,1979,2026,11,5,45.62,2,4700,,,직거래

@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+남지빌라,금호동3가,207,연립,1996,2024,9,25,51.59,6,70000,,,중개거래
+한마루빌,금호동2가,501-36,연립,2003,2024,9,13,67.14,2,28000,,,직거래
+공영연립,성수동1가,656-243,연립,1979,2024,9,22,73.42,1,350000,,,중개거래
+미성빌라나동,마장동,793-22,연립,1984,2024,9,4,77.41,2,51000,O,24.09.26,직거래

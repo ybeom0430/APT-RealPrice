@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+"연합빌라E,F동",칠성동2가,402-5,연립,1993,2026,10,31,56.92,1,24460,,,직거래
+연합빌라D동,칠성동2가,402-6,연립,1993,2026,10,30,71.39,2,34230,,,직거래
+칠곡한라,관음동,1321,연립,1992,2026,10,30,59.985,1,12700,,,중개거래
+칠곡한라,관음동,1321,연립,1992,2026,10,6,59.985,4,11300,,,중개거래

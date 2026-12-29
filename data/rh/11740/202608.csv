@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+보민주택,천호동,219-1,연립,1981,2026,8,29,63.6,2,36000,,,중개거래
+훼미리빌라,성내동,382-4,연립,1993,2026,8,27,73.15,-1,27000,,,중개거래
+청일베르네,성내동,556-2,연립,2005,2026,8,11,84.93,6,66500,,,직거래
+다성월드타운B동,천호동,53-30,연립,1998,2026,8,9,68.95,4,45000,,,중개거래

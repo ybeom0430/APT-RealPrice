@@ -1,0 +1,4 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+중앙주택,상남동,41-10,연립,1984,2025,11,17,53.145,2,5000,,,중개거래
+동방그랜드타운,해운동,64-1,연립,1998,2025,11,17,22.65,6,3000,,,중개거래
+태우,교방동,183-9,연립,1985,2025,11,7,54.99,1,4500,,,직거래

@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+1sthouse(퍼스트하우스),우만동,488-5,연립,2021,2026,3,31,56.49,3,25300,,,직거래
+미도아트맨션A동,화서동,164-17,연립,1992,2026,3,18,52.89,2,24500,,,중개거래
+CLASSYS,우만동,520-1,연립,2021,2026,3,17,23.11,5,30000,,,직거래
+서문빌라,화서동,32-13,연립,1984,2026,3,11,72.15,3,15000,,,중개거래

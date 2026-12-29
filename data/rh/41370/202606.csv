@@ -1,0 +1,4 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+신흥빌라,원동,760-4,연립,1984,2026,6,29,71.82,1,11000,,,중개거래
+우성빌라1동,원동,559-9,연립,1990,2026,6,29,54.27,2,12500,,,중개거래
+신흥빌라,원동,760-4,연립,1984,2026,6,10,71.82,1,11000,O,26.06.29,중개거래

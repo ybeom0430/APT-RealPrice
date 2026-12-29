@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+백산오페라하우스,서현동,320,연립,2004,2026,12,9,52.3669,2,85000,,,중개거래
+까치마을건영빌라6단지,구미동,13,연립,1995,2026,12,12,59.88,1,157000,,,중개거래
+매화마을건영빌라,야탑동,265,연립,1995,2026,12,4,59.93,2,60000,,,직거래
+하나빌라,분당동,61-4,연립,2000,2026,12,3,184.95,3,125000,,,중개거래

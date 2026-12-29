@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+현대주택(2동),장항읍 신창리,176-59,연립,1991,2025,12,1,50.54,2,3380,,,직거래
+청도주택(9동),서천읍 사곡리,267-10,연립,1992,2025,12,15,57.06,1,6500,,,중개거래
+동선빌라,서천읍 사곡리,272,연립,1987,2025,12,16,50.85,3,3500,,,직거래
+아인주택(E동),장항읍 성주리,242-35,연립,1995,2025,12,7,83.99,4,3400,,,중개거래

@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+설악빌리지,조양동,590-1,연립,1990,2025,7,23,84.99,3,18000,,,중개거래
+현대설악빌리지,설악동,348-2,연립,1988,2025,7,22,60.11,3,4000,,,중개거래
+속초테르바움,노학동,1326,연립,2020,2025,7,30,74.9363,1,48000,,,직거래
+설악비치하우스,조양동,1431-1,연립,1987,2025,7,9,47.58,2,9900,,,중개거래

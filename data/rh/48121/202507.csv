@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+초원빌라,동읍 용잠리,332-1,연립,1991,2025,7,28,68.1,1,2500,,,직거래
+태현주택,북면 무곡리,32,연립,2003,2025,7,23,69.7066,3,4000,,,직거래
+백합맨션,서상동,319,연립,1984,2025,7,10,62.55,3,7000,,,중개거래
+덕암파크,도계동,397-5,연립,1994,2025,7,8,71.65,4,16000,O,25.08.19,중개거래

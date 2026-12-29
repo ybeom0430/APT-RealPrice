@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+(618-15),구암동,618-15,연립,1991,2025,7,23,64.08,1,14000,,,중개거래
+삼성파크빌,덕명동,127,연립,2022,2025,7,24,80.7,2,30000,,,중개거래
+유성빌,장대동,277-29,연립,2001,2025,7,29,19.7,2,22000,,,직거래
+도시형생활주택,교촌동,625-4,연립,2015,2025,7,28,58.1266,4,11900,,,중개거래

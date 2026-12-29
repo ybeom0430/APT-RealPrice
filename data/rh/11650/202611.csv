@@ -1,0 +1,4 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+좋은집,양재동,122-14,연립,2001,2026,11,16,69.52,2,86000,,,중개거래
+이화빌라,반포동,88-2,연립,1983,2026,11,5,115.1,2,97000,,,직거래
+현대빌라(77),양재동,77,연립,1987,2026,11,18,221.43,2,350000,,,중개거래

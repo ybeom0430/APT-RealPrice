@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+정원빌라나동,은계동,31-7,연립,1990,2025,4,29,50.13,2,5000,,,중개거래
+우성빌라1동,원동,559-9,연립,1990,2025,4,17,68.22,1,12700,,,직거래
+정원빌라나동,은계동,31-7,연립,1990,2025,4,14,50.13,2,5000,O,25.04.29,중개거래
+호반써밋라테라스,수청동,583,연립,2023,2025,4,9,153.357,-1,98000,O,25.10.20,중개거래

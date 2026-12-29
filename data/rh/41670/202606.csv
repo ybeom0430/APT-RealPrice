@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+개나리주택,현암동,219,연립,1987,2026,6,30,42.84,2,7000,,,중개거래
+성진빌라,오학동,100-39,연립,1997,2026,6,18,77.31,2,6600,,,중개거래
+세종빌라,창동,139-4,연립,1987,2026,6,16,83.37,3,9500,,,직거래
+개나리주택,현암동,219,연립,1987,2026,6,12,42.84,1,8800,,,중개거래

@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+리코시티,도계동,314-23,연립,1996,2026,3,28,72.01,5,6500,,,중개거래
+대영주택,서상동,416,연립,1982,2026,3,19,54.13,3,7500,,,중개거래
+대영주택,서상동,416,연립,1982,2026,3,19,54.13,3,7500,O,26.04.06,중개거래
+성수빌라22차,소답동,137-7,연립,1998,2026,3,2,73.47,4,9800,,,중개거래

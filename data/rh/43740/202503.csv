@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+금동정상빌라ABC,영동읍 계산리,426-2,연립,1989,2025,3,7,62.565,1,5000,,,직거래
+호탄빌라,양산면 호탄리,347,연립,1997,2025,3,13,65.98,3,5400,,,직거래
+금동정상빌라ABC,영동읍 계산리,426-2,연립,1989,2025,3,7,62.565,1,5000,O,25.03.31,직거래
+부용,영동읍 부용리,345-1,연립,1981,2025,3,1,63.98,2,5950,,,중개거래

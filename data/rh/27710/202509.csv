@@ -1,0 +1,5 @@
+mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+리움테라스,가창면 냉천리,566,연립,2021,2025,9,18,122.34,2,40200,,,직거래
+삼양주택,현풍읍 상리,304,연립,1991,2025,9,19,63.48,3,5650,,,중개거래
+삼양주택,현풍읍 상리,304,연립,1991,2025,9,19,63.48,3,5650,O,25.09.26,중개거래
+제일주택화이트,현풍읍 부리,497,연립,1995,2025,9,2,57.55,1,6000,,,직거래
