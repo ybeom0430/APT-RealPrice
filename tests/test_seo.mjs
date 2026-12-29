@@ -46,3 +46,10 @@ assert.equal((await serve(ctx(), async () => NONE)).status, 404);
 assert.equal((await serve(ctx(), async () => null)).status, 200);
 assert.equal((await serve(ctx(), async get => get("/data/regions.json"))).status, 200);
 console.log("검색엔진용 화면 시험 통과");
+// 4층 이하(연립주택)는 아파트 자료에 안 나올 뿐이므로 '거래 없음'이라고 적지 않는다
+const { rentalPage } = await import("../functions-lib/seo.js");
+const descOf = (flr, sale) => {
+  let d = ""; const el = { setInnerContent() {}, append() {}, setAttribute(_, v) { d = v; } };
+  rentalPage("A1", [["A1", "낮은단지", "41463", 37, 127, 136, 9, flr, "200903", "", "", "", sale, "주소"]], R).rules[1][1](el); return d;
+};
+assert.ok(!descOf(4, "분양").includes("거래는 없") && !descOf(20, "임대").includes("거래는 없") && descOf(20, "분양").includes("아파트 매매 거래는 없"));

@@ -73,11 +73,11 @@ ${near.length ? `<h2>${esc(where)} 다른 단지</h2><ul>${near.map(x => `<li><a
 export function rentalPage(no, items, regions) {
   const k = (items || []).find(x => x[0] === no);
   if (!k) return null;
-  const [, name, code, , , hh, dn, , ym, bc, heat, , kind, addr] = k, r = regions.find(x => x.code === code), where = r ? fullName(r, regions) : "", url = `${BASE}/k/${no}`;
+  const [, name, code, , , hh, dn, flr, ym, bc, heat, , kind, addr] = k, r = regions.find(x => x.code === code), where = r ? fullName(r, regions) : "", url = `${BASE}/k/${no}`;
   const rent = kind === "임대" || kind === "혼합", what = rent ? "임대 단지 정보" : "단지 정보";
   const facts = [["주소", addr], ["구분", kind], ["세대수", hh ? `${(+hh).toLocaleString("ko-KR")}세대${dn ? ` · ${dn}개 동` : ""}` : ""], ["사용승인", ym ? `${String(ym).slice(0, 4)}.${String(ym).slice(4, 6)}` : ""], ["시공사", bc], ["난방", heat]].filter(f => f[1]);
   const title = `${name} ${what} · ${where} · 집도장`;
-  const desc = `${name}(${addr || where}) ${what}.${hh ? ` ${(+hh).toLocaleString("ko-KR")}세대.` : ""}${ym ? ` ${String(ym).slice(0, 4)}년 준공.` : ""} 최근 3년 안에 신고된 매매 거래는 없어요.`;
+  const desc = `${name}(${addr || where}) ${what}.${hh ? ` ${(+hh).toLocaleString("ko-KR")}세대.` : ""}${ym ? ` ${String(ym).slice(0, 4)}년 준공.` : ""}${rent || (flr > 0 && flr <= 4) ? "" : " 최근 3년 안에 신고된 아파트 매매 거래는 없어요."}`;
   const body = `<div class="pv seo"><article>
 <p class="seo-path"><a href="/">집도장</a>${r ? ` › <a href="/m/${code}">${esc(where)}</a>` : ""}</p>
 <h1>${esc(name)}</h1><dl>${facts.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>
