@@ -4,6 +4,7 @@ on:
     inputs:
       lawd: {description: "지역코드", default: "41463"}
       yms: {description: "달 (쉼표)", default: "202611,202612"}
+      kind: {description: "trade=아파트, rh=연립·다세대", default: "trade"}
       names: {description: "단지 이름 일부 (쉼표)", default: "기흥역더샵,기흥역파크푸르지오"}
 jobs:
   probe:
@@ -15,5 +16,6 @@ jobs:
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
           LAWD: ${{ inputs.lawd }}
           YMS: ${{ inputs.yms }}
+          KIND: ${{ inputs.kind }}
           NAMES: ${{ inputs.names }}
         run: python scripts/probe_trade.py
