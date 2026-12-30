@@ -1,31 +1,28 @@
 {
- "checked_at": "2026-12-29 13:35",
+ "checked_at": "2026-12-30 11:25",
  "ok": true,
  "problems": [],
- "warnings": [
-  "매매: 오류 3건 — 다음 수집 때 다시 받습니다",
-  "분양권·입주권: 오류 9건 — 다음 수집 때 다시 받습니다"
- ],
+ "warnings": [],
  "summary": {
   "trade": {
    "name": "trade",
-   "at": "2026-12-29 13:07",
-   "done": 509,
+   "at": "2026-12-30 11:12",
+   "done": 512,
    "skipped": 8704,
    "calls": 512,
-   "errors": 3,
+   "errors": 0,
    "limit_hit": false,
-   "new": 2471,
+   "new": 2057,
    "months": 36,
    "regions": 256
   },
   "silv": {
    "name": "silv",
-   "at": "2026-12-29 13:26",
-   "done": 503,
+   "at": "2026-12-30 11:19",
+   "done": 512,
    "skipped": 8704,
    "calls": 512,
-   "errors": 9,
+   "errors": 0,
    "limit_hit": false,
    "new": 0,
    "months": 36,
@@ -33,10 +30,10 @@
   },
   "rent": {
    "name": "rent",
-   "at": "2026-12-29 13:35",
+   "at": "2026-12-30 11:24",
    "done": 512,
    "skipped": 8704,
-   "calls": 531,
+   "calls": 532,
    "errors": 0,
    "limit_hit": false,
    "new": 0,
@@ -45,37 +42,37 @@
   },
   "bld": {
    "name": "bld",
-   "at": "2026-12-29 10:00",
-   "done": 0,
-   "found": 0,
+   "at": "2026-12-30 07:41",
+   "done": 12,
+   "found": 12,
    "missing": 0,
    "errors": 0,
-   "calls": 0,
+   "calls": 22,
    "limit_hit": false,
    "remaining": 0,
-   "total": 38981
+   "total": 38993
   },
   "kapt": {
    "name": "kapt",
-   "at": "2026-12-29 10:11",
-   "listed": 22445,
+   "at": "2026-12-30 07:55",
+   "listed": 22447,
    "done": 2,
    "errors": 0,
    "calls": 258,
    "limit_hit": false,
    "remaining": 0,
-   "total": 22445
+   "total": 22447
   },
   "applyhome": {
    "name": "applyhome",
-   "at": "2026-12-29 13:10",
+   "at": "2026-12-30 11:15",
    "done": 2997,
    "pblanc": 2997,
    "models": 15293,
    "stat_rows": 1229,
    "errors": 0
   },
-  "latest_trade": 20261228,
+  "latest_trade": 20261229,
   "trade_missing_months": 0,
   "silv_missing_months": 0,
   "rent_missing_months": 0
