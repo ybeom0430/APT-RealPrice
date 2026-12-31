@@ -1,4 +1,5 @@
 mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+송도신흥주택,송도동,503-1,연립,1986,2026,12,30,45.36,1,2800,,,직거래
 "국민(가,나)",구룡포읍 구룡포리,828,연립,1984,2026,12,23,51.93,1,2000,,,직거래
 홍성빌라,인덕동,5,연립,1997,2026,12,19,59.74,1,4300,,,중개거래
 상대국민주택,대도동,147-10,연립,1986,2026,12,21,47.07,3,3700,,,직거래
