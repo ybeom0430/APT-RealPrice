@@ -1,32 +1,34 @@
 {
- "checked_at": "2026-12-31 11:58",
+ "checked_at": "2027-01-01 11:54",
  "ok": true,
  "problems": [],
  "warnings": [
-  "매매: 오류 5건 — 다음 수집 때 다시 받습니다",
-  "분양권·입주권: 오류 10건 — 다음 수집 때 다시 받습니다",
-  "전월세: 오류 5건 — 다음 수집 때 다시 받습니다"
+  "매매: 오류 16건 — 다음 수집 때 다시 받습니다",
+  "분양권·입주권: 오류 8건 — 다음 수집 때 다시 받습니다",
+  "전월세: 오류 6건 — 다음 수집 때 다시 받습니다",
+  "매매: 아직 안 받은 지역·월 3개 (예: 부산 부산 중구 1개월, 강원 화천군 1개월, 경남 거창군 1개월)",
+  "분양권·입주권: 아직 안 받은 지역·월 2개 (예: 경기 안양만안 1개월, 경기 동두천 1개월)"
  ],
  "summary": {
   "trade": {
    "name": "trade",
-   "at": "2026-12-31 11:11",
-   "done": 507,
+   "at": "2027-01-01 11:22",
+   "done": 496,
    "skipped": 8704,
    "calls": 512,
-   "errors": 5,
+   "errors": 16,
    "limit_hit": false,
-   "new": 1354,
+   "new": 1049,
    "months": 36,
    "regions": 256
   },
   "silv": {
    "name": "silv",
-   "at": "2026-12-31 11:30",
-   "done": 502,
+   "at": "2027-01-01 11:35",
+   "done": 504,
    "skipped": 8704,
    "calls": 512,
-   "errors": 10,
+   "errors": 8,
    "limit_hit": false,
    "new": 0,
    "months": 36,
@@ -34,11 +36,11 @@
   },
   "rent": {
    "name": "rent",
-   "at": "2026-12-31 11:48",
-   "done": 507,
+   "at": "2027-01-01 11:47",
+   "done": 506,
    "skipped": 8704,
-   "calls": 532,
-   "errors": 5,
+   "calls": 521,
+   "errors": 6,
    "limit_hit": false,
    "new": 0,
    "months": 36,
@@ -46,39 +48,39 @@
   },
   "bld": {
    "name": "bld",
-   "at": "2026-12-31 07:44",
+   "at": "2027-01-01 07:37",
    "done": 8,
-   "found": 7,
-   "missing": 1,
+   "found": 8,
+   "missing": 0,
    "errors": 0,
    "calls": 14,
    "limit_hit": false,
    "remaining": 0,
-   "total": 39001
+   "total": 39009
   },
   "kapt": {
    "name": "kapt",
-   "at": "2026-12-31 08:04",
+   "at": "2027-01-01 07:53",
    "listed": 22448,
-   "done": 1,
+   "done": 0,
    "errors": 0,
-   "calls": 257,
+   "calls": 256,
    "limit_hit": false,
    "remaining": 0,
    "total": 22448
   },
   "applyhome": {
    "name": "applyhome",
-   "at": "2026-12-31 11:14",
+   "at": "2027-01-01 11:24",
    "done": 3001,
    "pblanc": 3001,
    "models": 15310,
    "stat_rows": 1229,
    "errors": 0
   },
-  "latest_trade": 20261230,
-  "trade_missing_months": 0,
-  "silv_missing_months": 0,
+  "latest_trade": 20261231,
+  "trade_missing_months": 3,
+  "silv_missing_months": 2,
   "rent_missing_months": 0
  }
 }

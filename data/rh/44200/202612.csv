@@ -1,4 +1,5 @@
 mhouseNm,umdNm,jibun,houseType,buildYear,dealYear,dealMonth,dealDay,excluUseAr,floor,dealAmount,cdealType,cdealDay,dealingGbn
+남서울,둔포면 둔포리,255-8,연립,1990,2026,12,8,63.94,3,8600,,,중개거래
 더팰리스1,배방읍 장재리,1443,연립,2017,2026,12,30,84.79,2,27000,,,중개거래
 대원,온천동,2259,연립,1988,2026,12,26,48.6,1,7150,,,중개거래
 경희,둔포면 둔포리,444-3,연립,1995,2026,12,10,59.77,4,8300,,,중개거래
