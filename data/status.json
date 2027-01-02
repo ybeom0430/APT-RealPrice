@@ -1,34 +1,32 @@
 {
- "checked_at": "2027-01-01 11:54",
+ "checked_at": "2027-01-02 12:03",
  "ok": true,
  "problems": [],
  "warnings": [
-  "매매: 오류 16건 — 다음 수집 때 다시 받습니다",
-  "분양권·입주권: 오류 8건 — 다음 수집 때 다시 받습니다",
-  "전월세: 오류 6건 — 다음 수집 때 다시 받습니다",
-  "매매: 아직 안 받은 지역·월 3개 (예: 부산 부산 중구 1개월, 강원 화천군 1개월, 경남 거창군 1개월)",
-  "분양권·입주권: 아직 안 받은 지역·월 2개 (예: 경기 안양만안 1개월, 경기 동두천 1개월)"
+  "매매: 오류 9건 — 다음 수집 때 다시 받습니다",
+  "분양권·입주권: 오류 12건 — 다음 수집 때 다시 받습니다",
+  "전월세: 오류 10건 — 다음 수집 때 다시 받습니다"
  ],
  "summary": {
   "trade": {
    "name": "trade",
-   "at": "2027-01-01 11:22",
-   "done": 496,
+   "at": "2027-01-02 11:23",
+   "done": 503,
    "skipped": 8704,
    "calls": 512,
-   "errors": 16,
+   "errors": 9,
    "limit_hit": false,
-   "new": 1049,
+   "new": 505,
    "months": 36,
    "regions": 256
   },
   "silv": {
    "name": "silv",
-   "at": "2027-01-01 11:35",
-   "done": 504,
+   "at": "2027-01-02 11:40",
+   "done": 500,
    "skipped": 8704,
    "calls": 512,
-   "errors": 8,
+   "errors": 12,
    "limit_hit": false,
    "new": 0,
    "months": 36,
@@ -36,11 +34,11 @@
   },
   "rent": {
    "name": "rent",
-   "at": "2027-01-01 11:47",
-   "done": 506,
+   "at": "2027-01-02 11:55",
+   "done": 502,
    "skipped": 8704,
    "calls": 521,
-   "errors": 6,
+   "errors": 10,
    "limit_hit": false,
    "new": 0,
    "months": 36,
@@ -48,19 +46,19 @@
   },
   "bld": {
    "name": "bld",
-   "at": "2027-01-01 07:37",
-   "done": 8,
-   "found": 8,
-   "missing": 0,
+   "at": "2027-01-02 07:40",
+   "done": 6,
+   "found": 5,
+   "missing": 1,
    "errors": 0,
-   "calls": 14,
+   "calls": 11,
    "limit_hit": false,
    "remaining": 0,
-   "total": 39009
+   "total": 39015
   },
   "kapt": {
    "name": "kapt",
-   "at": "2027-01-01 07:53",
+   "at": "2027-01-02 07:59",
    "listed": 22448,
    "done": 0,
    "errors": 0,
@@ -71,7 +69,7 @@
   },
   "applyhome": {
    "name": "applyhome",
-   "at": "2027-01-01 11:24",
+   "at": "2027-01-02 11:26",
    "done": 3001,
    "pblanc": 3001,
    "models": 15310,
@@ -79,8 +77,8 @@
    "errors": 0
   },
   "latest_trade": 20261231,
-  "trade_missing_months": 3,
-  "silv_missing_months": 2,
+  "trade_missing_months": 0,
+  "silv_missing_months": 0,
   "rent_missing_months": 0
  }
 }
